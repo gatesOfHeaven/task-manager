@@ -1,0 +1,205 @@
+package schemas
+
+type PushEventReqBody struct {
+	ObjectKind        string                 `json:"object_kind" validate:"required"`
+	EventName         string                 `json:"event_name" validate:"required"`
+	Before            string                 `json:"before" validate:"required"`
+	After             string                 `json:"after" validate:"required"`
+	Ref               string                 `json:"ref" validate:"required"`
+	RefProtected      bool                   `json:"ref_protected"`
+	CheckoutSha       string                 `json:"checkout_sha"`
+	Message           string                 `json:"message"`
+	UserID            int                    `json:"user_id"`
+	UserName          string                 `json:"user_name"`
+	UserUsername      string                 `json:"user_username"`
+	UserEmail         string                 `json:"user_email"`
+	UserAvatar        string                 `json:"user_avatar"`
+	ProjectID         int                    `json:"project_id"`
+	TotalCommitsCount int                    `json:"total_commits_count"`
+	PushOptions       map[string]interface{} `json:"push_options"`
+	Project           struct {
+		ID                int     `json:"id"`
+		Name              string  `json:"name"`
+		Description       string  `json:"description"`
+		WebURL            string  `json:"web_url"`
+		AvatarURL         *string `json:"avatar_url"`
+		GitSSHURL         string  `json:"git_ssh_url"`
+		GitHTTPURL        string  `json:"git_http_url"`
+		Namespace         string  `json:"namespace"`
+		VisibilityLevel   int     `json:"visibility_level"`
+		PathWithNamespace string  `json:"path_with_namespace"`
+		DefaultBranch     string  `json:"default_branch"`
+		CIConfigPath      *string `json:"ci_config_path"`
+		Homepage          string  `json:"homepage"`
+		URL               string  `json:"url"`
+		SSHURL            string  `json:"ssh_url"`
+		HTTPURL           string  `json:"http_url"`
+	} `json:"project"`
+	Commits []struct {
+		ID        string `json:"id"`
+		Message   string `json:"message"`
+		Title     string `json:"title"`
+		Timestamp string `json:"timestamp"`
+		URL       string `json:"url"`
+		Author    struct {
+			Name  string `json:"name"`
+			Email string `json:"email"`
+		} `json:"author"`
+		Added    []string `json:"added"`
+		Modified []string `json:"modified"`
+		Removed  []string `json:"removed"`
+	} `json:"commits"`
+	Repository struct {
+		Name            string `json:"name"`
+		URL             string `json:"url"`
+		Description     string `json:"description"`
+		Homepage        string `json:"homepage"`
+		GitHTTPURL      string `json:"git_http_url"`
+		GitSSHURL       string `json:"git_ssh_url"`
+		VisibilityLevel int    `json:"visibility_level"`
+	} `json:"repository"`
+}
+
+type MergeRequestEventReqBody struct {
+	ObjectKind string `json:"object_kind" validate:"required"`
+	EventType  string `json:"event_type" validate:"required"`
+	User       struct {
+		ID        int    `json:"id"`
+		Name      string `json:"name"`
+		Username  string `json:"username"`
+		AvatarURL string `json:"avatar_url"`
+		Email     string `json:"email"`
+	} `json:"user"`
+	Project struct {
+		ID                int     `json:"id"`
+		Name              string  `json:"name"`
+		Description       string  `json:"description"`
+		WebURL            string  `json:"web_url"`
+		AvatarURL         *string `json:"avatar_url"`
+		GitSSHURL         string  `json:"git_ssh_url"`
+		GitHTTPURL        string  `json:"git_http_url"`
+		Namespace         string  `json:"namespace"`
+		VisibilityLevel   int     `json:"visibility_level"`
+		PathWithNamespace string  `json:"path_with_namespace"`
+		DefaultBranch     string  `json:"default_branch"`
+		CIConfigPath      *string `json:"ci_config_path"`
+	} `json:"project"`
+	ObjectAttributes struct {
+		AuthorID                    int                    `json:"author_id"`
+		CreatedAt                   string                 `json:"created_at"`
+		Description                 string                 `json:"description"`
+		Draft                       bool                   `json:"draft"`
+		HeadPipelineID              *int                   `json:"head_pipeline_id"`
+		ID                          int                    `json:"id"`
+		IID                         int                    `json:"iid"`
+		LastEditedAt                *string                `json:"last_edited_at"`
+		LastEditedByID              *int                   `json:"last_edited_by_id"`
+		MergeCommitSha              *string                `json:"merge_commit_sha"`
+		MergeError                  *string                `json:"merge_error"`
+		MergeParams                 map[string]interface{} `json:"merge_params"`
+		MergeStatus                 string                 `json:"merge_status"`
+		MergeUserID                 *int                   `json:"merge_user_id"`
+		MergeWhenPipelineSucceeds   bool                   `json:"merge_when_pipeline_succeeds"`
+		MilestoneID                 *int                   `json:"milestone_id"`
+		SourceBranch                string                 `json:"source_branch"`
+		SourceProjectID             int                    `json:"source_project_id"`
+		StateID                     int                    `json:"state_id"`
+		TargetBranch                string                 `json:"target_branch"`
+		TargetProjectID             int                    `json:"target_project_id"`
+		TimeEstimate                int                    `json:"time_estimate"`
+		Title                       string                 `json:"title"`
+		UpdatedAt                   string                 `json:"updated_at"`
+		UpdatedByID                 *int                   `json:"updated_by_id"`
+		PreparedAt                  *string                `json:"prepared_at"`
+		AssigneeIDs                 []int                  `json:"assignee_ids"`
+		BlockingDiscussionsResolved bool                   `json:"blocking_discussions_resolved"`
+		DetailedMergeStatus         string                 `json:"detailed_merge_status"`
+		FirstContribution           bool                   `json:"first_contribution"`
+		State                       string                 `json:"state"`
+		System                      bool                   `json:"system"`
+		URL                         string                 `json:"url"`
+		Action                      string                 `json:"action"`
+		ReviewerIDs                 []int                  `json:"reviewer_ids"`
+		Labels                      []struct {
+			ID          int     `json:"id"`
+			Title       string  `json:"title"`
+			Color       string  `json:"color"`
+			ProjectID   *int    `json:"project_id"`
+			CreatedAt   string  `json:"created_at"`
+			UpdatedAt   string  `json:"updated_at"`
+			Template    bool    `json:"template"`
+			Description *string `json:"description"`
+			Type        string  `json:"type"`
+			GroupID     *int    `json:"group_id"`
+		} `json:"labels"`
+		LastCommit struct {
+			ID        string `json:"id"`
+			Message   string `json:"message"`
+			Title     string `json:"title"`
+			Timestamp string `json:"timestamp"`
+			URL       string `json:"url"`
+			Author    struct {
+				Name  string `json:"name"`
+				Email string `json:"email"`
+			} `json:"author"`
+		} `json:"last_commit"`
+		Source struct {
+			ID                int     `json:"id"`
+			Name              string  `json:"name"`
+			Description       string  `json:"description"`
+			WebURL            string  `json:"web_url"`
+			AvatarURL         *string `json:"avatar_url"`
+			GitSSHURL         string  `json:"git_ssh_url"`
+			GitHTTPURL        string  `json:"git_http_url"`
+			Namespace         string  `json:"namespace"`
+			VisibilityLevel   int     `json:"visibility_level"`
+			PathWithNamespace string  `json:"path_with_namespace"`
+			DefaultBranch     string  `json:"default_branch"`
+			CIConfigPath      *string `json:"ci_config_path"`
+		} `json:"source"`
+		Target struct {
+			ID                int     `json:"id"`
+			Name              string  `json:"name"`
+			Description       string  `json:"description"`
+			WebURL            string  `json:"web_url"`
+			AvatarURL         *string `json:"avatar_url"`
+			GitSSHURL         string  `json:"git_ssh_url"`
+			GitHTTPURL        string  `json:"git_http_url"`
+			Namespace         string  `json:"namespace"`
+			VisibilityLevel   int     `json:"visibility_level"`
+			PathWithNamespace string  `json:"path_with_namespace"`
+			DefaultBranch     string  `json:"default_branch"`
+			CIConfigPath      *string `json:"ci_config_path"`
+		} `json:"target"`
+	} `json:"object_attributes"`
+	Changes struct {
+		MergeStatus struct {
+			Previous string `json:"previous"`
+			Current  string `json:"current"`
+		} `json:"merge_status"`
+		UpdatedAt struct {
+			Previous string `json:"previous"`
+			Current  string `json:"current"`
+		} `json:"updated_at"`
+		PreparedAt struct {
+			Previous *string `json:"previous"`
+			Current  *string `json:"current"`
+		} `json:"prepared_at"`
+	} `json:"changes"`
+	Assignees []struct {
+		ID        int    `json:"id"`
+		Name      string `json:"name"`
+		Username  string `json:"username"`
+		AvatarURL string `json:"avatar_url"`
+		Email     string `json:"email"`
+	} `json:"assignees"`
+	Reviewers []struct {
+		ID          int    `json:"id"`
+		Name        string `json:"name"`
+		Username    string `json:"username"`
+		AvatarURL   string `json:"avatar_url"`
+		Email       string `json:"email"`
+		State       string `json:"state"`
+		ReRequested bool   `json:"re_requested"`
+	} `json:"reviewers"`
+}
