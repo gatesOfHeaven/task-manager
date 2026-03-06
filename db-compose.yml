@@ -1,0 +1,37 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - ./.volumes/postgres:/var/lib/postgresql/data
+      - ./.sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "${DB_PORT}:5432"
+    networks:
+      - mynet
+    env_file:
+      - .env.example
+
+  dbgate:
+    image: dbgate/dbgate:latest
+    container_name: dbgate
+    ports:
+      - "${DB_HTTP_PORT}:3000"
+    environment:
+      DBGATE_CONNECTIONS: '[{"name":"DB","driver":"postgres","host":"postgres","port":5432,"user":"${DB_USERNAME}","password":"${DB_PASSWORD}","database":"${DB_NAME}"}]'
+    depends_on:
+      - postgres
+    networks:
+      - mynet
+    env_file:
+      - .env.example
+
+networks:
+  mynet:
+    external: true

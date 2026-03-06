@@ -37,7 +37,7 @@ create table project_repositories (
 );
 
 create table team_roles (
-    id bigserial primary key,ы
+    id bigserial primary key,
     team_id bigint not null references teams(id) on delete cascade,
     name varchar(255) not null,
     created_at timestamptz not null default now(),

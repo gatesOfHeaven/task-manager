@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: ./dockerfile
+    ports:
+      - "8000:8000"
+    depends_on:
+      - sqlc
+    networks:
+      - mynet
+    env_file:
+      - .env.example
+
+  sqlc:
+    image: golang:1.24-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest && sqlc generate"
+
+networks:
+  mynet:
+    external: true
