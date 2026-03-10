@@ -1,12 +1,12 @@
 package main
 
 import (
-	"task-manager/app/endpoints"
-	"task-manager/lib/dblib"
-	"task-manager/lib/envlib"
-	"task-manager/lib/httplib"
-	"task-manager/lib/loglib"
-	"task-manager/lib/redislib"
+	"task-manager/internal/endpoints"
+	"task-manager/pkg/dblib"
+	"task-manager/pkg/envlib"
+	"task-manager/pkg/httplib"
+	"task-manager/pkg/loglib"
+	// "task-manager/pkg/redislib"
 
 	"github.com/fasthttp/router"
 	"github.com/valyala/fasthttp"
@@ -18,7 +18,7 @@ func main() {
 	r := router.New()
 	httplib.InitOpenAPI()
 	loglib.Init()
-	redislib.Init()
+	// redislib.Init()
 
 	r.NotFound = httplib.NotFoundHandler
 	r.MethodNotAllowed = httplib.NotFoundHandler

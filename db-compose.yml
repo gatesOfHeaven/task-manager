@@ -16,7 +16,7 @@ services:
     networks:
       - mynet
     env_file:
-      - .env.example
+      - .env
 
   dbgate:
     image: dbgate/dbgate:latest
@@ -30,7 +30,7 @@ services:
     networks:
       - mynet
     env_file:
-      - .env.example
+      - .env
 
 networks:
   mynet:

@@ -1,4 +1,4 @@
 .env
 /.secrets
 /.volumes
-/internal
+/internal/db

@@ -19,7 +19,7 @@ services:
     ports:
       - "${KEYCLOAK_HTTP_PORT}:8080"
     env_file:
-      - .env.example
+      - .env
     networks:
       - mynet
 

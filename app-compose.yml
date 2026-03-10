@@ -12,7 +12,11 @@ services:
     networks:
       - mynet
     env_file:
-      - .env.example
+      - .env
+    environment:
+      - DB_HOST=postgres
+      - KEYCLOAK_HOST=keycloak
+      - KEYCLOAK_PORT=${KEYCLOAK_HTTP_PORT}
 
   sqlc:
     image: golang:1.24-alpine
