@@ -1,22 +1,55 @@
 # -----------------------------
-# Переменные
+# Variables
 # -----------------------------
 
-APP_NAME=task-manager
+APP_NAME     = task-manager
+MIGRATIONS   = ./.sql/migrations
+DB_URL      ?= postgresql://$(DB_USERNAME):$(DB_PASSWORD)@localhost:$(DB_PORT)/$(DB_NAME)?sslmode=disable
+
+include .env
+export
 
 # -----------------------------
-# Локальная разработка
+# Database migrations
 # -----------------------------
 
-## Генерация sqlc кода
+## Create a new migration: make migrate-create name=<migration_name>
+migrate-1:
+	migrate create -ext sql -dir $(MIGRATIONS) -seq $(name)
+
+## Apply all pending migrations
+migrate-up:
+	migrate -path $(MIGRATIONS) -database "$(DB_URL)" up
+
+## Roll back the last migration
+migrate-down:
+	migrate -path $(MIGRATIONS) -database "$(DB_URL)" down 1
+
+## Roll back all migrations
+migrate-drop:
+	migrate -path $(MIGRATIONS) -database "$(DB_URL)" drop -f
+
+## Show current migration version
+migrate-version:
+	migrate -path $(MIGRATIONS) -database "$(DB_URL)" version
+
+# -----------------------------
+# Code generation
+# -----------------------------
+
+## Generate sqlc database access code
 sqlc:
 	sqlc generate
 
-## Запуск приложения локально (без Docker)
+# -----------------------------
+# Local development
+# -----------------------------
+
+## Run the application locally
 run:
 	go run main.go
 
-## Сборка бинарника локально
+## Build binary locally
 build:
 	go build -o main .
 
@@ -24,31 +57,31 @@ build:
 # Docker
 # -----------------------------
 
-## Собрать контейнер
+## Build containers
 docker-build:
 	docker-compose build
 
-## Запустить контейнеры
+## Start containers
 docker-up:
 	docker-compose up
 
-## Запустить с пересборкой
+## Start with rebuild
 docker-up-build:
 	docker-compose up --build
 
-## Остановить контейнеры
+## Stop containers
 docker-down:
 	docker-compose down
 
-## Логи
+## Show logs
 docker-logs:
 	docker-compose logs -f
 
 # -----------------------------
-# Полный dev-цикл
+# Full dev cycle
 # -----------------------------
 
-## Генерация + запуск с пересборкой
-dev:
-	docker-compose run --rm sqlc
-	docker-compose up
+## Migrate + generate sqlc
+gen:
+	make migrate-up
+	make sqlc

@@ -1,0 +1,341 @@
+-- ============================================================
+-- ENUMS
+-- ============================================================
+
+create type org_permission as enum (
+    'org:create',
+    'org:read',
+    'org:update',
+    'org:delete'
+);
+
+create type member_status as enum (
+    'active',
+    'inactive'
+);
+
+create type pr_review_author_type as enum (
+    'ai',
+    'human'
+);
+
+create type pr_review_state as enum (
+    'approved',
+    'changes_requested',
+    'commented'
+);
+
+create type project_permission as enum (
+    'project:create',
+    'project:read',
+    'project:update',
+    'project:delete'
+);
+
+create type plugin_event_type as enum (
+    'task_created',
+    'task_updated',
+    'task_deleted',
+    'pr_merged',
+    'pr_opened',
+    'pr_closed',
+    'pr_reviewed'
+);
+
+-- ============================================================
+-- USERS
+-- ============================================================
+
+create table users (
+    id         uuid        primary key default gen_random_uuid(),
+    name       text        not null,
+    email      text        not null unique,
+    created_at timestamptz not null default now()
+);
+
+-- ============================================================
+-- OAUTH_ACCOUNTS
+-- ============================================================
+
+create table oauth_accounts (
+    id               uuid        primary key default gen_random_uuid(),
+    user_id          uuid        not null references users(id) on delete cascade,
+    provider         text        not null,
+    provider_user_id text        not null,
+    access_token     text        not null,
+    refresh_token    text        not null,
+    created_at       timestamptz not null default now(),
+    deleted_at       timestamptz
+);
+
+-- ============================================================
+-- ORGANIZATIONS
+-- ============================================================
+
+create table organizations (
+    id          uuid        primary key default gen_random_uuid(),
+    owner       uuid        not null references users(id) on delete restrict,
+    name        text        not null,
+    description text,
+    created_at  timestamptz not null default now(),
+    updated_at  timestamptz,
+    deleted_at  timestamptz
+);
+
+-- ============================================================
+-- ORGANIZATION_ROLES
+-- ============================================================
+
+create table organization_roles (
+    id           uuid               primary key default gen_random_uuid(),
+    organization uuid               not null references organizations(id) on delete cascade,
+    name         text               not null,
+    permissions  org_permission[]   not null,
+    created_at   timestamptz        not null default now(),
+    updated_at   timestamptz,
+    deleted_at   timestamptz
+);
+
+-- ============================================================
+-- ORGANIZATION_MEMBERS
+-- ============================================================
+
+create table organization_members (
+    id           uuid          primary key default gen_random_uuid(),
+    organization uuid          not null references organizations(id) on delete cascade,
+    "user"       uuid          not null references users(id) on delete cascade,
+    role         uuid          not null references organization_roles(id) on delete restrict,
+    status       member_status not null default 'active',
+    created_at   timestamptz   not null default now(),
+    updated_at   timestamptz,
+    deleted_at   timestamptz,
+
+    unique (organization, "user")
+);
+
+-- ============================================================
+-- PROJECTS
+-- ============================================================
+
+create table projects (
+    id           uuid        primary key default gen_random_uuid(),
+    organization uuid        not null references organizations(id) on delete cascade,
+    owner        uuid        not null references organization_members(id) on delete restrict,
+    name         text        not null,
+    description  text,
+    created_at   timestamptz not null default now(),
+    updated_at   timestamptz,
+    deleted_at   timestamptz
+);
+
+-- ============================================================
+-- PROJECT_ROLES
+-- ============================================================
+
+create table project_roles (
+    id          uuid                 primary key default gen_random_uuid(),
+    project     uuid                 not null references projects(id) on delete cascade,
+    name        text                 not null,
+    permissions project_permission[] not null,
+    created_at  timestamptz          not null default now(),
+    updated_at  timestamptz,
+    deleted_at  timestamptz
+);
+
+-- ============================================================
+-- PROJECT_MEMBERS
+-- ============================================================
+
+create table project_members (
+    id         uuid          primary key default gen_random_uuid(),
+    project    uuid          not null references projects(id) on delete cascade,
+    "user"     uuid          not null references users(id) on delete cascade,
+    role       uuid          not null references project_roles(id) on delete restrict,
+    status     member_status not null default 'active',
+    created_at timestamptz   not null default now(),
+    updated_at timestamptz,
+    deleted_at timestamptz,
+
+    unique (project, "user")
+);
+
+-- ============================================================
+-- SPRINTS
+-- ============================================================
+
+create table sprints (
+    id          uuid        primary key default gen_random_uuid(),
+    project     uuid        not null references projects(id) on delete cascade,
+    name        text        not null,
+    description text,
+    start_date  timestamptz not null,
+    end_date    timestamptz not null,
+    created_at  timestamptz not null default now(),
+    updated_at  timestamptz,
+    deleted_at  timestamptz
+);
+
+-- ============================================================
+-- REPOSITORIES
+-- ============================================================
+
+create table repositories (
+    id          uuid        primary key default gen_random_uuid(),
+    owner       uuid        not null references users(id) on delete restrict,
+    project     uuid        references projects(id) on delete set null,
+    external_id uuid        not null,
+    name        text        not null,
+    created_at  timestamptz not null default now(),
+    deleted_at  timestamptz
+);
+
+-- ============================================================
+-- PULL_REQUESTS
+-- ============================================================
+
+create table pull_requests (
+    id                 uuid        primary key default gen_random_uuid(),
+    repository         uuid        not null references repositories(id) on delete cascade,
+    external_pr_number int         not null,
+    author             text        not null,
+    name               text        not null,
+    state              text        not null,
+    created_at         timestamptz not null default now(),
+    updated_at         timestamptz,
+    deleted_at         timestamptz,
+
+    unique (repository, external_pr_number)
+);
+
+-- ============================================================
+-- PR_REVIEWS
+-- ============================================================
+
+create table pr_reviews (
+    id          uuid                  primary key default gen_random_uuid(),
+    pr          uuid                  not null references pull_requests(id) on delete cascade,
+    author      uuid                  references users(id) on delete set null,
+    author_type pr_review_author_type not null,
+    state       pr_review_state       not null,
+    summary     text,
+    created_at  timestamptz           not null default now(),
+    updated_at  timestamptz,
+    deleted_at  timestamptz,
+
+    constraint chk_author_nullable check (
+        (author_type = 'ai' and author is null) or
+        (author_type = 'human' and author is not null)
+    )
+);
+
+-- ============================================================
+-- PR_COMMENTS
+-- ============================================================
+
+create table pr_comments (
+    id         uuid        primary key default gen_random_uuid(),
+    pr_review  uuid        not null references pr_reviews(id) on delete cascade,
+    file_path  text        not null,
+    line       int         not null,
+    comment    text        not null,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz,
+    deleted_at timestamptz
+);
+
+-- ============================================================
+-- STATUSES
+-- ============================================================
+
+create table statuses (
+    id           uuid        primary key default gen_random_uuid(),
+    created_by   uuid        not null references users(id) on delete restrict,
+    organization uuid        not null references organizations(id) on delete cascade,
+    name         text        not null,
+    description  text,
+    created_at   timestamptz not null default now(),
+    updated_at   timestamptz not null default now(),
+    deleted_at   timestamptz
+);
+
+-- ============================================================
+-- TASKS
+-- ============================================================
+
+create table tasks (
+    id          uuid        primary key default gen_random_uuid(),
+    sprint      uuid        references sprints(id) on delete set null,
+    parent      uuid        references tasks(id) on delete set null,
+    created_by  uuid        not null references users(id) on delete restrict,
+    title       text        not null,
+    status      uuid        not null references statuses(id) on delete restrict,
+    description text,
+    pr          uuid        references pull_requests(id) on delete set null,
+    created_at  timestamptz not null default now(),
+    updated_at  timestamptz,
+    deleted_at  timestamptz
+);
+
+-- ============================================================
+-- TASK_ASSIGNEES
+-- ============================================================
+
+create table task_assignees (
+    task_id    uuid        not null references tasks(id) on delete cascade,
+    user_id    uuid        not null references users(id) on delete cascade,
+    created_at timestamptz not null default now(),
+
+    primary key (task_id, user_id)
+);
+
+-- ============================================================
+-- TAGS
+-- ============================================================
+
+create table tags (
+    id              uuid        primary key default gen_random_uuid(),
+    organization_id uuid        not null references organizations(id) on delete cascade,
+    name            text        not null,
+    color           text        not null,
+    created_at      timestamptz not null default now(),
+    deleted_at      timestamptz
+);
+
+-- ============================================================
+-- TASK_TAGS
+-- ============================================================
+
+create table task_tags (
+    task_id uuid not null references tasks(id) on delete cascade,
+    tag_id  uuid not null references tags(id) on delete cascade,
+
+    primary key (task_id, tag_id)
+);
+
+-- ============================================================
+-- PLUGINS
+-- ============================================================
+
+create table plugins (
+    id          uuid        primary key default gen_random_uuid(),
+    owner       uuid        not null references users(id) on delete cascade,
+    name        text        not null,
+    webhook_url text        not null,
+    secret      text        not null,
+    scope       text[]      not null,
+    created_at  timestamptz not null default now(),
+    updated_at  timestamptz,
+    deleted_at  timestamptz
+);
+
+-- ============================================================
+-- PLUGIN_SUBSCRIPTIONS
+-- ============================================================
+
+create table plugin_subscriptions (
+    plugin_id  uuid              not null references plugins(id) on delete cascade,
+    event_type plugin_event_type not null,
+    created_at timestamptz       not null default now(),
+
+    primary key (plugin_id, event_type)
+);

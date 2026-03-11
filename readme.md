@@ -1,36 +1,120 @@
+## Quick start
+
 ```bash
+# 1. Create shared docker network
 docker network create mynet
-docker-compose -f db-compose.yml up
-docker-compose -f auth-compose.yml up
-docker-compose -f app-compose.yml run --rm sqlc
+
+# 2. Copy env and fill in values
+cp .env.example .env
+
+# 3. Start database + dbgate
+docker-compose -f db-compose.yml up -d
+
+# 4. Run migrations
+make migrate-up
+
+# 5. Generate sqlc code
+make sqlc
+
+# 6. Start auth service
+docker-compose -f auth-compose.yml up -d
+
+# 7. Start app
 docker-compose -f app-compose.yml up
 ```
 
+---
+
+## Migrations
+
+Uses [golang-migrate](https://github.com/golang-migrate/migrate).
+
+```bash
+# Create a new migration
+make migrate-create name=add_users_table
+
+# Apply all pending migrations
+make migrate-up
+
+# Roll back last migration
+make migrate-down
+
+# Roll back everything
+make migrate-drop
+
+# Show current version
+make migrate-version
+```
+
+Migration files live in `.sql/migrations/` and follow the pattern:
+```
+000001_init_schema.up.sql
+000001_init_schema.down.sql
+```
+
+---
+
+## Code generation
+
+```bash
+# Generate sqlc database access layer
+make sqlc
+```
+
+Generated code is written to `./internal/db/`.
+
+---
+
+## Project structure
 
 ```
-/project
-    /app
-        /endpoints
-            /auth/verify_email_endpoint.go
-        /resources
-            /dtos/user.go       # types for business logic
-            /schemas/auth.go    # types for request/response validation
-    /lib                    # reusable libraries for different functionalities (without business logic)
-        /authlib/jwt.go     # JWT handling logic
-        /httplib            # HTTP request/response handling logic (fasthttp wrapper)
-            base.go
-            endpoint.go
-            request.go
-            response.go
-            swagger.go
-        /envlib            # environment variable handling logic
-            base.go
-            filesystem.go
-            db.go
-            redis.go
-        /dblib/base.go      # database handling logic (PostgreSQL)
-        /redislib/base.go   # Redis handling logic
-        /loglib/base.go     # logging handling logic
-    /.sql/...           # SQL files for sqlc code generation
-    /internal/db/...    # sqlc generated database access code
+/
+├── .sql/
+│   ├── schema.sql          # sqlc schema source
+│   ├── init.sql            # postgres init script (mounted in docker)
+│   ├── migrations/         # golang-migrate migration files
+│   │   ├── 000001_init_schema.up.sql
+│   │   └── 000001_init_schema.down.sql
+│   └── queries/            # sqlc query definitions
+│       ├── users.sql
+│       ├── organizations.sql
+│       ├── organization_roles.sql
+│       ├── organization_members.sql
+│       ├── projects.sql
+│       ├── project_roles.sql
+│       ├── project_members.sql
+│       ├── sprints.sql
+│       ├── repositories.sql
+│       ├── pull_requests.sql
+│       ├── pr_reviews.sql
+│       ├── pr_comments.sql
+│       ├── statuses.sql
+│       ├── tasks.sql
+│       ├── task_assignees.sql
+│       ├── tags.sql
+│       ├── task_tags.sql
+│       ├── plugins.sql
+│       ├── oauth_accounts.sql
+│       └── plugin_subscriptions.sql
+├── internal/
+│   └── db/                 # sqlc generated code
+├── pkg/
+│   └── app/
+│       ├── endpoints/
+│       │   └── auth/
+│       ├── resources/
+│       │   ├── dtos/       # business logic types
+│       │   └── schemas/    # request/response types
+├── lib/
+│   ├── authlib/            # JWT handling
+│   ├── httplib/            # fasthttp wrapper
+│   ├── envlib/             # environment variables
+│   ├── dblib/              # PostgreSQL connection
+│   ├── redislib/           # Redis connection
+│   └── loglib/             # logging
+├── db-compose.yml
+├── auth-compose.yml
+├── app-compose.yml
+├── sqlc.yml
+└── makefile
 ```

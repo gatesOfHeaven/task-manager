@@ -1,0 +1,27 @@
+drop table if exists plugin_subscriptions;
+drop table if exists plugins;
+drop table if exists task_tags;
+drop table if exists tags;
+drop table if exists task_assignees;
+drop table if exists tasks;
+drop table if exists statuses;
+drop table if exists pr_comments;
+drop table if exists pr_reviews;
+drop table if exists pull_requests;
+drop table if exists repositories;
+drop table if exists sprints;
+drop table if exists project_members;
+drop table if exists project_roles;
+drop table if exists projects;
+drop table if exists organization_members;
+drop table if exists organization_roles;
+drop table if exists organizations;
+drop table if exists oauth_accounts;
+drop table if exists users;
+
+drop type if exists plugin_event_type;
+drop type if exists project_permission;
+drop type if exists pr_review_state;
+drop type if exists pr_review_author_type;
+drop type if exists member_status;
+drop type if exists org_permission;
