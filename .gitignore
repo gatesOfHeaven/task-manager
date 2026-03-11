@@ -2,3 +2,4 @@
 /.secrets
 /.volumes
 /internal/db
+/tmp

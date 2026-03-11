@@ -8,6 +8,7 @@ import (
 var DbConfig dbConfigType
 var RedisConfig redisConfigType
 var AuthConfig authConfigType
+var JWTConfig jwtConfigType
 
 func Init() {
 	loadPaths()
@@ -15,16 +16,16 @@ func Init() {
 	DbConfig = dbConfigType{
 		host:     os.Getenv("DB_HOST"),
 		port:     os.Getenv("DB_PORT"),
-		user:     os.Getenv("DB_USER"),
+		user:     os.Getenv("DB_USERNAME"),
 		password: os.Getenv("DB_PASSWORD"),
 		name:     os.Getenv("DB_NAME"),
 	}
 
 	RedisConfig = redisConfigType{
-		// host:     os.Getenv("REDIS_HOST"),
-		// port:     os.Getenv("REDIS_PORT"),
-		// password: os.Getenv("REDIS_PASSWORD"),
-		// db:       toInt(os.Getenv("REDIS_DB")),
+		host:     os.Getenv("REDIS_HOST"),
+		port:     os.Getenv("REDIS_PORT"),
+		password: os.Getenv("REDIS_PASSWORD"),
+		db:       toInt(os.Getenv("REDIS_DB")),
 	}
 
 	AuthConfig = authConfigType{
@@ -35,6 +36,18 @@ func Init() {
 		realm:        os.Getenv("KEYCLOAK_REALM"),
 		redirectURL:  os.Getenv("KEYCLOAK_REDIRECT_URL"),
 		https:        os.Getenv("KEYCLOAK_HTTPS") == "true",
+	}
+
+	JWTConfig = jwtConfigType{
+		secret:            os.Getenv("JWT_SECRET"),
+		accessExpiryMin:   toInt(os.Getenv("JWT_ACCESS_EXPIRY_MIN")),
+		refreshExpiryDays: toInt(os.Getenv("JWT_REFRESH_EXPIRY_DAYS")),
+	}
+	if JWTConfig.accessExpiryMin == 0 {
+		JWTConfig.accessExpiryMin = 15
+	}
+	if JWTConfig.refreshExpiryDays == 0 {
+		JWTConfig.refreshExpiryDays = 7
 	}
 }
 

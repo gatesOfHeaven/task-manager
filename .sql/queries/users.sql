@@ -3,6 +3,11 @@ insert into users (name, email)
 values ($1, $2)
 returning *;
 
+-- name: CreateUserWithPassword :one
+insert into users (name, email, hashed_password)
+values ($1, $2, $3)
+returning *;
+
 -- name: GetUserByID :one
 select * from users
 where id = $1;

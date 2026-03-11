@@ -6,7 +6,7 @@ import (
 	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/loglib"
-	// "task-manager/pkg/redislib"
+	"task-manager/pkg/redislib"
 
 	"github.com/fasthttp/router"
 	"github.com/valyala/fasthttp"
@@ -14,11 +14,11 @@ import (
 
 func main() {
 	envlib.Init()
+	loglib.Init()
 	dblib.Init()
 	r := router.New()
 	httplib.InitOpenAPI()
-	loglib.Init()
-	// redislib.Init()
+	redislib.Init()
 
 	r.NotFound = httplib.NotFoundHandler
 	r.MethodNotAllowed = httplib.NotFoundHandler
@@ -31,7 +31,7 @@ func main() {
 
 	loglib.Logger.Info().Msg("🚀 Server running on http://localhost:8000")
 	server := &fasthttp.Server{
-		Handler: r.Handler,
+		Handler: httplib.RequestLogger(r.Handler),
 		Logger:  &loglib.CustomFastHttpLogger{},
 	}
 	if err := server.ListenAndServe(":8000"); err != nil {
