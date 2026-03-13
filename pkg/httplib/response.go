@@ -3,6 +3,7 @@ package httplib
 import (
 	"encoding/json"
 	"task-manager/pkg"
+	"task-manager/pkg/loglib"
 
 	"github.com/valyala/fasthttp"
 )
@@ -27,6 +28,15 @@ func (r Response[T]) Send(ctx *fasthttp.RequestCtx) {
 	ctx.SetStatusCode(r.StatusCode)
 	ctx.Response.Header.Set(fasthttp.HeaderContentType, "application/json")
 	ctx.SetBody(body)
+	if r.StatusCode >= 500 {
+		loglib.Logger.Error().
+			Int("status", r.StatusCode).
+			Str("code", r.Message.Code).
+			Str("text", r.Message.Text).
+			Str("path", string(ctx.Path())).
+			Str("method", string(ctx.Method())).
+			Msg("server error")
+	}
 }
 
 func ResponseFromError(err error, statusCode int, messageCode string) Response[pkg.None] {

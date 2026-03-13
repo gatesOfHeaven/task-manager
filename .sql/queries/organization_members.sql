@@ -43,6 +43,24 @@ where id         = $1
   and deleted_at is null
 returning *;
 
+-- name: ListOrganizationMembersWithUsers :many
+select
+    sqlc.embed(om),
+    sqlc.embed(u)
+from organization_members om
+join users u on u.id = om."user"
+where om.organization = $1
+  and om.deleted_at   is null
+order by om.created_at desc;
+
+-- name: ListOrganizationAdminMembers :many
+select om.* from organization_members om
+join organization_roles r on r.id = om.role
+where om.organization = $1
+  and om.deleted_at   is null
+  and r.deleted_at    is null
+  and r.permissions   @> array['org:create', 'org:read', 'org:update', 'org:delete']::org_permission[];
+
 -- name: DeleteOrganizationMember :one
 update organization_members
 set deleted_at = now()

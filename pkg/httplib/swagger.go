@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
-
 	"unicode"
 	"unicode/utf8"
 
@@ -20,63 +19,97 @@ func InitOpenAPI() {
 	OpenAPI = &openapi3.T{
 		OpenAPI: "3.0.3",
 		Info: &openapi3.Info{
-			Title:       "Diploma API",
-			Description: "Generated automatically from schema",
+			Title:       "Task Manager API",
+			Description: "REST API for a project management platform with GitLab integration",
 			Version:     "1.0.0",
 		},
 		Paths: &openapi3.Paths{},
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"BearerAuth": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:         "http",
+						Scheme:       "bearer",
+						BearerFormat: "JWT",
+						Description:  "JWT access token issued by POST /api/v1/auth/login",
+					},
+				},
+			},
+		},
+		Tags: openapi3.Tags{
+			{Name: "Auth", Description: "Authentication — register, login, token refresh, logout"},
+			{Name: "Organizations", Description: "Organization management"},
+			{Name: "Members", Description: "Organization member management"},
+			{Name: "Roles", Description: "Organization role management"},
+			{Name: "Projects", Description: "Project management"},
+			{Name: "GitLab", Description: "GitLab webhook receivers"},
+		},
 	}
 }
 
-func GenerateSwaggerEndpoint[P, Q, B, H, R any](path, method, summary string) {
+// GenerateSwaggerEndpoint builds and registers an OpenAPI operation.
+// secured=true adds the BearerAuth requirement to the operation.
+func GenerateSwaggerEndpoint[P, Q, B, H, R any](path, method, summary string, secured bool) {
 	op := &openapi3.Operation{
-		OperationID: fmt.Sprintf("%s_%s", func() string {
-			isASCII, hasUpper := true, false
-			for i := 0; i < len(method); i++ {
-				c := method[i]
-				if c >= utf8.RuneSelf {
-					isASCII = false
-					break
-				}
-				hasUpper = hasUpper || ('A' <= c && c <= 'Z')
-			}
-			if isASCII {
-				if !hasUpper {
-					return method
-				}
-				var b   strings.Builder
-				var pos int
+		OperationID: operationID(method, path),
+		Summary:     summary,
+		Tags:        []string{tagFromPath(path)},
+		Parameters:  openapi3.NewParameters(),
+		Responses:   openapi3.NewResponses(),
+	}
 
-				b.Grow(len(method))
-				for i := 0; i < len(method); i++ {
-					c := method[i]
-					if 'A' <= c && c <= 'Z' {
-						c += 'a' - 'A'
-						if pos < i {
-							b.WriteString(method[pos:i])
-						}
-						b.WriteByte(c)
-						pos = i + 1
-					}
-				}
-				if pos < len(method) {
-					b.WriteString(method[pos:])
-				}
-				return b.String()
-			}
-			return strings.Map(unicode.ToLower, method)
-		}(), strings.ReplaceAll(path, "/", "_")),
-		Summary:    summary,
-		Parameters: openapi3.NewParameters(),
-		Responses:  openapi3.NewResponses(),
+	if secured {
+		op.Security = &openapi3.SecurityRequirements{
+			openapi3.SecurityRequirement{"BearerAuth": []string{}},
+		}
 	}
 
 	addParamsFromStruct[P](op, "path")
 	addParamsFromStruct[Q](op, "query")
 	addParamsFromStruct[H](op, "header")
 	addBodyFromStruct[B](op)
-	addResponseFromStruct[R](op)
+	addResponseFromStruct[R](op, method)
+	addErrorResponses(op, secured)
+
 	OpenAPI.AddOperation(path, method, op)
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+func operationID(method, path string) string {
+	return fmt.Sprintf("%s_%s", strings.ToLower(method), strings.ReplaceAll(path, "/", "_"))
+}
+
+func tagFromPath(path string) string {
+	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	// Collect meaningful (non-param, non-version) segments.
+	var segs []string
+	for _, p := range parts {
+		if p == "" || p == "api" || p == "v1" || strings.HasPrefix(p, "{") {
+			continue
+		}
+		segs = append(segs, p)
+	}
+	if len(segs) == 0 {
+		return "General"
+	}
+	switch {
+	case segs[0] == "auth":
+		return "Auth"
+	case segs[0] == "gitlab":
+		return "GitLab"
+	case len(segs) >= 2 && segs[1] == "members":
+		return "Members"
+	case len(segs) >= 2 && segs[1] == "roles":
+		return "Roles"
+	case len(segs) >= 2 && segs[1] == "projects":
+		return "Projects"
+	case segs[0] == "organizations":
+		return "Organizations"
+	default:
+		r, size := utf8.DecodeRuneInString(segs[0])
+		return string(unicode.ToUpper(r)) + segs[0][size:]
+	}
 }
 
 func addParamsFromStruct[T any](op *openapi3.Operation, location string) {
@@ -84,20 +117,17 @@ func addParamsFromStruct[T any](op *openapi3.Operation, location string) {
 	if t.Kind() != reflect.Struct || t.NumField() == 0 {
 		return
 	}
-
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
 		name := field.Tag.Get(location)
 		if name == "" {
 			continue
 		}
-		schema := schemaFromType(field.Type)
-
 		param := &openapi3.Parameter{
 			Name:     name,
 			In:       location,
 			Required: strings.Contains(string(field.Tag), "required"),
-			Schema:   openapi3.NewSchemaRef("", schema),
+			Schema:   openapi3.NewSchemaRef("", schemaFromType(field.Type)),
 		}
 		op.AddParameter(param)
 	}
@@ -108,47 +138,78 @@ func addBodyFromStruct[T any](op *openapi3.Operation) {
 	if t.Kind() != reflect.Struct || t.NumField() == 0 {
 		return
 	}
-	schema := schemaFromStruct(t)
 	op.RequestBody = &openapi3.RequestBodyRef{
 		Value: &openapi3.RequestBody{
 			Required: true,
-			Content: openapi3.NewContentWithJSONSchemaRef(
-				openapi3.NewSchemaRef("", schema),
-			),
+			Content:  openapi3.NewContentWithJSONSchemaRef(openapi3.NewSchemaRef("", schemaFromStruct(t))),
 		},
 	}
 }
 
-func addResponseFromStruct[T any](op *openapi3.Operation) {
-	t := reflect.TypeOf((*Response[T])(nil)).Elem()
-	if t.Kind() != reflect.Struct {
-		return
+func addResponseFromStruct[R any](op *openapi3.Operation, method string) {
+	// Pick the success status code by convention.
+	code := "200"
+	switch strings.ToUpper(method) {
+	case "POST":
+		code = "201"
+	case "DELETE":
+		code = "204"
 	}
+
+	t := reflect.TypeOf((*Response[R])(nil)).Elem()
 	schema := schemaFromStruct(t)
-	op.Responses.Set("200", &openapi3.ResponseRef{
+	op.Responses.Set(code, &openapi3.ResponseRef{
 		Value: &openapi3.Response{
-			Description: strPtr("Successful response"),
-			Content: openapi3.NewContentWithJSONSchemaRef(
-				openapi3.NewSchemaRef("", schema),
-			),
+			Description: strPtr(statusText(code)),
+			Content:     openapi3.NewContentWithJSONSchemaRef(openapi3.NewSchemaRef("", schema)),
 		},
 	})
 }
 
-func schemaFromStruct(t reflect.Type) *openapi3.Schema {
-	s := openapi3.NewObjectSchema()
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
-		jsonName := f.Tag.Get("json")
-		if jsonName == "" {
-			jsonName = strings.ToLower(f.Name)
-		}
-		s.Properties[jsonName] = openapi3.NewSchemaRef("", schemaFromType(f.Type))
+func addErrorResponses(op *openapi3.Operation, secured bool) {
+	errSchema := openapi3.NewObjectSchema().
+		WithProperty("message", openapi3.NewObjectSchema().
+			WithProperty("code", openapi3.NewStringSchema()).
+			WithProperty("text", openapi3.NewStringSchema())).
+		WithProperty("data", openapi3.NewObjectSchema())
+
+	set := func(code, desc string) {
+		op.Responses.Set(code, &openapi3.ResponseRef{
+			Value: &openapi3.Response{
+				Description: strPtr(desc),
+				Content:     openapi3.NewContentWithJSONSchemaRef(openapi3.NewSchemaRef("", errSchema)),
+			},
+		})
 	}
-	return s
+
+	if secured {
+		set("401", "Unauthorized — missing or invalid token")
+		set("403", "Forbidden — insufficient permissions or expired token")
+	}
+	set("422", "Validation error")
+	set("500", "Internal server error")
+}
+
+// ── Schema builders ───────────────────────────────────────────────────────────
+
+// pgtypeMapping maps pgtype struct qualified names to OpenAPI schemas.
+var pgtypeMapping = map[string]func() *openapi3.Schema{
+	"github.com/jackc/pgx/v5/pgtype.UUID":        func() *openapi3.Schema { return openapi3.NewUUIDSchema() },
+	"github.com/jackc/pgx/v5/pgtype.Text":        func() *openapi3.Schema { return openapi3.NewStringSchema() },
+	"github.com/jackc/pgx/v5/pgtype.Timestamptz": func() *openapi3.Schema { return openapi3.NewStringSchema().WithFormat("date-time") },
+	"github.com/jackc/pgx/v5/pgtype.Int4":        func() *openapi3.Schema { return openapi3.NewIntegerSchema() },
+	"github.com/jackc/pgx/v5/pgtype.Int8":        func() *openapi3.Schema { return openapi3.NewIntegerSchema() },
+	"github.com/jackc/pgx/v5/pgtype.Bool":        func() *openapi3.Schema { return openapi3.NewBoolSchema() },
+	"github.com/jackc/pgx/v5/pgtype.Float8":      func() *openapi3.Schema { return openapi3.NewFloat64Schema() },
+	"github.com/jackc/pgx/v5/pgtype.Date":        func() *openapi3.Schema { return openapi3.NewStringSchema().WithFormat("date") },
 }
 
 func schemaFromType(t reflect.Type) *openapi3.Schema {
+	// Dereference pointer.
+	for t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+
 	switch t.Kind() {
 	case reflect.String:
 		return openapi3.NewStringSchema()
@@ -158,16 +219,60 @@ func schemaFromType(t reflect.Type) *openapi3.Schema {
 		return openapi3.NewIntegerSchema()
 	case reflect.Float32, reflect.Float64:
 		return openapi3.NewFloat64Schema()
-	case reflect.Slice, reflect.Array:
+	case reflect.Slice:
+		if t.Elem().Kind() == reflect.Uint8 {
+			return openapi3.NewBytesSchema() // []byte
+		}
+		return openapi3.NewArraySchema().WithItems(schemaFromType(t.Elem()))
+	case reflect.Array:
 		return openapi3.NewArraySchema().WithItems(schemaFromType(t.Elem()))
 	case reflect.Struct:
+		key := t.PkgPath() + "." + t.Name()
+		if fn, ok := pgtypeMapping[key]; ok {
+			return fn()
+		}
 		return schemaFromStruct(t)
 	default:
 		return openapi3.NewStringSchema()
 	}
 }
 
+func schemaFromStruct(t reflect.Type) *openapi3.Schema {
+	s := openapi3.NewObjectSchema()
+	for i := 0; i < t.NumField(); i++ {
+		f := t.Field(i)
+		if !f.IsExported() {
+			continue
+		}
+		jsonTag := f.Tag.Get("json")
+		if jsonTag == "-" {
+			continue
+		}
+		name := strings.Split(jsonTag, ",")[0]
+		if name == "" {
+			name = strings.ToLower(f.Name)
+		}
+		s.Properties[name] = openapi3.NewSchemaRef("", schemaFromType(f.Type))
+	}
+	return s
+}
+
+func statusText(code string) string {
+	switch code {
+	case "200":
+		return "OK"
+	case "201":
+		return "Created"
+	case "204":
+		return "No Content"
+	default:
+		return code
+	}
+}
+
 func strPtr(s string) *string { return &s }
+
+// ── HTTP Handlers ─────────────────────────────────────────────────────────────
 
 func SwaggerJSONHandler(ctx *fasthttp.RequestCtx) {
 	data, err := json.MarshalIndent(OpenAPI, "", "  ")
@@ -192,12 +297,14 @@ func SwaggerYAMLHandler(ctx *fasthttp.RequestCtx) {
 }
 
 func SwaggerUIHandler(ctx *fasthttp.RequestCtx) {
-	html := `
-<!DOCTYPE html>
+	html := `<!DOCTYPE html>
 <html>
   <head>
-    <title>Swagger UI</title>
-    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+    <title>Task Manager API</title>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"/>
+    <style>body{margin:0}</style>
   </head>
   <body>
     <div id="swagger-ui"></div>
@@ -205,7 +312,11 @@ func SwaggerUIHandler(ctx *fasthttp.RequestCtx) {
     <script>
       SwaggerUIBundle({
         url: '/openapi.json',
-        dom_id: '#swagger-ui'
+        dom_id: '#swagger-ui',
+        presets: [SwaggerUIBundle.presets.apis, SwaggerUIBundle.SwaggerUIStandalonePreset],
+        layout: 'BaseLayout',
+        deepLinking: true,
+        persistAuthorization: true,
       });
     </script>
   </body>

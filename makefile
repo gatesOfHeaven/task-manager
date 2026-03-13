@@ -6,7 +6,7 @@ APP_NAME     = task-manager
 MIGRATIONS   = ./.sql/migrations
 DB_URL      ?= postgresql://$(DB_USERNAME):$(DB_PASSWORD)@localhost:$(DB_PORT)/$(DB_NAME)?sslmode=disable
 
-include .env
+-include .env
 export
 
 # -----------------------------

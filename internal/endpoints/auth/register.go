@@ -1,0 +1,65 @@
+package auth
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"task-manager/internal/db"
+	"task-manager/internal/resources/schemas"
+	"task-manager/pkg"
+	"task-manager/pkg/httplib"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/crypto/bcrypt"
+)
+
+type RegisterEndpoint struct{}
+
+func (RegisterEndpoint) GetPath() string    { return "/api/v1/auth/register" }
+func (RegisterEndpoint) GetMethod() string  { return "POST" }
+func (RegisterEndpoint) GetSummary() string { return "Register a new user" }
+
+func (RegisterEndpoint) Handle(
+	req httplib.Request[pkg.None, pkg.None, schemas.RegisterBody, pkg.None],
+) httplib.Response[schemas.RegisterResponse] {
+	q := req.Db()
+	ctx := context.Background()
+
+	// Check duplicate email.
+	if _, err := q.GetUserByEmail(ctx, req.Body.Email); err == nil {
+		return httplib.Response[schemas.RegisterResponse]{
+			StatusCode: http.StatusConflict,
+			Message:    httplib.ResponseMessage{Code: "conflict", Text: "Email already exists"},
+		}
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return httplib.Response[schemas.RegisterResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: err.Error()}}
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.Body.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return httplib.Response[schemas.RegisterResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: err.Error()}}
+	}
+
+	user, err := q.CreateUserWithPassword(ctx, db.CreateUserWithPasswordParams{
+		Name:           req.Body.Name,
+		Email:          req.Body.Email,
+		HashedPassword: pgtype.Text{String: string(hash), Valid: true},
+	})
+	if err != nil {
+		return httplib.Response[schemas.RegisterResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: err.Error()}}
+	}
+
+	return httplib.Response[schemas.RegisterResponse]{
+		StatusCode: http.StatusCreated,
+		Message:    httplib.ResponseMessage{Code: "success", Text: "User registered"},
+		Data: schemas.RegisterResponse{
+			User: schemas.UserResponse{
+				ID:        user.ID,
+				Name:      user.Name,
+				Email:     user.Email,
+				CreatedAt: user.CreatedAt,
+			},
+		},
+	}
+}

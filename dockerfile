@@ -3,10 +3,10 @@ FROM golang:1.24-alpine
 WORKDIR /app
 
 ENV PATH="$PATH:/go/bin"
+
+RUN go install github.com/air-verse/air@v1.61.7
+
 COPY go.mod go.sum ./
 RUN go mod download
 
-COPY . .
-
-RUN go build -o main .
-CMD ["./main"]
+CMD ["air"]

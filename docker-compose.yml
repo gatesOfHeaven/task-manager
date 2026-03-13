@@ -1,33 +1,9 @@
 version: '3.8'
 
 services:
-  app:
-    build:
-      context: .
-      dockerfile: ./dockerfile
-    ports:
-      - "8000:8000"
-    depends_on:
-      - postgres
-      - minio
-      - sqlc
-    environment:
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/appdb
-      MINIO_ROOT_USER: minioadmin
-      MINIO_ROOT_PASSWORD: minioadmin
-      MINIO_ENDPOINT: minio:9000
-    networks:
-      - app-network
-
-  sqlc:
-    image: golang:1.24-alpine
-    working_dir: /app
-    volumes:
-      - .:/app
-    command: sh -c "go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest && sqlc generate"
-
   postgres:
-    image: postgres:18
+    image: postgres:17
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -38,9 +14,82 @@ services:
       - ./.volumes/postgres:/var/lib/postgresql/data
     networks:
       - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    image: migrate/migrate
+    volumes:
+      - ./.sql/migrations:/migrations
+    command: ["-path", "/migrations", "-database", "postgresql://postgres:postgres@postgres:5432/appdb?sslmode=disable", "up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - app-network
+
+  sqlc:
+    image: golang:1.24-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+    command: sh -c "go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest && sqlc generate"
+
+  app:
+    build:
+      context: .
+      dockerfile: ./dockerfile
+    volumes:
+      - .:/app
+      - /app/tmp
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
+      minio:
+        condition: service_started
+      sqlc:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/appdb
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: appdb
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_PASSWORD: ""
+      REDIS_DB: "0"
+      JWT_SECRET: change-me-in-production
+      JWT_ACCESS_EXPIRY_MIN: "15"
+      JWT_REFRESH_EXPIRY_DAYS: "7"
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+      MINIO_ENDPOINT: minio:9000
+    networks:
+      - app-network
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - app-network
 
   minio:
     image: minio/minio:latest
+    restart: unless-stopped
     environment:
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
@@ -56,12 +105,14 @@ services:
   dbgate:
     image: dbgate/dbgate:latest
     container_name: dbgate
+    restart: unless-stopped
     ports:
       - "8080:8888"
     environment:
       DBGATE_CONNECTIONS: '[{"name":"Postgres App","driver":"postgres","host":"postgres","port":5432,"user":"postgres","password":"postgres","database":"appdb"}]'
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     networks:
       - app-network
 
