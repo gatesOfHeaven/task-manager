@@ -11,6 +11,7 @@ type Endpoint[P, Q, B, H, R any] interface {
 	GetPath() string
 	GetMethod() string
 	GetSummary() string
+	GetMiddlewares() []Middleware
 	Handle(req Request[P, Q, B, H]) Response[R]
 }
 
@@ -21,27 +22,11 @@ type AnyEndpoint interface {
 	Handle(req Request[any, any, any, any]) Response[any]
 }
 
-func RegisterEndpoint[P, Q, B, H, R any](r *router.Router, handler Endpoint[P, Q, B, H, R]) {
-	finalHandler := func(ctx *fasthttp.RequestCtx) {
-		req, errs := NewRequest[P, Q, B, H](ctx)
-		if len(errs) > 0 {
-			Response[[]FieldError]{
-				StatusCode: http.StatusUnprocessableEntity,
-				Message: ResponseMessage{
-					Code: "validation-error",
-					Text: "There were validation errors",
-				},
-				Data: errs,
-			}.Send(ctx)
-			return
-		}
+func RegisterEndpoint[P, Q, B, H, R any](r *router.Router, endpoint Endpoint[P, Q, B, H, R]) {
+	finalHandler := buildChain(endpoint)
+	path := endpoint.GetPath()
+	method := endpoint.GetMethod()
 
-		resp := handler.Handle(*req)
-		resp.Send(ctx)
-	}
-
-	path := handler.GetPath()
-	method := handler.GetMethod()
 	switch method {
 	case http.MethodGet:
 		r.GET(path, finalHandler)
@@ -56,5 +41,28 @@ func RegisterEndpoint[P, Q, B, H, R any](r *router.Router, handler Endpoint[P, Q
 	default:
 		panic("unsupported HTTP method: " + method)
 	}
-	GenerateSwaggerEndpoint[P, Q, B, H, R](path, method, handler.GetSummary())
+	op := GenerateSwaggerEndpoint[P, Q, B, H, R](path, method, endpoint.GetSummary())
+	for _, m := range endpoint.GetMiddlewares() {
+		if m.OpenApi != nil {
+			m.OpenApi(op)
+		}
+	}
+}
+
+func buildChain[P, Q, B, H, R any](endpoint Endpoint[P, Q, B, H, R]) fasthttp.RequestHandler {
+	handler := endpointWrapper(endpoint)
+	middlewares := endpoint.GetMiddlewares()
+	for i := len(middlewares) - 1; i >= 0; i-- {
+		next := handler
+		handler = middlewares[i].withNext(next)
+	}
+	return handler
+}
+
+func endpointWrapper[P, Q, B, H, R any](endpoint Endpoint[P, Q, B, H, R]) fasthttp.RequestHandler {
+	return func(ctx *fasthttp.RequestCtx) {
+		req, valid := NewRequest[P, Q, B, H](ctx)
+		if !valid { return }
+		endpoint.Handle(*req).Send(ctx)
+	}
 }

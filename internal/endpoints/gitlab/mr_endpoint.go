@@ -19,6 +19,8 @@ func (_ WebhooksMergeRequestEndpoint) GetSummary() string {
 	return "Receive GitLab webhooks for merge request events"
 }
 
+func (_ WebhooksMergeRequestEndpoint) GetMiddlewares() []httplib.Middleware { return httplib.NoMiddlewares() }
+
 func (_ WebhooksMergeRequestEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.MergeRequestEventReqBody, pkg.None],
 ) httplib.Response[pkg.None] {

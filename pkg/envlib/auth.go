@@ -20,6 +20,10 @@ func (c authConfigType) GetBaseUrl() string {
 	return fmt.Sprintf("%s://%s:%s/realms/%s", protocol, c.host, c.port, c.realm)
 }
 
+func (c authConfigType) GetRealmRelativePath() string {
+	return fmt.Sprintf("/realms/%s", c.realm)
+}
+
 func (c authConfigType) GetClientID() string { return c.clientID }
 func (c authConfigType) GetClientSecret() string { return c.clientSecret }
 func (c authConfigType) GetRedirectURL() string { return c.redirectURL }

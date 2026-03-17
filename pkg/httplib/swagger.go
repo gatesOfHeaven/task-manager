@@ -25,10 +25,21 @@ func InitOpenAPI() {
 			Version:     "1.0.0",
 		},
 		Paths: &openapi3.Paths{},
+		Components: &openapi3.Components{
+			SecuritySchemes: openapi3.SecuritySchemes{
+				"BearerAuth": &openapi3.SecuritySchemeRef{
+					Value: &openapi3.SecurityScheme{
+						Type:   "http",
+						Scheme: "bearer",
+						BearerFormat: "JWT",
+					},
+				},
+			},
+		},
 	}
 }
 
-func GenerateSwaggerEndpoint[P, Q, B, H, R any](path, method, summary string) {
+func GenerateSwaggerEndpoint[P, Q, B, H, R any](path, method, summary string) *openapi3.Operation {
 	op := &openapi3.Operation{
 		OperationID: fmt.Sprintf("%s_%s", func() string {
 			isASCII, hasUpper := true, false
@@ -77,6 +88,7 @@ func GenerateSwaggerEndpoint[P, Q, B, H, R any](path, method, summary string) {
 	addBodyFromStruct[B](op)
 	addResponseFromStruct[R](op)
 	OpenAPI.AddOperation(path, method, op)
+	return op
 }
 
 func addParamsFromStruct[T any](op *openapi3.Operation, location string) {

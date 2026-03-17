@@ -19,6 +19,8 @@ func (_ WebhooksPushEndpoint) GetSummary() string {
 	return "Receive GitLab webhooks for push events"
 }
 
+func (_ WebhooksPushEndpoint) GetMiddlewares() []httplib.Middleware { return httplib.NoMiddlewares() }
+
 func (_ WebhooksPushEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.PushEventReqBody, pkg.None],
 ) httplib.Response[pkg.None] {

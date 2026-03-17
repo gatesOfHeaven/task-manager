@@ -56,10 +56,11 @@ func (c Client[T]) Do() (Response[T], error) {
 	}
 
 	var responseData T
-	switch string(res.Header.Peek("Content-Type")) {
-	case "application/json":
+	resContentType := string(res.Header.Peek("Content-Type"))
+	switch {
+	case strings.HasPrefix(resContentType, "application/json"):
 		err = json.Unmarshal(res.Body(), &responseData)
-	case "application/xml", "text/xml":
+	case strings.HasPrefix(resContentType, "application/xml"), strings.HasPrefix(resContentType, "text/xml"):
 		err = xml.Unmarshal(res.Body(), &responseData)
 	}
 
@@ -83,7 +84,7 @@ func (c Client[T]) Do() (Response[T], error) {
 }
 
 func (c Client[T]) asCURL() string {
-	cmd := fmt.Sprintf("curl -X %s --location %s", c.Method, c.URI)
+	cmd := fmt.Sprintf("curl -X '%s' '%s'", c.Method, c.URI)
 	for k, v := range c.Headers {
 		cmd += fmt.Sprintf(" \\\n  -H \"%s: %s\"", k, v)
 	}

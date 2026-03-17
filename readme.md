@@ -97,16 +97,16 @@ Generated code is written to `./internal/db/`.
 │       ├── oauth_accounts.sql
 │       └── plugin_subscriptions.sql
 ├── internal/
-│   └── db/                 # sqlc generated code
+│   ├── db/                 # sqlc generated code
+│   ├── endpoints/          # rest api endpoints
+│   │   └── auth/
+│   ├── resources/          # types and utils
+│   │   ├── dtos/           # business logic types
+│   │   └── schemas/        # request/response types
+│   └── integrations/       # external services
+│       └── auth.go         # keycloak srvice
 ├── pkg/
-│   └── app/
-│       ├── endpoints/
-│       │   └── auth/
-│       ├── resources/
-│       │   ├── dtos/       # business logic types
-│       │   └── schemas/    # request/response types
-├── lib/
-│   ├── authlib/            # JWT handling
+│   ├── cryptolib/          # cryptography operations
 │   ├── httplib/            # fasthttp wrapper
 │   ├── envlib/             # environment variables
 │   ├── dblib/              # PostgreSQL connection
