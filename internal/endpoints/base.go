@@ -10,6 +10,7 @@ import (
 
 func Init(r *router.Router) {
 	httplib.RegisterEndpoint(r, auth.AuthByOTPEndpoint{})
+	httplib.RegisterEndpoint(r, auth.RefreshTokensEndpoint{})
 	httplib.RegisterEndpoint(r, auth.MeEndpoint{})
 	httplib.RegisterEndpoint(r, gitlab.WebhooksPushEndpoint{})
 	httplib.RegisterEndpoint(r, gitlab.WebhooksMergeRequestEndpoint{})

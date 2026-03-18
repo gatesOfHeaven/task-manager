@@ -35,7 +35,20 @@ func (s *authServiceType) AuthenticateUser(token string) (dtos.UserDTO, error) {
 	return claims.ToUserDTO(), nil
 }
 
-func (_ *authServiceType) GetAccessRefreshJwtsByAuthCode(code string) (dtos.Token, dtos.Token, error) {
+func (s authServiceType) GetJwtPairByAuthCode(code string) (dtos.Token, dtos.Token, error) {
+	return s.fetchTokenPairs(code, "")
+}
+
+func (s authServiceType) GetJwtPairByRefreshToken(refreshToken string) (dtos.Token, dtos.Token, error) {
+	return s.fetchTokenPairs("", refreshToken)
+}
+
+func (_ authServiceType) fetchTokenPairs(code string, refreshToken string) (dtos.Token, dtos.Token, error) {
+	grantType := "authorization_code"
+	if refreshToken != "" {
+		grantType = "refresh_token"
+	}
+
 	res, err := httplib.Client[KeycloakOIDCTokensResBody]{
 		URI:     fmt.Sprintf("%s/protocol/openid-connect/token", envlib.AuthConfig.GetBaseUrl()),
 		Method:  http.MethodPost,
@@ -43,8 +56,9 @@ func (_ *authServiceType) GetAccessRefreshJwtsByAuthCode(code string) (dtos.Toke
 		Body: map[string]string{
 			"client_id":     envlib.AuthConfig.GetClientID(),
 			"client_secret": envlib.AuthConfig.GetClientSecret(),
-			"grant_type":    "authorization_code",
+			"grant_type":    grantType,
 			"code":          code,
+			"refresh_token": refreshToken,
 			"redirect_uri":  envlib.AuthConfig.GetRedirectURL(),
 		},
 	}.Do()
@@ -87,7 +101,7 @@ func (s *authServiceType) verifyAccessToken(token string) (*KeycloakClaims, erro
 	if claims.AuthorizedParty != envlib.AuthConfig.GetClientID() {
 		return nil, fmt.Errorf("invalid authorized party")
 	}
-	if err := validateRealmIssuer(claims.Issuer, envlib.AuthConfig.GetBaseUrl()); err != nil {
+	if err := s.validateRealmIssuer(claims.Issuer, envlib.AuthConfig.GetBaseUrl()); err != nil {
 		return nil, err
 	}
 
@@ -145,7 +159,7 @@ func (s *authServiceType) reloadPublicKeys() error {
 	return nil
 }
 
-func validateRealmIssuer(tokenIssuer string, configuredBaseURL string) error {
+func (_ authServiceType) validateRealmIssuer(tokenIssuer string, configuredBaseURL string) error {
 	tokenURL, err := url.Parse(tokenIssuer)
 	if err != nil {
 		return fmt.Errorf("invalid issuer claim")

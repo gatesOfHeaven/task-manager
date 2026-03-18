@@ -17,15 +17,15 @@ func (_ AuthByOTPEndpoint) GetPath() string { return "/auth" }
 func (_ AuthByOTPEndpoint) GetMethod() string { return http.MethodPost }
 
 func (_ AuthByOTPEndpoint) GetSummary() string {
-	return "Get Access Token by OTP code"
+	return "Get Access & Refresh Tokens pair by OTP code"
 }
 
 func (_ AuthByOTPEndpoint) GetMiddlewares() []httplib.Middleware { return httplib.NoMiddlewares() }
 
 func (e AuthByOTPEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.AuthByOTPReqBody, pkg.None],
-) httplib.Response[schemas.AuthByOTPResBody] {
-	accessToken, refreshToken, err := integrations.AuthService.GetAccessRefreshJwtsByAuthCode(req.Body.Code)
+) httplib.Response[schemas.AuthResBody] {
+	accessToken, refreshToken, err := integrations.AuthService.GetJwtPairByAuthCode(req.Body.Code)
 	if err != nil {
 		loglib.Logger.Warn().Err(err).Msg("failed to exchange OTP code for tokens")
 		return e.unauthorizedResponse()
@@ -36,13 +36,13 @@ func (e AuthByOTPEndpoint) Handle(
 		return e.unauthorizedResponse()
 	}
 
-	return httplib.Response[schemas.AuthByOTPResBody]{
+	return httplib.Response[schemas.AuthResBody]{
 		StatusCode: http.StatusOK,
 		Message: httplib.ResponseMessage{
 			Code: "success",
 			Text: "OTP code verified successfully",
 		},
-		Data: schemas.AuthByOTPResBody{
+		Data: schemas.AuthResBody{
 			AccessToken:  accessToken,
 			RefreshToken: refreshToken,
 			User:         user,
@@ -50,8 +50,8 @@ func (e AuthByOTPEndpoint) Handle(
 	}
 }
 
-func (_ AuthByOTPEndpoint) unauthorizedResponse() httplib.Response[schemas.AuthByOTPResBody] {
-	return httplib.Response[schemas.AuthByOTPResBody]{
+func (_ AuthByOTPEndpoint) unauthorizedResponse() httplib.Response[schemas.AuthResBody] {
+	return httplib.Response[schemas.AuthResBody]{
 		StatusCode: http.StatusUnauthorized,
 		Message: httplib.ResponseMessage{
 			Code: "unauthorized",
