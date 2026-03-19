@@ -1,0 +1,19 @@
+# Main Website
+api.stackview.me {
+    reverse_proxy app:8000
+}
+
+# Keycloak Authentication
+auth.stackview.me {
+    reverse_proxy keycloak:8080
+}
+
+# Database GUI
+db.stackview.me {
+    reverse_proxy dbgate:3000
+}
+
+# Minio Dashboard
+s3.stackview.me {
+    reverse_proxy minio:9001
+}

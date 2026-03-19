@@ -51,7 +51,7 @@ run:
 
 ## Build binary locally
 build:
-	go build -o main .
+	go build -o bin/main .
 
 # -----------------------------
 # Docker
