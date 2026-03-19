@@ -39,6 +39,7 @@ migrate-version:
 
 ## Generate sqlc database access code
 sqlc:
+	rm -rf internal/db
 	sqlc generate
 
 # -----------------------------

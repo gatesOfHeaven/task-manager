@@ -3,3 +3,5 @@
 /.volumes
 /internal/db
 /tmp
+.idea
+bin/*
