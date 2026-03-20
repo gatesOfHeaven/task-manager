@@ -15,10 +15,8 @@ jobs:
         run: echo "${{ secrets.ENV_FILE }}" > .env
         
       - name: Deploy App
-        # Remove "task-manager" from the path if the compose file 
-        # is at the root of the repo being checked out.
-        working-directory: task-manager 
         run: |
+          ls -la
           docker compose -f app-compose.yaml up -d --build
           
           # Clean up old images to save disk space on your Droplet
