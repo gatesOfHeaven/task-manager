@@ -17,7 +17,7 @@ jobs:
       - name: Deploy App
         # Remove "task-manager" from the path if the compose file 
         # is at the root of the repo being checked out.
-        working-directory: ./task-manager 
+        working-directory: task-manager 
         run: |
           docker compose -f app-compose.yaml up -d --build
           
