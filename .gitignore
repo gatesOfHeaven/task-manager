@@ -5,3 +5,5 @@
 /tmp
 .claude
 openspec
+.idea
+bin/*

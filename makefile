@@ -39,6 +39,7 @@ migrate-version:
 
 ## Generate sqlc database access code
 sqlc:
+	rm -rf internal/db
 	sqlc generate
 
 # -----------------------------
@@ -51,7 +52,7 @@ run:
 
 ## Build binary locally
 build:
-	go build -o main .
+	go build -o bin/main .
 
 # -----------------------------
 # Docker

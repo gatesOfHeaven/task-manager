@@ -1,12 +1,23 @@
-FROM golang:1.24-alpine
+FROM golang:1.24-alpine AS builder
 
 WORKDIR /app
 
 ENV PATH="$PATH:/go/bin"
 
-RUN go install github.com/air-verse/air@v1.61.7
+RUN apk add --no-cache \
+    make=4.4.1-r3
 
-COPY go.mod go.sum ./
+COPY . .
 RUN go mod download
 
-CMD ["air"]
+RUN make build
+
+FROM alpine:latest
+
+RUN adduser -D backend 
+WORKDIR /app
+
+COPY --from=builder --chown=backend:backend /app/bin/* .
+USER backend
+
+CMD ["./main"]
