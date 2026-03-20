@@ -17,7 +17,7 @@ jobs:
       - name: Deploy App
         run: |
           ls -la
-          docker compose -f app-compose.yaml up -d --build
+          docker compose -f app-compose.yml up -d --build
           
           # Clean up old images to save disk space on your Droplet
           docker image prune -f
