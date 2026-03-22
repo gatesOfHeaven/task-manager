@@ -19,14 +19,6 @@ type LoginBody struct {
 	Password string `json:"password" validate:"required"`
 }
 
-type RefreshBody struct {
-	RefreshToken string `json:"refresh_token" validate:"required"`
-}
-
-type LogoutBody struct {
-	RefreshToken string `json:"refresh_token" validate:"required"`
-}
-
 type UserResponse struct {
 	ID        pgtype.UUID        `json:"id"`
 	Name      string             `json:"name"`
@@ -39,12 +31,7 @@ type RegisterResponse struct {
 }
 
 type LoginResponse struct {
-	RefreshToken string       `json:"refresh_token"`
-	User         UserResponse `json:"user"`
-}
-
-type RefreshResponse struct {
-	RefreshToken string `json:"refresh_token"`
+	User UserResponse `json:"user"`
 }
 
 type AuthByOTPReqBody struct {

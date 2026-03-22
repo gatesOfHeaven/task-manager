@@ -10,7 +10,6 @@ import (
 	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/middleware"
-	"task-manager/pkg/redislib"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -50,21 +49,18 @@ func (LoginEndpoint) Handle(
 		return httplib.Response[schemas.LoginResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
 	}
 
-	refreshToken, jti, err := authlib.GenerateRefreshToken(userIDStr, user.Email)
+	refreshToken, _, err := authlib.GenerateRefreshToken(userIDStr, user.Email)
 	if err != nil {
 		return httplib.Response[schemas.LoginResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
 	}
 
-	redislib.Client.Set(ctx, "refresh:"+jti, userIDStr, envlib.JWTConfig.GetRefreshExpiry())
-
-	// Set access token in HttpOnly cookie.
 	middleware.SetAccessTokenCookie(req.Ctx, accessToken, envlib.JWTConfig.GetAccessExpiry())
+	middleware.SetRefreshTokenCookie(req.Ctx, refreshToken, envlib.JWTConfig.GetRefreshExpiry())
 
 	return httplib.Response[schemas.LoginResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Login successful"},
 		Data: schemas.LoginResponse{
-			RefreshToken: refreshToken,
 			User: schemas.UserResponse{
 				ID:        user.ID,
 				Name:      user.Name,
