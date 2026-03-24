@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"task-manager/pkg"
+	"task-manager/pkg/loglib"
 
 	"github.com/valyala/fasthttp"
 )
@@ -20,6 +21,7 @@ func NotFoundHandler(ctx *fasthttp.RequestCtx) {
 }
 
 func InternalServerErrorHandler(ctx *fasthttp.RequestCtx, err interface{}) {
+	loglib.Logger.Error().Interface("error", err).Msg("Internal server error")
 	Response[pkg.None]{
 		StatusCode: http.StatusInternalServerError,
 		Message: ResponseMessage{

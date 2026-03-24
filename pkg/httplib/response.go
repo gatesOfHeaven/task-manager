@@ -2,7 +2,7 @@ package httplib
 
 import (
 	"encoding/json"
-	"task-manager/pkg"
+	"net/http"
 	"task-manager/pkg/loglib"
 
 	"github.com/valyala/fasthttp"
@@ -39,13 +39,18 @@ func (r Response[T]) Send(ctx *fasthttp.RequestCtx) {
 	}
 }
 
-func ResponseFromError(err error, statusCode int, messageCode string) Response[pkg.None] {
-	return Response[pkg.None]{
-		StatusCode: statusCode,
-		Message: ResponseMessage{
-			Code: messageCode,
-			Text: err.Error(),
-		},
-		Data: pkg.None{},
-	}
+func (r Response[T]) IsSuccess() bool {
+	return r.StatusCode >= http.StatusOK && r.StatusCode < http.StatusMultipleChoices
+}
+
+func (r Response[T]) IsClientError() bool {
+	return r.StatusCode >= http.StatusBadRequest && r.StatusCode < http.StatusInternalServerError
+}
+
+func (r Response[T]) IsServerError() bool {
+	return r.StatusCode >= http.StatusInternalServerError
+}
+
+func (r Response[T]) IsError() bool {
+	return r.IsClientError() || r.IsServerError()
 }

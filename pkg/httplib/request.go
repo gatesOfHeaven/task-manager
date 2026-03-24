@@ -3,13 +3,12 @@ package httplib
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
-	"task-manager/internal/db"
 	"task-manager/pkg"
-	"task-manager/pkg/dblib"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/valyala/fasthttp"
@@ -31,11 +30,7 @@ type Request[P any, Q any, B any, H any] struct {
 
 var validate = validator.New()
 
-func (r *Request[P, Q, B, H]) Db() *db.Queries {
-	return db.New(dblib.DbCtx)
-}
-
-func NewRequest[P any, Q any, B any, H any](ctx *fasthttp.RequestCtx) (*Request[P, Q, B, H], []FieldError) {
+func NewRequest[P any, Q any, B any, H any](ctx *fasthttp.RequestCtx) (*Request[P, Q, B, H], bool) {
 	r := &Request[P, Q, B, H]{Ctx: ctx}
 	var errs []FieldError
 
@@ -44,7 +39,17 @@ func NewRequest[P any, Q any, B any, H any](ctx *fasthttp.RequestCtx) (*Request[
 	errs = append(errs, r.bindQuery()...)
 	errs = append(errs, r.bindHeaders()...)
 
-	return r, errs
+	if len(errs) > 0 {
+		Response[[]FieldError]{
+			StatusCode: http.StatusUnprocessableEntity,
+			Message: ResponseMessage{
+				Code: "validation-error",
+				Text: "There were validation errors",
+			},
+			Data: errs,
+		}.Send(r.Ctx)
+	}
+	return r, len(errs) == 0
 }
 
 func (r *Request[P, Q, B, H]) bindBody() []FieldError {

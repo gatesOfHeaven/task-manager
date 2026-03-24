@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
@@ -17,7 +16,7 @@ import (
 type RefreshEndpoint struct{}
 
 func (RefreshEndpoint) GetPath() string    { return "/api/v1/auth/refresh" }
-func (RefreshEndpoint) GetMethod() string  { return "POST" }
+func (RefreshEndpoint) GetMethod() string  { return http.MethodPost }
 func (RefreshEndpoint) GetSummary() string { return "Refresh access token" }
 
 func (RefreshEndpoint) Handle(
@@ -33,29 +32,28 @@ func (RefreshEndpoint) Handle(
 		return invalid
 	}
 
-	ctx := context.Background()
 	key := "refresh:" + payload.JTI
 
-	if _, err := redislib.Client.Get(ctx, key).Result(); err == redis.Nil {
+	if _, err := redislib.Client.Get(req.Ctx, key).Result(); err == redis.Nil {
 		return invalid
 	} else if err != nil {
-		return httplib.Response[schemas.RefreshResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.RefreshResponse](err)
 	}
 
 	// Rotate: delete old, issue new.
-	redislib.Client.Del(ctx, key)
+	redislib.Client.Del(req.Ctx, key)
 
 	newAccess, err := authlib.GenerateAccessToken(payload.UserID, payload.Email)
 	if err != nil {
-		return httplib.Response[schemas.RefreshResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.RefreshResponse](err)
 	}
 
 	newRefresh, newJTI, err := authlib.GenerateRefreshToken(payload.UserID, payload.Email)
 	if err != nil {
-		return httplib.Response[schemas.RefreshResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.RefreshResponse](err)
 	}
 
-	redislib.Client.Set(ctx, "refresh:"+newJTI, payload.UserID, envlib.JWTConfig.GetRefreshExpiry())
+	redislib.Client.Set(req.Ctx, "refresh:"+newJTI, payload.UserID, envlib.JWTConfig.GetRefreshExpiry())
 
 	// Rotate access token cookie.
 	middleware.SetAccessTokenCookie(req.Ctx, newAccess, envlib.JWTConfig.GetAccessExpiry())

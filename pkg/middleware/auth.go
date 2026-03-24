@@ -3,6 +3,7 @@ package middleware
 import (
 	"errors"
 	"strings"
+	"task-manager/pkg"
 	"task-manager/pkg/authlib"
 	"task-manager/pkg/httplib"
 	"time"
@@ -24,16 +25,16 @@ func RequireAuth(ctx *fasthttp.RequestCtx) bool {
 	}
 
 	if tokenStr == "" {
-		httplib.ErrUnauthorized("Missing access token").Send(ctx)
+		httplib.ErrUnauthorized[pkg.None]("Missing access token").Send(ctx)
 		return false
 	}
 
 	user, err := authlib.VerifyAccessToken(tokenStr)
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			httplib.ErrForbidden("Token expired").Send(ctx)
+			httplib.ErrForbidden[pkg.None]("Token expired").Send(ctx)
 		} else {
-			httplib.ErrUnauthorized("Invalid token").Send(ctx)
+			httplib.ErrUnauthorized[pkg.None]("Invalid token").Send(ctx)
 		}
 		return false
 	}

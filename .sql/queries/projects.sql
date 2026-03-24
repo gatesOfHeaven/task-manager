@@ -43,3 +43,19 @@ set deleted_at = now()
 where id       = $1
   and deleted_at is null
 returning *;
+
+-- name: ProjectContext :one
+SELECT
+  sqlc.embed(p),
+  sqlc.embed(m),
+  sqlc.embed(r),
+  sqlc.embed(u)
+FROM projects p
+JOIN project_members m
+  ON m.project = p.id
+JOIN project_roles r
+  ON r.id = m.role
+JOIN users u
+  ON u.id = m.user
+WHERE p.id = $1
+  AND m.user = $2;

@@ -1,12 +1,12 @@
 package members
 
 import (
-	"context"
+	"database/sql"
+	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
@@ -16,24 +16,25 @@ type ListProjectMembersEndpoint struct{}
 func (ListProjectMembersEndpoint) GetPath() string {
 	return "/api/v1/organizations/{orgId}/projects/{projectId}/members"
 }
-func (ListProjectMembersEndpoint) GetMethod() string  { return "GET" }
+func (ListProjectMembersEndpoint) GetMethod() string  { return http.MethodGet }
 func (ListProjectMembersEndpoint) GetSummary() string { return "List project members" }
 
-func (ListProjectMembersEndpoint) Handle(
-	req httplib.Request[schemas.ProjectPathParams, pkg.None, pkg.None, pkg.None],
+func (e ListProjectMembersEndpoint) Handle(
+	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.ProjectMemberResponse] {
-	projectID, err := conv.ParseUUID(req.PathParams.ProjectID)
+	members, err := dblib.Queries().ListProjectMembers(req.Ctx, httplib.GetFromCtx[db.Project](req.Ctx).ID)
 	if err != nil {
-		return httplib.Response[[]schemas.ProjectMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid project ID"}}
+		if errors.Is(err, sql.ErrNoRows) {
+			return e.successResponse(members)
+		}
+		return httplib.ErrInternal[[]schemas.ProjectMemberResponse](err)
 	}
+	return e.successResponse(members)
+}
 
-	memberList, err := db.New(dblib.DbCtx).ListProjectMembers(context.Background(), projectID)
-	if err != nil {
-		return httplib.Response[[]schemas.ProjectMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	result := make([]schemas.ProjectMemberResponse, len(memberList))
-	for i, m := range memberList {
+func (ListProjectMembersEndpoint) successResponse(members []db.ProjectMember) httplib.Response[[]schemas.ProjectMemberResponse] {
+	result := make([]schemas.ProjectMemberResponse, len(members))
+	for i, m := range members {
 		result[i] = schemas.ProjectMemberResponse{
 			ID:        m.ID,
 			Project:   m.Project,
@@ -43,7 +44,6 @@ func (ListProjectMembersEndpoint) Handle(
 			CreatedAt: m.CreatedAt,
 		}
 	}
-
 	return httplib.Response[[]schemas.ProjectMemberResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Members retrieved"},

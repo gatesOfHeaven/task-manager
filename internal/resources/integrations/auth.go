@@ -12,7 +12,7 @@ import (
 
 type AuthService struct{}
 
-func (_ AuthService) UserFromToken(token string) (dtos.UserDTO, error) {
+func (AuthService) UserFromToken(token string) (dtos.UserDTO, error) {
 	claims, err := authlib.ExtractJWTClaims(token)
 	if err != nil {
 		return dtos.UserDTO{}, err

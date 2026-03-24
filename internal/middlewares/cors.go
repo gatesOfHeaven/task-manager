@@ -1,14 +1,13 @@
-package httplib
+package middlewares
 
 import (
+	"task-manager/pkg/httplib"
+
 	"github.com/valyala/fasthttp"
 )
 
-// CORSMiddleware reflects the request Origin back, allowing any origin while
-// supporting credentials (cookies). Required because browsers disallow
-// Access-Control-Allow-Origin: * with credentials: 'include'.
-func CORSMiddleware(next fasthttp.RequestHandler) fasthttp.RequestHandler {
-	return func(ctx *fasthttp.RequestCtx) {
+var CORSSMiddleware = httplib.Middleware{
+	Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 		origin := string(ctx.Request.Header.Peek("Origin"))
 		if origin == "" {
 			origin = "*"
@@ -25,5 +24,5 @@ func CORSMiddleware(next fasthttp.RequestHandler) fasthttp.RequestHandler {
 		}
 
 		next(ctx)
-	}
+	},
 }

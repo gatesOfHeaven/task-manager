@@ -11,15 +11,15 @@ import (
 
 type WebhooksPushEndpoint struct{}
 
-func (_ WebhooksPushEndpoint) GetPath() string { return "/gitlab/webhooks/push" }
+func (WebhooksPushEndpoint) GetPath() string { return "/gitlab/webhooks/push" }
 
-func (_ WebhooksPushEndpoint) GetMethod() string { return http.MethodPost }
+func (WebhooksPushEndpoint) GetMethod() string { return http.MethodPost }
 
-func (_ WebhooksPushEndpoint) GetSummary() string {
+func (WebhooksPushEndpoint) GetSummary() string {
 	return "Receive GitLab webhooks for push events"
 }
 
-func (_ WebhooksPushEndpoint) Handle(
+func (WebhooksPushEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.PushEventReqBody, pkg.None],
 ) httplib.Response[pkg.None] {
 	fmt.Printf("req.Body: %v\n", req.Body)

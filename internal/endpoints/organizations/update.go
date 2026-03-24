@@ -1,16 +1,12 @@
 package organizations
 
 import (
-	"context"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type UpdateOrgEndpoint struct{}
@@ -20,23 +16,9 @@ func (UpdateOrgEndpoint) GetMethod() string  { return "PATCH" }
 func (UpdateOrgEndpoint) GetSummary() string { return "Update an organization" }
 
 func (UpdateOrgEndpoint) Handle(
-	req httplib.Request[schemas.OrgPathParams, pkg.None, schemas.UpdateOrgBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.UpdateOrgBody, pkg.None],
 ) httplib.Response[schemas.OrgResponse] {
-	ctx := context.Background()
-	q := req.Db()
-
-	orgID, err := conv.ParseUUID(req.PathParams.OrgID)
-	if err != nil {
-		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusNotFound, Message: httplib.ResponseMessage{Code: "not-found", Text: "Organization not found"}}
-	}
-
-	existing, err := q.GetOrganizationByID(ctx, orgID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusNotFound, Message: httplib.ResponseMessage{Code: "not-found", Text: "Organization not found"}}
-		}
-		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
+	existing := httplib.GetFromCtx[db.Organization](req.Ctx)
 
 	// Merge: keep existing values for fields not provided.
 	name := existing.Name
@@ -45,16 +27,16 @@ func (UpdateOrgEndpoint) Handle(
 	}
 	description := existing.Description
 	if req.Body.Description != "" {
-		description = conv.NullText(req.Body.Description)
+		description = dblib.NullText(req.Body.Description)
 	}
 
-	org, err := q.UpdateOrganization(ctx, db.UpdateOrganizationParams{
-		ID:          orgID,
+	org, err := dblib.Queries().UpdateOrganization(req.Ctx, db.UpdateOrganizationParams{
+		ID:          existing.ID,
 		Name:        name,
 		Description: description,
 	})
 	if err != nil {
-		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.OrgResponse](err)
 	}
 
 	return httplib.Response[schemas.OrgResponse]{

@@ -1,12 +1,10 @@
 package members
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
@@ -16,33 +14,29 @@ type CreateProjectMemberEndpoint struct{}
 func (CreateProjectMemberEndpoint) GetPath() string {
 	return "/api/v1/organizations/{orgId}/projects/{projectId}/members"
 }
-func (CreateProjectMemberEndpoint) GetMethod() string  { return "POST" }
+func (CreateProjectMemberEndpoint) GetMethod() string  { return http.MethodPost }
 func (CreateProjectMemberEndpoint) GetSummary() string { return "Add a member to a project" }
 
 func (CreateProjectMemberEndpoint) Handle(
-	req httplib.Request[schemas.ProjectPathParams, pkg.None, schemas.CreateProjectMemberBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.CreateProjectMemberBody, pkg.None],
 ) httplib.Response[schemas.ProjectMemberResponse] {
-	projectID, err := conv.ParseUUID(req.PathParams.ProjectID)
+	userID, err := dblib.ParseUUID(req.Body.UserID)
 	if err != nil {
-		return httplib.Response[schemas.ProjectMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid project ID"}}
+		return httplib.ErrUnprocessable[schemas.ProjectMemberResponse]("Invalid user ID")
 	}
-	userID, err := conv.ParseUUID(req.Body.UserID)
+	roleID, err := dblib.ParseUUID(req.Body.RoleID)
 	if err != nil {
-		return httplib.Response[schemas.ProjectMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid user ID"}}
-	}
-	roleID, err := conv.ParseUUID(req.Body.RoleID)
-	if err != nil {
-		return httplib.Response[schemas.ProjectMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid role ID"}}
+		return httplib.ErrUnprocessable[schemas.ProjectMemberResponse]("Invalid role ID")
 	}
 
-	member, err := db.New(dblib.DbCtx).CreateProjectMember(context.Background(), db.CreateProjectMemberParams{
-		Project: projectID,
+	member, err := dblib.Queries().CreateProjectMember(req.Ctx, db.CreateProjectMemberParams{
+		Project: httplib.GetFromCtx[db.Project](req.Ctx).ID,
 		User:    userID,
 		Role:    roleID,
 		Status:  db.MemberStatusActive,
 	})
 	if err != nil {
-		return httplib.Response[schemas.ProjectMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.ProjectMemberResponse](err)
 	}
 
 	return httplib.Response[schemas.ProjectMemberResponse]{

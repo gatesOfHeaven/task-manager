@@ -1,33 +1,37 @@
 package members
 
 import (
-	"context"
+	"database/sql"
+	"errors"
 	"net/http"
+	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
 
 type ListMembersEndpoint struct{}
 
 func (ListMembersEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}/members" }
-func (ListMembersEndpoint) GetMethod() string  { return "GET" }
+func (ListMembersEndpoint) GetMethod() string  { return http.MethodGet }
 func (ListMembersEndpoint) GetSummary() string { return "List members of an organization" }
 
-func (ListMembersEndpoint) Handle(
-	req httplib.Request[schemas.OrgPathParams, pkg.None, pkg.None, pkg.None],
+func (e ListMembersEndpoint) Handle(
+	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.OrgMemberResponse] {
-	orgID, err := conv.ParseUUID(req.PathParams.OrgID)
+	orgID := httplib.GetFromCtx[db.Organization](req.Ctx).ID
+	rows, err := dblib.Queries().ListOrganizationMembersWithUsers(req.Ctx, orgID)
 	if err != nil {
-		return httplib.Response[[]schemas.OrgMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid org ID"}}
+		if errors.Is(err, sql.ErrNoRows) {
+			return e.successResponse([]db.ListOrganizationMembersWithUsersRow{})
+		}
+		return httplib.ErrInternal[[]schemas.OrgMemberResponse](err)
 	}
+	return e.successResponse(rows)
+}
 
-	rows, err := req.Db().ListOrganizationMembersWithUsers(context.Background(), orgID)
-	if err != nil {
-		return httplib.Response[[]schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
+func (ListMembersEndpoint) successResponse(rows []db.ListOrganizationMembersWithUsersRow) httplib.Response[[]schemas.OrgMemberResponse] {
 	result := make([]schemas.OrgMemberResponse, 0, len(rows))
 	for _, row := range rows {
 		result = append(result, schemas.OrgMemberResponse{
@@ -39,10 +43,9 @@ func (ListMembersEndpoint) Handle(
 			CreatedAt:    row.OrganizationMember.CreatedAt,
 		})
 	}
-
 	return httplib.Response[[]schemas.OrgMemberResponse]{
 		StatusCode: http.StatusOK,
-		Message:    httplib.ResponseMessage{Code: "success", Text: "OK"},
+		Message:    httplib.ResponseMessage{Code: "success", Text: "Members retrieved"},
 		Data:       result,
 	}
 }

@@ -42,3 +42,19 @@ set deleted_at = now()
 where id       = $1
   and deleted_at is null
 returning *;
+
+-- name: OrganizationContext :one
+SELECT
+  sqlc.embed(o),
+  sqlc.embed(m),
+  sqlc.embed(r),
+  sqlc.embed(u)
+FROM organizations o
+JOIN organization_members m
+  ON m.organization = o.id
+JOIN organization_roles r
+  ON r.id = m.role
+JOIN users u
+  ON u.id = m.user
+WHERE o.id = $1
+  AND m.user = $2;

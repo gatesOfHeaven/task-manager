@@ -52,38 +52,55 @@ func (c Client[T]) Do() (Response[T], error) {
 
 	req.SetBody(body)
 	if err := client.Do(req, res); err != nil {
-		return Response[T]{}, err
+		return Response[T]{StatusCode: res.StatusCode()}, err
 	}
 
 	var responseData T
-	switch string(res.Header.Peek("Content-Type")) {
-	case "application/json":
+	resContentType := string(res.Header.Peek("Content-Type"))
+	statusCode := res.StatusCode()
+	switch {
+	case strings.HasPrefix(resContentType, "application/json"):
 		err = json.Unmarshal(res.Body(), &responseData)
-	case "application/xml", "text/xml":
+	case strings.HasPrefix(resContentType, "application/xml"), strings.HasPrefix(resContentType, "text/xml"):
 		err = xml.Unmarshal(res.Body(), &responseData)
 	}
 
 	loglib.Logger.Debug().
 		Str("curl", c.asCURL()).
-		Int("statusCode", res.StatusCode()).
+		Int("statusCode", statusCode).
 		Bytes("responseBody", res.Body()).
 		Bytes("responseHeaders", res.Header.Header()).
 		Msg("HTTP request completed")
 	if err != nil {
-		return Response[T]{}, err
+		return Response[T]{StatusCode: statusCode}, err
 	}
-	return Response[T]{
-		StatusCode: res.StatusCode(),
+
+	response := Response[T]{
+		StatusCode: statusCode,
 		Message: ResponseMessage{
 			Code: "success",
 			Text: "Request successful",
 		},
 		Data: responseData,
-	}, nil
+	}
+	if err == nil && response.IsError() {
+		eventType := loglib.Logger.Error()
+		if response.IsClientError() {
+			eventType = loglib.Logger.Warn()
+		}
+		eventType.
+			Str("curl", c.asCURL()).
+			Int("statusCode", statusCode).
+			Bytes("responseBody", res.Body()).
+			Bytes("responseHeaders", res.Header.Header()).
+			Msg("HTTP request completed with error status")
+		err = fmt.Errorf("HTTP request failed with status code %d: %s", statusCode, string(res.Body()))
+	}
+	return response, err
 }
 
 func (c Client[T]) asCURL() string {
-	cmd := fmt.Sprintf("curl -X %s --location %s", c.Method, c.URI)
+	cmd := fmt.Sprintf("curl -X '%s' '%s'", c.Method, c.URI)
 	for k, v := range c.Headers {
 		cmd += fmt.Sprintf(" \\\n  -H \"%s: %s\"", k, v)
 	}

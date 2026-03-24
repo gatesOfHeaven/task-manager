@@ -1,12 +1,12 @@
 package roles
 
 import (
-	"context"
+	"database/sql"
+	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
@@ -14,24 +14,26 @@ import (
 type ListRolesEndpoint struct{}
 
 func (ListRolesEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}/roles" }
-func (ListRolesEndpoint) GetMethod() string  { return "GET" }
+func (ListRolesEndpoint) GetMethod() string  { return http.MethodGet }
 func (ListRolesEndpoint) GetSummary() string { return "List organization roles" }
 
-func (ListRolesEndpoint) Handle(
-	req httplib.Request[schemas.OrgPathParams, pkg.None, pkg.None, pkg.None],
+func (e ListRolesEndpoint) Handle(
+	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.OrgRoleResponse] {
-	orgID, err := conv.ParseUUID(req.PathParams.OrgID)
+	orgId := httplib.GetFromCtx[db.Organization](req.Ctx).ID
+	roles, err := dblib.Queries().ListOrganizationRoles(req.Ctx, orgId)
 	if err != nil {
-		return httplib.Response[[]schemas.OrgRoleResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid org ID"}}
+		if errors.Is(err, sql.ErrNoRows) {
+			return e.successResponse([]db.OrganizationRole{})
+		}
+		return httplib.ErrInternal[[]schemas.OrgRoleResponse](err)
 	}
+	return e.successResponse(roles)
+}
 
-	roleList, err := db.New(dblib.DbCtx).ListOrganizationRoles(context.Background(), orgID)
-	if err != nil {
-		return httplib.Response[[]schemas.OrgRoleResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	result := make([]schemas.OrgRoleResponse, len(roleList))
-	for i, r := range roleList {
+func (ListRolesEndpoint) successResponse(roles []db.OrganizationRole) httplib.Response[[]schemas.OrgRoleResponse] {
+	result := make([]schemas.OrgRoleResponse, len(roles))
+	for i, r := range roles {
 		result[i] = schemas.OrgRoleResponse{
 			ID:          r.ID,
 			Name:        r.Name,
@@ -39,7 +41,6 @@ func (ListRolesEndpoint) Handle(
 			CreatedAt:   r.CreatedAt,
 		}
 	}
-
 	return httplib.Response[[]schemas.OrgRoleResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Roles retrieved"},

@@ -158,7 +158,7 @@ Every endpoint is a struct implementing `httplib.Endpoint[P, Q, B, H, R]`:
 go
 type Endpoint[P, Q, B, H, R any] interface {
 GetPath()    string                              // e.g. "/api/v1/organizations"
-GetMethod()  string                              // e.g. "POST"
+GetMethod()  string                              // e.g. http.MethodPost
 GetSummary() string                              // shown in Swagger UI
 Handle(req Request[P, Q, B, H]) Response[R]
 }
@@ -296,25 +296,24 @@ import (
 type CreateSprintEndpoint struct{}
 
 func (CreateSprintEndpoint) GetPath()    string { return "/api/v1/projects/{projectId}/sprints" }
-func (CreateSprintEndpoint) GetMethod()  string { return "POST" }
+func (CreateSprintEndpoint) GetMethod()  string { return http.MethodPost }
 func (CreateSprintEndpoint) GetSummary() string { return "Create a sprint" }
 
 func (CreateSprintEndpoint) Handle(
-req httplib.Request[schemas.ProjectPathParams, pkg.None, schemas.CreateSprintBody, pkg.None],
+    req httplib.Request[schemas.ProjectPathParams, pkg.None, schemas.CreateSprintBody, pkg.None],
 ) httplib.Response[schemas.SprintResponse] {
-q := req.Db()
-sprint, err := q.CreateSprint(context.Background(), db.CreateSprintParams{
-Name: req.Body.Name,
-// ...
-})
-if err != nil {
-return httplib.ResponseFromError(err, http.StatusInternalServerError, "internal-error")
-}
-return httplib.Response[schemas.SprintResponse]{
-StatusCode: http.StatusCreated,
-Message:    httplib.ResponseMessage{Code: "success", Text: "Sprint created"},
-Data:       schemas.SprintResponse{ID: sprint.ID, Name: sprint.Name},
-}
+    sprint, err := dblib.Queries().CreateSprint(req.Ctx, db.CreateSprintParams{
+        Name: req.Body.Name,
+        // ...
+    })
+    if err != nil {
+        return httplib.ResponseFromError(err, http.StatusInternalServerError, "internal-error")
+    }
+    return httplib.Response[schemas.SprintResponse]{
+        StatusCode: http.StatusCreated,
+        Message:    httplib.ResponseMessage{Code: "success", Text: "Sprint created"},
+        Data:       schemas.SprintResponse{ID: sprint.ID, Name: sprint.Name},
+    }
 }
 ```
 ### 7. Register the endpoint

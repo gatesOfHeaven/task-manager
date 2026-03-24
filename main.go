@@ -31,7 +31,7 @@ func main() {
 
 	loglib.Logger.Info().Msg("🚀 Server running on http://localhost:8000")
 	server := &fasthttp.Server{
-		Handler: httplib.CORSMiddleware(httplib.RequestLogger(r.Handler)),
+		Handler: r.Handler,
 		Logger:  &loglib.CustomFastHttpLogger{},
 	}
 	if err := server.ListenAndServe(":8000"); err != nil {

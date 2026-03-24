@@ -1,12 +1,11 @@
 package auth
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/authlib"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/middleware"
@@ -18,7 +17,7 @@ import (
 type LoginEndpoint struct{}
 
 func (LoginEndpoint) GetPath() string    { return "/api/v1/auth/login" }
-func (LoginEndpoint) GetMethod() string  { return "POST" }
+func (LoginEndpoint) GetMethod() string  { return http.MethodPost }
 func (LoginEndpoint) GetSummary() string { return "Login with email and password" }
 
 func (LoginEndpoint) Handle(
@@ -29,10 +28,7 @@ func (LoginEndpoint) Handle(
 		Message:    httplib.ResponseMessage{Code: "unauthorized", Text: "Invalid credentials"},
 	}
 
-	q := req.Db()
-	ctx := context.Background()
-
-	user, err := q.GetUserByEmail(ctx, req.Body.Email)
+	user, err := dblib.Queries().GetUserByEmail(req.Ctx, req.Body.Email)
 	if err != nil {
 		return invalid
 	}
@@ -43,19 +39,19 @@ func (LoginEndpoint) Handle(
 		return invalid
 	}
 
-	userIDStr := conv.UUIDToString(user.ID)
+	userIDStr := user.ID.String()
 
 	accessToken, err := authlib.GenerateAccessToken(userIDStr, user.Email)
 	if err != nil {
-		return httplib.Response[schemas.LoginResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.LoginResponse](err)
 	}
 
 	refreshToken, jti, err := authlib.GenerateRefreshToken(userIDStr, user.Email)
 	if err != nil {
-		return httplib.Response[schemas.LoginResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.LoginResponse](err)
 	}
 
-	redislib.Client.Set(ctx, "refresh:"+jti, userIDStr, envlib.JWTConfig.GetRefreshExpiry())
+	redislib.Client.Set(req.Ctx, "refresh:"+jti, userIDStr, envlib.JWTConfig.GetRefreshExpiry())
 
 	// Set access token in HttpOnly cookie.
 	middleware.SetAccessTokenCookie(req.Ctx, accessToken, envlib.JWTConfig.GetAccessExpiry())

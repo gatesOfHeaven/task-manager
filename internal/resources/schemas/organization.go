@@ -19,13 +19,13 @@ type UpdateOrgBody struct {
 }
 
 type CreateOrgMemberBody struct {
-	UserID string `json:"user_id" validate:"required"`
-	RoleID string `json:"role_id" validate:"required"`
+	UserID string `json:"userId" validate:"required,uuid"`
+	RoleID string `json:"roleId" validate:"required,uuid"`
 }
 
 type UpdateOrgMemberBody struct {
-	RoleID string `json:"role_id"`
-	Status string `json:"status"`
+	RoleID string `json:"roleId" validate:"required,uuid"`
+	Status string `json:"status"  validate:"required"`
 }
 
 type CreateOrgRoleBody struct {
@@ -35,13 +35,9 @@ type CreateOrgRoleBody struct {
 
 // ── Path params ───────────────────────────────────────────────────────────────
 
-type OrgPathParams struct {
-	OrgID string `path:"orgId" validate:"required"`
-}
-
 type OrgMemberPathParams struct {
-	OrgID    string `path:"orgId"    validate:"required"`
-	MemberID string `path:"memberId" validate:"required"`
+	OrgID    string `path:"orgId"    validate:"required,uuid"`
+	MemberID string `path:"memberId" validate:"required,uuid"`
 }
 
 // ── Response bodies ───────────────────────────────────────────────────────────
@@ -51,7 +47,7 @@ type OrgResponse struct {
 	Name        string             `json:"name"`
 	Description pgtype.Text        `json:"description"`
 	Owner       pgtype.UUID        `json:"owner"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
 }
 
 type OrgUserResponse struct {
@@ -66,12 +62,12 @@ type OrgMemberResponse struct {
 	User         OrgUserResponse    `json:"user"`
 	Role         pgtype.UUID        `json:"role"`
 	Status       db.MemberStatus    `json:"status"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
 }
 
 type OrgRoleResponse struct {
 	ID          pgtype.UUID        `json:"id"`
 	Name        string             `json:"name"`
 	Permissions []db.OrgPermission `json:"permissions"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
 }

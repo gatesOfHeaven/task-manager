@@ -11,15 +11,15 @@ import (
 
 type WebhooksMergeRequestEndpoint struct{}
 
-func (_ WebhooksMergeRequestEndpoint) GetPath() string { return "/gitlab/webhooks/merge-request" }
+func (WebhooksMergeRequestEndpoint) GetPath() string { return "/gitlab/webhooks/merge-request" }
 
-func (_ WebhooksMergeRequestEndpoint) GetMethod() string { return http.MethodPost }
+func (WebhooksMergeRequestEndpoint) GetMethod() string { return http.MethodPost }
 
-func (_ WebhooksMergeRequestEndpoint) GetSummary() string {
+func (WebhooksMergeRequestEndpoint) GetSummary() string {
 	return "Receive GitLab webhooks for merge request events"
 }
 
-func (_ WebhooksMergeRequestEndpoint) Handle(
+func (WebhooksMergeRequestEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.MergeRequestEventReqBody, pkg.None],
 ) httplib.Response[pkg.None] {
 	fmt.Printf("req.Body: %v\n", req.Body)

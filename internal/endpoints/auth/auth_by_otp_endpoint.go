@@ -11,11 +11,9 @@ import (
 // http://localhost:8080/realms/app/protocol/openid-connect/auth?client_id=app&response_type=code&scope=openid&redirect_uri=http://localhost:3000/callback
 type AuthByOTPEndpoint struct{}
 
-func (_ AuthByOTPEndpoint) GetPath() string { return "/auth" }
-
-func (_ AuthByOTPEndpoint) GetMethod() string { return http.MethodPost }
-
-func (_ AuthByOTPEndpoint) GetSummary() string {
+func (AuthByOTPEndpoint) GetPath() string { return "/auth" }
+func (AuthByOTPEndpoint) GetMethod() string { return http.MethodPost }
+func (AuthByOTPEndpoint) GetSummary() string {
 	return "Get Access Token by OTP code"
 }
 
@@ -42,7 +40,7 @@ func (e AuthByOTPEndpoint) Handle(
 	}
 }
 
-func (_ AuthByOTPEndpoint) unauthorizedResponse() httplib.Response[schemas.AuthByOTPResBody] {
+func (AuthByOTPEndpoint) unauthorizedResponse() httplib.Response[schemas.AuthByOTPResBody] {
 	return httplib.Response[schemas.AuthByOTPResBody]{
 		StatusCode: http.StatusUnauthorized,
 		Message: httplib.ResponseMessage{

@@ -1,33 +1,37 @@
 package projects
 
 import (
-	"context"
+	"database/sql"
+	"errors"
 	"net/http"
+	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
 
 type ListProjectsEndpoint struct{}
 
 func (ListProjectsEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}/projects" }
-func (ListProjectsEndpoint) GetMethod() string  { return "GET" }
+func (ListProjectsEndpoint) GetMethod() string  { return http.MethodGet }
 func (ListProjectsEndpoint) GetSummary() string { return "List projects in an organization" }
 
-func (ListProjectsEndpoint) Handle(
-	req httplib.Request[schemas.OrgPathParams, pkg.None, pkg.None, pkg.None],
+func (e ListProjectsEndpoint) Handle(
+	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.ProjectResponse] {
-	orgID, err := conv.ParseUUID(req.PathParams.OrgID)
+	orgID := httplib.GetFromCtx[db.Organization](req.Ctx).ID
+	projects, err := dblib.Queries().ListProjectsByOrganization(req.Ctx, orgID)
 	if err != nil {
-		return httplib.Response[[]schemas.ProjectResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid org ID"}}
+		if errors.Is(err, sql.ErrNoRows) {
+			return e.successResponse([]db.Project{})
+		}
+		return httplib.ErrInternal[[]schemas.ProjectResponse](err)
 	}
+	return e.successResponse(projects)
+}
 
-	projects, err := req.Db().ListProjectsByOrganization(context.Background(), orgID)
-	if err != nil {
-		return httplib.Response[[]schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
+func (ListProjectsEndpoint) successResponse(projects []db.Project) httplib.Response[[]schemas.ProjectResponse] {
 	result := make([]schemas.ProjectResponse, 0, len(projects))
 	for _, p := range projects {
 		result = append(result, schemas.ProjectResponse{
@@ -39,7 +43,6 @@ func (ListProjectsEndpoint) Handle(
 			CreatedAt:    p.CreatedAt,
 		})
 	}
-
 	return httplib.Response[[]schemas.ProjectResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "OK"},

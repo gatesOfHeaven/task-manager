@@ -1,7 +1,6 @@
 package auth
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
@@ -14,7 +13,7 @@ import (
 type LogoutEndpoint struct{}
 
 func (LogoutEndpoint) GetPath() string    { return "/api/v1/auth/logout" }
-func (LogoutEndpoint) GetMethod() string  { return "POST" }
+func (LogoutEndpoint) GetMethod() string  { return http.MethodPost }
 func (LogoutEndpoint) GetSummary() string { return "Logout and invalidate refresh token" }
 
 func (LogoutEndpoint) Handle(
@@ -28,7 +27,7 @@ func (LogoutEndpoint) Handle(
 		}
 	}
 
-	redislib.Client.Del(context.Background(), "refresh:"+payload.JTI)
+	redislib.Client.Del(req.Ctx, "refresh:"+payload.JTI)
 	middleware.ClearAccessTokenCookie(req.Ctx)
 
 	return httplib.Response[pkg.None]{
@@ -36,4 +35,3 @@ func (LogoutEndpoint) Handle(
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Logged out"},
 	}
 }
-
