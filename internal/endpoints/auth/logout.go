@@ -3,10 +3,10 @@ package auth
 import (
 	"net/http"
 	"task-manager/internal/resources/schemas"
+	"task-manager/internal/resources/utils"
 	"task-manager/pkg"
 	"task-manager/pkg/authlib"
 	"task-manager/pkg/httplib"
-	"task-manager/pkg/middleware"
 	"task-manager/pkg/redislib"
 )
 
@@ -28,7 +28,7 @@ func (LogoutEndpoint) Handle(
 	}
 
 	redislib.Client.Del(req.Ctx, "refresh:"+payload.JTI)
-	middleware.ClearAccessTokenCookie(req.Ctx)
+	utils.ClearAccessTokenCookie(req.Ctx)
 
 	return httplib.Response[pkg.None]{
 		StatusCode: http.StatusNoContent,

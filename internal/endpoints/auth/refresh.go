@@ -3,11 +3,11 @@ package auth
 import (
 	"net/http"
 	"task-manager/internal/resources/schemas"
+	"task-manager/internal/resources/utils"
 	"task-manager/pkg"
 	"task-manager/pkg/authlib"
 	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
-	"task-manager/pkg/middleware"
 	"task-manager/pkg/redislib"
 
 	"github.com/redis/go-redis/v9"
@@ -56,7 +56,7 @@ func (RefreshEndpoint) Handle(
 	redislib.Client.Set(req.Ctx, "refresh:"+newJTI, payload.UserID, envlib.JWTConfig.GetRefreshExpiry())
 
 	// Rotate access token cookie.
-	middleware.SetAccessTokenCookie(req.Ctx, newAccess, envlib.JWTConfig.GetAccessExpiry())
+	utils.SetAccessTokenCookie(req.Ctx, newAccess, envlib.JWTConfig.GetAccessExpiry())
 
 	return httplib.Response[schemas.RefreshResponse]{
 		StatusCode: http.StatusOK,

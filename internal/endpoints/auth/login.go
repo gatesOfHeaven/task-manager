@@ -3,12 +3,12 @@ package auth
 import (
 	"net/http"
 	"task-manager/internal/resources/schemas"
+	"task-manager/internal/resources/utils"
 	"task-manager/pkg"
 	"task-manager/pkg/authlib"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
-	"task-manager/pkg/middleware"
 	"task-manager/pkg/redislib"
 
 	"golang.org/x/crypto/bcrypt"
@@ -54,7 +54,7 @@ func (LoginEndpoint) Handle(
 	redislib.Client.Set(req.Ctx, "refresh:"+jti, userIDStr, envlib.JWTConfig.GetRefreshExpiry())
 
 	// Set access token in HttpOnly cookie.
-	middleware.SetAccessTokenCookie(req.Ctx, accessToken, envlib.JWTConfig.GetAccessExpiry())
+	utils.SetAccessTokenCookie(req.Ctx, accessToken, envlib.JWTConfig.GetAccessExpiry())
 
 	return httplib.Response[schemas.LoginResponse]{
 		StatusCode: http.StatusOK,

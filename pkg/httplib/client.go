@@ -51,26 +51,28 @@ func (c Client[T]) Do() (Response[T], error) {
 	}
 
 	req.SetBody(body)
-	if err := client.Do(req, res); err != nil {
-		return Response[T]{StatusCode: res.StatusCode()}, err
+	requestErr := client.Do(req, res)
+
+	resContentType := string(res.Header.Peek("Content-Type"))
+	statusCode := res.StatusCode()
+	loglib.Logger.Debug().
+		Str("curl", c.asCURL()).
+		Int("statusCode", statusCode).
+		Bytes("responseBody", res.Body()).
+		Bytes("responseHeaders", res.Header.Header()).
+		Err(requestErr).
+		Msg("HTTP request completed")
+	if requestErr != nil {
+		return Response[T]{StatusCode: statusCode}, requestErr
 	}
 
 	var responseData T
-	resContentType := string(res.Header.Peek("Content-Type"))
-	statusCode := res.StatusCode()
 	switch {
 	case strings.HasPrefix(resContentType, "application/json"):
 		err = json.Unmarshal(res.Body(), &responseData)
 	case strings.HasPrefix(resContentType, "application/xml"), strings.HasPrefix(resContentType, "text/xml"):
 		err = xml.Unmarshal(res.Body(), &responseData)
 	}
-
-	loglib.Logger.Debug().
-		Str("curl", c.asCURL()).
-		Int("statusCode", statusCode).
-		Bytes("responseBody", res.Body()).
-		Bytes("responseHeaders", res.Header.Header()).
-		Msg("HTTP request completed")
 	if err != nil {
 		return Response[T]{StatusCode: statusCode}, err
 	}

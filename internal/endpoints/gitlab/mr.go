@@ -11,7 +11,7 @@ import (
 
 type WebhooksMergeRequestEndpoint struct{}
 
-func (WebhooksMergeRequestEndpoint) GetPath() string { return "/gitlab/webhooks/merge-request" }
+func (WebhooksMergeRequestEndpoint) GetPath() string { return "/api/v1/gitlab/webhooks/merge-request" }
 
 func (WebhooksMergeRequestEndpoint) GetMethod() string { return http.MethodPost }
 
