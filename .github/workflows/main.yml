@@ -1,0 +1,27 @@
+name: CD - Deploy to DigitalOcean
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  deploy:
+    runs-on: self-hosted # This tells it to run on YOUR Droplet
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        
+      - name: Create .env file
+        run: echo "${{ secrets.ENV_FILE }}" > .env
+      
+      - name: Generate SQLC code
+        run: |
+          # Use the docker image to generate code in the current directory
+          docker run --rm -v $(pwd):/app -w /app sqlc/sqlc generate
+        
+      - name: Deploy App
+        run: |
+          docker compose -f app-compose.yml up -d --build
+          
+          # Clean up old images to save disk space on your Droplet
+          docker image prune -f
