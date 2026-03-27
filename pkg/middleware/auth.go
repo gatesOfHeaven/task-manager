@@ -12,6 +12,7 @@ import (
 )
 
 const AccessTokenCookie = "access_token"
+const RefreshTokenCookie = "refresh_token"
 
 // RequireAuth validates the access token from the HttpOnly cookie or
 // Authorization: Bearer header (cookie takes priority).
@@ -49,8 +50,29 @@ func SetAccessTokenCookie(ctx *fasthttp.RequestCtx, token string, expiry time.Du
 	c.SetValue(token)
 	c.SetPath("/")
 	c.SetHTTPOnly(true)
-	c.SetSameSite(fasthttp.CookieSameSiteStrictMode)
 	c.SetMaxAge(int(expiry.Seconds()))
+	ctx.Response.Header.SetCookie(&c)
+}
+
+// SetRefreshTokenCookie writes the refresh token as an HttpOnly cookie.
+func SetRefreshTokenCookie(ctx *fasthttp.RequestCtx, token string, expiry time.Duration) {
+	var c fasthttp.Cookie
+	c.SetKey(RefreshTokenCookie)
+	c.SetValue(token)
+	c.SetPath("/")
+	c.SetHTTPOnly(true)
+	c.SetMaxAge(int(expiry.Seconds()))
+	ctx.Response.Header.SetCookie(&c)
+}
+
+// ClearRefreshTokenCookie expires the refresh token cookie immediately.
+func ClearRefreshTokenCookie(ctx *fasthttp.RequestCtx) {
+	var c fasthttp.Cookie
+	c.SetKey(RefreshTokenCookie)
+	c.SetValue("")
+	c.SetPath("/")
+	c.SetHTTPOnly(true)
+	c.SetMaxAge(-1)
 	ctx.Response.Header.SetCookie(&c)
 }
 
