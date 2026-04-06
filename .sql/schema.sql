@@ -51,6 +51,7 @@ create table users (
     name            text        not null,
     email           text        not null unique,
     hashed_password text,
+    email_verified  bool        not null default false,
     created_at      timestamptz not null default now()
 );
 

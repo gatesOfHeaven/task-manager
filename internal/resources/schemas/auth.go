@@ -34,6 +34,14 @@ type LoginResponse struct {
 	User UserResponse `json:"user"`
 }
 
+type VerifyEmailQuery struct {
+	Token string `query:"token" validate:"required"`
+}
+
+type ResendVerificationBody struct {
+	Email string `json:"email" validate:"required,email"`
+}
+
 type AuthByOTPReqBody struct {
 	Code string `json:"code" validate:"required,len=110"`
 }

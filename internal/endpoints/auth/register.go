@@ -2,12 +2,19 @@ package auth
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/httplib"
+	"task-manager/pkg/redislib"
+	"task-manager/pkg/workerlib"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -48,6 +55,29 @@ func (RegisterEndpoint) Handle(
 	})
 	if err != nil {
 		return httplib.Response[schemas.RegisterResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: err.Error()}}
+	}
+
+	// Generate verification token and enqueue email
+	tokenBytes := make([]byte, 32)
+	if _, err := rand.Read(tokenBytes); err == nil {
+		token := hex.EncodeToString(tokenBytes)
+		userIDStr := user.ID.String()
+		ttl := 24 * time.Hour
+
+		redislib.Client.Set(ctx, fmt.Sprintf("email_verify:%s", token), userIDStr, ttl)
+		redislib.Client.Set(ctx, fmt.Sprintf("email_verify_user:%s", userIDStr), token, ttl)
+
+		job := workerlib.Job{
+			Type:    workerlib.JobTypeSendVerificationEmail,
+			UserID:  userIDStr,
+			Email:   user.Email,
+			Name:    user.Name,
+			Token:   token,
+			Attempt: 0,
+		}
+		if payload, err := json.Marshal(job); err == nil {
+			redislib.Client.LPush(ctx, workerlib.MailQueueKey, string(payload))
+		}
 	}
 
 	return httplib.Response[schemas.RegisterResponse]{

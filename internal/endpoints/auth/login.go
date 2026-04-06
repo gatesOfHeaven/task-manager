@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
@@ -10,6 +11,7 @@ import (
 	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/middleware"
+	"task-manager/pkg/redislib"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -40,6 +42,22 @@ func (LoginEndpoint) Handle(
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(user.HashedPassword.String), []byte(req.Body.Password)); err != nil {
 		return invalid
+	}
+
+	if !user.EmailVerified {
+		userIDStr := conv.UUIDToString(user.ID)
+		tokenExists := redislib.Client.Exists(ctx, fmt.Sprintf("email_verify_user:%s", userIDStr)).Val() > 0
+		if tokenExists {
+			return httplib.Response[schemas.LoginResponse]{
+				StatusCode: http.StatusForbidden,
+				Message:    httplib.ResponseMessage{Code: "email-not-verified", Text: "Please verify your email address before logging in"},
+			}
+		}
+		enqueueVerificationEmail(ctx, userIDStr, user.Email, user.Name)
+		return httplib.Response[schemas.LoginResponse]{
+			StatusCode: http.StatusForbidden,
+			Message:    httplib.ResponseMessage{Code: "email-not-verified", Text: "Please verify your email address before logging in"},
+		}
 	}
 
 	userIDStr := conv.UUIDToString(user.ID)

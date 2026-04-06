@@ -5,6 +5,7 @@ import (
 	"task-manager/internal/endpoints/auth"
 	"task-manager/internal/endpoints/gitlab"
 	"task-manager/internal/endpoints/organizations"
+	"task-manager/internal/endpoints/permissions"
 	orgmembers "task-manager/internal/endpoints/organizations/members"
 	orgroles "task-manager/internal/endpoints/organizations/roles"
 	"task-manager/internal/endpoints/projects"
@@ -17,6 +18,10 @@ import (
 )
 
 func Init(r *router.Router) {
+	// ── Permissions ───────────────────────────────────────────────────────────
+	httplib.RegisterEndpoint(r, permissions.ListOrgPermissionsEndpoint{})
+	httplib.RegisterEndpoint(r, permissions.ListProjectPermissionsEndpoint{})
+
 	// ── Legacy / Keycloak ─────────────────────────────────────────────────────
 	httplib.RegisterEndpoint(r, auth.AuthByOTPEndpoint{})
 	httplib.RegisterEndpoint(r, gitlab.WebhooksPushEndpoint{})
@@ -27,6 +32,8 @@ func Init(r *router.Router) {
 	httplib.RegisterEndpoint(r, auth.LoginEndpoint{})
 	httplib.RegisterEndpoint(r, auth.RefreshEndpoint{})
 	httplib.RegisterEndpoint(r, auth.LogoutEndpoint{})
+	httplib.RegisterEndpoint(r, auth.VerifyEmailEndpoint{})
+	httplib.RegisterEndpoint(r, auth.ResendVerificationEndpoint{})
 
 	// ── Organizations ─────────────────────────────────────────────────────────
 	httplib.RegisterProtectedEndpoint(r, organizations.ListOrgsEndpoint{},

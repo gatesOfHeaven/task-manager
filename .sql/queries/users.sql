@@ -27,6 +27,11 @@ set name  = $2,
 where id = $1
 returning *;
 
+-- name: MarkEmailVerified :exec
+update users
+set email_verified = true
+where id = $1;
+
 -- name: DeleteUser :exec
 delete from users
 where id = $1;
