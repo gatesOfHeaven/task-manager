@@ -1,9 +1,10 @@
 package middlewares
 
 import (
+	"fmt"
 	"task-manager/internal/db"
+	"task-manager/internal/resources/dtos"
 	"task-manager/pkg"
-	"task-manager/pkg/authlib"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 
@@ -12,8 +13,10 @@ import (
 
 func OrganizationPermissionMiddleware(permission db.OrgPermission) httplib.Middleware {
 	return httplib.Middleware{
+		ID: fmt.Sprintf("organization-%s", permission),
+		PreRequisites: []httplib.Middleware{authMiddleware},
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
-			me := httplib.GetFromCtx[authlib.AuthUser](ctx)
+			me := httplib.GetFromCtx[dtos.UserDTO](ctx)
 			userID, err := dblib.ParseUUID(me.ID)
 			if err != nil {
 				httplib.ErrUnauthorized[pkg.None]("Unauthorized").Send(ctx)

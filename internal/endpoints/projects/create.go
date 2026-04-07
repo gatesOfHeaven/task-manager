@@ -5,9 +5,9 @@ import (
 	"errors"
 	"net/http"
 	"task-manager/internal/db"
+	"task-manager/internal/resources/dtos"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/authlib"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/loglib"
@@ -22,7 +22,7 @@ func (CreateProjectEndpoint) GetSummary() string { return "Create a project" }
 func (CreateProjectEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.CreateProjectBody, pkg.None],
 ) httplib.Response[schemas.ProjectResponse] {
-	me := httplib.GetFromCtx[*authlib.AuthUser](req.Ctx)
+	me := httplib.GetFromCtx[dtos.UserDTO](req.Ctx)
 	orgID := httplib.GetFromCtx[db.Organization](req.Ctx).ID
 	userID, err := dblib.ParseUUID(me.ID)
 	if err != nil {

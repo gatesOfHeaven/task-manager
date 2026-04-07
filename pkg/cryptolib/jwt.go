@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"task-manager/pkg/loglib"
+	"time"
 
 	"github.com/golang-jwt/jwt/v5"
 )
@@ -76,6 +77,24 @@ func validateRegisteredClaims(claims jwt.Claims, cfg VerifyConfig) error {
 	})
 	if !ok {
 		return fmt.Errorf("claims do not support registered fields")
+	}
+
+	// exp
+	now := time.Now()
+	exp, err := rc.GetExpirationTime()
+	if err != nil {
+		return err
+	}
+	if exp != nil && now.After(exp.Time) {
+		return fmt.Errorf("token expired")
+	}
+
+	nbf, err := rc.GetNotBefore()
+	if err != nil {
+		return err
+	}
+	if nbf != nil && now.Before(nbf.Time) {
+		return fmt.Errorf("token not yet valid")
 	}
 
 	// iss

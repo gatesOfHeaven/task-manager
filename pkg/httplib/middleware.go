@@ -8,8 +8,10 @@ import (
 )
 
 type Middleware struct {
-	Handle  func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler)
-	OpenApi func(op *openapi3.Operation)
+	ID 		      string
+	PreRequisites []Middleware
+	Handle        func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler)
+	OpenApi       func(op *openapi3.Operation)
 }
 
 func (m Middleware) withNext(next fasthttp.RequestHandler) fasthttp.RequestHandler {
@@ -36,3 +38,33 @@ func GetFromCtx[T any](ctx *fasthttp.RequestCtx) T {
 }
 
 type ctxKey[T any] struct {}
+
+func resolveMiddlewares(input []Middleware) []Middleware {
+	visited := make(map[string]bool)
+	result := make([]Middleware, 0)
+
+	visiting := make(map[string]bool)
+	var dfs func(m Middleware)
+	dfs = func(m Middleware) {
+		if visiting[m.ID] {
+			panic("cyclic middleware dependency: " + m.ID)
+		}
+		if visited[m.ID] {
+			return
+		}
+
+		visiting[m.ID] = true
+		for _, pre := range m.PreRequisites {
+			dfs(pre)
+		}
+
+		visiting[m.ID] = false
+		visited[m.ID] = true
+		result = append(result, m)
+	}
+
+	for _, m := range input {
+		dfs(m)
+	}
+	return result
+}

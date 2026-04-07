@@ -9,7 +9,7 @@ import (
 	"task-manager/pkg/loglib"
 )
 
-// https://auth.stackview.me/realms/app/protocol/openid-connect/auth?client_id=app&response_type=code&scope=openid&redirect_uri=https://stackview.me/callback
+// https://auth.stackview.me/realms/app/protocol/openid-connect/auth?client_id=app&response_type=code&scope=openid&redirect_uri=https://stackview.me
 type AuthByOTPEndpoint struct{}
 
 func (AuthByOTPEndpoint) GetPath() string { return "/api/v1/auth" }

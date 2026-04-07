@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/url"
 	"task-manager/internal/resources/dtos"
+	"task-manager/pkg"
 	"task-manager/pkg/cryptolib"
 	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
@@ -41,6 +42,26 @@ func (s authServiceType) GetJwtPairByAuthCode(code string) (dtos.Token, dtos.Tok
 
 func (s authServiceType) GetJwtPairByRefreshToken(refreshToken string) (dtos.Token, dtos.Token, error) {
 	return s.fetchTokenPairs("", refreshToken)
+}
+
+func (s authServiceType) TerminateSession(refreshToken string) error {
+	res, err := httplib.Client[pkg.None]{
+		URI:     fmt.Sprintf("%s/protocol/openid-connect/logout", envlib.AuthConfig.GetBaseUrl()),
+		Method:  http.MethodPost,
+		Headers: map[string]string{"Content-Type": "application/x-www-form-urlencoded"},
+		Body: map[string]string{
+			"client_id":     envlib.AuthConfig.GetClientID(),
+			"client_secret": envlib.AuthConfig.GetClientSecret(),
+			"refresh_token": refreshToken,
+		},
+	}.Do()
+	if err != nil {
+		return err
+	}
+	if res.StatusCode != http.StatusNoContent {
+		return fmt.Errorf("failed to terminate session: %s %v", res.Message.Text, res.Data)
+	}
+	return nil
 }
 
 func (_ authServiceType) fetchTokenPairs(code string, refreshToken string) (dtos.Token, dtos.Token, error) {
@@ -190,7 +211,7 @@ type KeycloakClaims struct {
 
 func (c KeycloakClaims) ToUserDTO() dtos.UserDTO {
 	return dtos.UserDTO{
-		Id:              c.Sub,
+		ID:              c.Sub,
 		Username:        c.PreferredUsername,
 		FirstName:       c.GivenName,
 		LastName:        c.FamilyName,

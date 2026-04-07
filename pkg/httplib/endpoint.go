@@ -23,7 +23,8 @@ type AnyEndpoint interface {
 }
 
 func RegisterEndpoint[P, Q, B, H, R any](r *router.Router, endpoint Endpoint[P, Q, B, H, R], middlewares []Middleware) {
-	finalHandler := buildChain(endpoint, middlewares)
+	resolvedMiddlewares := resolveMiddlewares(middlewares)
+	finalHandler := buildChain(endpoint, resolvedMiddlewares)
 	path := endpoint.GetPath()
 	method := endpoint.GetMethod()
 
@@ -43,7 +44,7 @@ func RegisterEndpoint[P, Q, B, H, R any](r *router.Router, endpoint Endpoint[P, 
 	}
 
 	op := GenerateSwaggerEndpoint[P, Q, B, H, R](path, method, endpoint.GetSummary())
-	for _, m := range middlewares {
+	for _, m := range resolvedMiddlewares {
 		if m.OpenApi != nil {
 			m.OpenApi(op)
 		}

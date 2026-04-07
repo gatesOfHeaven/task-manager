@@ -7,6 +7,7 @@ import (
 )
 
 var CORSSMiddleware = httplib.Middleware{
+	ID: "cors",
 	Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 		origin := string(ctx.Request.Header.Peek("Origin"))
 		if origin == "" {

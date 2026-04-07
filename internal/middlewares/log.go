@@ -8,6 +8,7 @@ import (
 )
 
 var LogActivityMiddleware = httplib.Middleware{
+	ID: "log-activity",
 	Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 		method := string(ctx.Method())
 		path := string(ctx.Path())

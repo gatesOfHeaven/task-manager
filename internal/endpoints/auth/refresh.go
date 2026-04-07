@@ -2,67 +2,55 @@ package auth
 
 import (
 	"net/http"
+	"task-manager/internal/integrations"
 	"task-manager/internal/resources/schemas"
-	"task-manager/internal/resources/utils"
 	"task-manager/pkg"
-	"task-manager/pkg/authlib"
-	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
-	"task-manager/pkg/redislib"
-
-	"github.com/redis/go-redis/v9"
+	"task-manager/pkg/loglib"
 )
 
-type RefreshEndpoint struct{}
+type RefreshTokensEndpoint struct{}
 
-func (RefreshEndpoint) GetPath() string    { return "/api/v1/auth/refresh" }
-func (RefreshEndpoint) GetMethod() string  { return http.MethodPost }
-func (RefreshEndpoint) GetSummary() string { return "Refresh access token" }
+func (RefreshTokensEndpoint) GetPath() string { return "/api/v1/auth" }
+func (RefreshTokensEndpoint) GetMethod() string { return http.MethodPut }
+func (RefreshTokensEndpoint) GetSummary() string {
+	return "Get new tokens pair by Refresh Token"
+}
 
-func (RefreshEndpoint) Handle(
-	req httplib.Request[pkg.None, pkg.None, schemas.RefreshBody, pkg.None],
-) httplib.Response[schemas.RefreshResponse] {
-	invalid := httplib.Response[schemas.RefreshResponse]{
-		StatusCode: http.StatusUnauthorized,
-		Message:    httplib.ResponseMessage{Code: "unauthorized", Text: "Invalid or expired refresh token"},
-	}
-
-	payload, err := authlib.VerifyRefreshToken(req.Body.RefreshToken)
+func (e RefreshTokensEndpoint) Handle(
+	req httplib.Request[pkg.None, pkg.None, schemas.RefreshTokensReqBody, pkg.None],
+) httplib.Response[schemas.AuthResBody] {
+	accessToken, refreshToken, err := integrations.AuthService.GetJwtPairByRefreshToken(req.Body.RefreshToken)
 	if err != nil {
-		return invalid
+		loglib.Logger.Warn().Err(err).Msg("failed to refresh tokens pair")
+		return e.unauthorizedResponse()
 	}
-
-	key := "refresh:" + payload.JTI
-
-	if _, err := redislib.Client.Get(req.Ctx, key).Result(); err == redis.Nil {
-		return invalid
-	} else if err != nil {
-		return httplib.ErrInternal[schemas.RefreshResponse](err)
-	}
-
-	// Rotate: delete old, issue new.
-	redislib.Client.Del(req.Ctx, key)
-
-	newAccess, err := authlib.GenerateAccessToken(payload.UserID, payload.Email)
+	user, err := integrations.AuthService.AuthenticateUser(accessToken.Value)
 	if err != nil {
-		return httplib.ErrInternal[schemas.RefreshResponse](err)
+		loglib.Logger.Warn().Err(err).Msg("failed to verify access token")
+		return e.unauthorizedResponse()
 	}
 
-	newRefresh, newJTI, err := authlib.GenerateRefreshToken(payload.UserID, payload.Email)
-	if err != nil {
-		return httplib.ErrInternal[schemas.RefreshResponse](err)
-	}
-
-	redislib.Client.Set(req.Ctx, "refresh:"+newJTI, payload.UserID, envlib.JWTConfig.GetRefreshExpiry())
-
-	// Rotate access token cookie.
-	utils.SetAccessTokenCookie(req.Ctx, newAccess, envlib.JWTConfig.GetAccessExpiry())
-
-	return httplib.Response[schemas.RefreshResponse]{
+	return httplib.Response[schemas.AuthResBody]{
 		StatusCode: http.StatusOK,
-		Message:    httplib.ResponseMessage{Code: "success", Text: "Token refreshed"},
-		Data: schemas.RefreshResponse{
-			RefreshToken: newRefresh,
+		Message: httplib.ResponseMessage{
+			Code: "success",
+			Text: "Token pair refreshed successfully",
+		},
+		Data: schemas.AuthResBody{
+			AccessToken:  accessToken,
+			RefreshToken: refreshToken,
+			User:         user,
+		},
+	}
+}
+
+func (RefreshTokensEndpoint) unauthorizedResponse() httplib.Response[schemas.AuthResBody] {
+	return httplib.Response[schemas.AuthResBody]{
+		StatusCode: http.StatusUnauthorized,
+		Message: httplib.ResponseMessage{
+			Code: "unauthorized",
+			Text: "Invalid Refresh Token",
 		},
 	}
 }

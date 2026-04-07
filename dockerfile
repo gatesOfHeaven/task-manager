@@ -7,8 +7,9 @@ ENV PATH="$PATH:/go/bin"
 RUN apk add --no-cache \
     make=4.4.1-r3
 
-COPY . .
+COPY go.mod go.sum ./
 RUN go mod download
+COPY . .
 
 RUN make build
 
