@@ -7,11 +7,10 @@ import (
 	"task-manager/pkg/httplib"
 )
 
-var orgPermissions = []db.OrgPermission{
-	db.OrgPermissionOrgCreate,
-	db.OrgPermissionOrgRead,
-	db.OrgPermissionOrgUpdate,
-	db.OrgPermissionOrgDelete,
+type OrgPermissionsResponse struct {
+	OrgPermissions     []db.OrgPermission        `json:"org_permissions"`
+	MembersPermissions []db.OrgMembersPermission `json:"members_permissions"`
+	RolesPermissions   []db.OrgRolesPermission   `json:"roles_permissions"`
 }
 
 type ListOrgPermissionsEndpoint struct{}
@@ -22,10 +21,27 @@ func (ListOrgPermissionsEndpoint) GetSummary() string { return "List available o
 
 func (ListOrgPermissionsEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
-) httplib.Response[[]db.OrgPermission] {
-	return httplib.Response[[]db.OrgPermission]{
+) httplib.Response[OrgPermissionsResponse] {
+	return httplib.Response[OrgPermissionsResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Org permissions retrieved"},
-		Data:       orgPermissions,
+		Data: OrgPermissionsResponse{
+			OrgPermissions: []db.OrgPermission{
+				db.OrgPermissionOrgRead,
+				db.OrgPermissionOrgUpdate,
+				db.OrgPermissionOrgDelete,
+				db.OrgPermissionOrgStatistics,
+			},
+			MembersPermissions: []db.OrgMembersPermission{
+				db.OrgMembersPermissionMembersInvite,
+				db.OrgMembersPermissionMembersUpdate,
+				db.OrgMembersPermissionMembersDelete,
+			},
+			RolesPermissions: []db.OrgRolesPermission{
+				db.OrgRolesPermissionRolesCreate,
+				db.OrgRolesPermissionRolesUpdate,
+				db.OrgRolesPermissionRolesDelete,
+			},
+		},
 	}
 }

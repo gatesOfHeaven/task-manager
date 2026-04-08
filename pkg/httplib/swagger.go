@@ -38,6 +38,7 @@ func InitOpenAPI() {
 		},
 		Tags: openapi3.Tags{
 			{Name: "Auth", Description: "Authentication — register, login, token refresh, logout"},
+			{Name: "Users", Description: "User search"},
 			{Name: "Organizations", Description: "Organization management"},
 			{Name: "Members", Description: "Organization member management"},
 			{Name: "Roles", Description: "Organization role management"},

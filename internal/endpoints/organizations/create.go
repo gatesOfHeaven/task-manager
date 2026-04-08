@@ -50,15 +50,25 @@ func (CreateOrgEndpoint) Handle(
 		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
 	}
 
-	// 2. Create default admin role with all permissions.
+	// 2. Create default admin role with all permissions across all domains.
 	adminRole, err := q.CreateOrganizationRole(ctx, db.CreateOrganizationRoleParams{
 		Organization: org.ID,
 		Name:         "admin",
-		Permissions: []db.OrgPermission{
-			db.OrgPermissionOrgCreate,
+		OrgPermissions: []db.OrgPermission{
 			db.OrgPermissionOrgRead,
 			db.OrgPermissionOrgUpdate,
 			db.OrgPermissionOrgDelete,
+			db.OrgPermissionOrgStatistics,
+		},
+		MembersPermissions: []db.OrgMembersPermission{
+			db.OrgMembersPermissionMembersInvite,
+			db.OrgMembersPermissionMembersUpdate,
+			db.OrgMembersPermissionMembersDelete,
+		},
+		RolesPermissions: []db.OrgRolesPermission{
+			db.OrgRolesPermissionRolesCreate,
+			db.OrgRolesPermissionRolesUpdate,
+			db.OrgRolesPermissionRolesDelete,
 		},
 	})
 	if err != nil {

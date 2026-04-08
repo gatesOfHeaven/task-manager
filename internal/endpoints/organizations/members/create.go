@@ -50,6 +50,11 @@ func (CreateMemberEndpoint) Handle(
 		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
 	}
 
+	role, err := q.GetOrganizationRoleByID(ctx, roleID)
+	if err != nil {
+		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+	}
+
 	return httplib.Response[schemas.OrgMemberResponse]{
 		StatusCode: http.StatusCreated,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Member added"},
@@ -57,7 +62,7 @@ func (CreateMemberEndpoint) Handle(
 			ID:           member.ID,
 			Organization: member.Organization,
 			User:         schemas.OrgUserResponse{ID: user.ID, Name: user.Name, Email: user.Email},
-			Role:         member.Role,
+			RoleName:     role.Name,
 			Status:       member.Status,
 			CreatedAt:    member.CreatedAt,
 		},

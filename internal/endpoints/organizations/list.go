@@ -30,7 +30,7 @@ func (ListOrgsEndpoint) Handle(
 	}
 
 	q := db.New(dblib.DbCtx)
-	orgs, err := q.ListOrganizationsByMember(context.Background(), userID)
+	orgs, err := q.ListOrganizationsByMemberWithRole(context.Background(), userID)
 	if err != nil {
 		return httplib.Response[[]schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
 	}
@@ -42,6 +42,7 @@ func (ListOrgsEndpoint) Handle(
 			Name:        org.Name,
 			Description: org.Description,
 			Owner:       org.Owner,
+			RoleName:    org.RoleName,
 			CreatedAt:   org.CreatedAt,
 		}
 	}

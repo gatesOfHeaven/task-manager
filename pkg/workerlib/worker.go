@@ -46,6 +46,8 @@ func dispatch(job Job) error {
 	switch job.Type {
 	case JobTypeSendVerificationEmail:
 		return handleSendVerificationEmail(job)
+	case JobTypeSendInviteEmail:
+		return handleSendInviteEmail(job)
 	default:
 		return fmt.Errorf("unknown job type: %s", job.Type)
 	}
@@ -54,6 +56,11 @@ func dispatch(job Job) error {
 func handleSendVerificationEmail(job Job) error {
 	verifyURL := fmt.Sprintf("%s/verify-email?token=%s", envlib.AppURL, job.Token)
 	return mailerlib.SendVerificationEmail(job.Email, job.Name, verifyURL)
+}
+
+func handleSendInviteEmail(job Job) error {
+	inviteURL := fmt.Sprintf("%s/invite/accept?token=%s", envlib.AppURL, job.Token)
+	return mailerlib.SendInviteEmail(job.Email, job.Name, job.OrgName, inviteURL)
 }
 
 func handleFailure(job Job, err error) {

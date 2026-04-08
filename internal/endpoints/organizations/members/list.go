@@ -23,7 +23,7 @@ func (ListMembersEndpoint) Handle(
 		return httplib.Response[[]schemas.OrgMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid org ID"}}
 	}
 
-	rows, err := req.Db().ListOrganizationMembersWithUsers(context.Background(), orgID)
+	rows, err := req.Db().ListOrganizationMembersWithUsersAndRoles(context.Background(), orgID)
 	if err != nil {
 		return httplib.Response[[]schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
 	}
@@ -34,7 +34,7 @@ func (ListMembersEndpoint) Handle(
 			ID:           row.OrganizationMember.ID,
 			Organization: row.OrganizationMember.Organization,
 			User:         schemas.OrgUserResponse{ID: row.User.ID, Name: row.User.Name, Email: row.User.Email},
-			Role:         row.OrganizationMember.Role,
+			RoleName:     row.RoleName,
 			Status:       row.OrganizationMember.Status,
 			CreatedAt:    row.OrganizationMember.CreatedAt,
 		})

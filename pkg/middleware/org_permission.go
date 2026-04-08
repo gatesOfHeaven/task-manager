@@ -33,7 +33,7 @@ func RequireAnyOrgPermission(perms ...db.OrgPermission) func(*fasthttp.RequestCt
 			return false
 		}
 
-		for _, rolePerm := range role.Permissions {
+		for _, rolePerm := range role.OrgPermissions {
 			for _, want := range perms {
 				if rolePerm == want {
 					return true
@@ -61,7 +61,59 @@ func RequireOrgPermission(perm db.OrgPermission) func(*fasthttp.RequestCtx) bool
 			return false
 		}
 
-		for _, p := range role.Permissions {
+		for _, p := range role.OrgPermissions {
+			if p == perm {
+				return true
+			}
+		}
+
+		httplib.ErrForbidden("Insufficient permissions").Send(ctx)
+		return false
+	}
+}
+
+// RequireOrgMembersPermission returns a middleware that checks the caller has a specific members permission.
+func RequireOrgMembersPermission(perm db.OrgMembersPermission) func(*fasthttp.RequestCtx) bool {
+	return func(ctx *fasthttp.RequestCtx) bool {
+		member, ok := checkOrgMember(ctx)
+		if !ok {
+			return false
+		}
+
+		q := db.New(dblib.DbCtx)
+		role, err := q.GetOrganizationRoleByID(context.Background(), member.Role)
+		if err != nil {
+			httplib.ErrForbidden("Insufficient permissions").Send(ctx)
+			return false
+		}
+
+		for _, p := range role.MembersPermissions {
+			if p == perm {
+				return true
+			}
+		}
+
+		httplib.ErrForbidden("Insufficient permissions").Send(ctx)
+		return false
+	}
+}
+
+// RequireOrgRolesPermission returns a middleware that checks the caller has a specific roles permission.
+func RequireOrgRolesPermission(perm db.OrgRolesPermission) func(*fasthttp.RequestCtx) bool {
+	return func(ctx *fasthttp.RequestCtx) bool {
+		member, ok := checkOrgMember(ctx)
+		if !ok {
+			return false
+		}
+
+		q := db.New(dblib.DbCtx)
+		role, err := q.GetOrganizationRoleByID(context.Background(), member.Role)
+		if err != nil {
+			httplib.ErrForbidden("Insufficient permissions").Send(ctx)
+			return false
+		}
+
+		for _, p := range role.RolesPermissions {
 			if p == perm {
 				return true
 			}

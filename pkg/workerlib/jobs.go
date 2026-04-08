@@ -2,8 +2,9 @@ package workerlib
 
 const (
 	JobTypeSendVerificationEmail = "send_verification_email"
+	JobTypeSendInviteEmail       = "send_invite_email"
 
-	MailQueueKey     = "mail_queue"
+	MailQueueKey      = "mail_queue"
 	MailDeadLetterKey = "mail_queue_dead"
 )
 
@@ -13,5 +14,6 @@ type Job struct {
 	Email   string `json:"email"`
 	Name    string `json:"name"`
 	Token   string `json:"token"`
+	OrgName string `json:"org_name"`
 	Attempt int    `json:"attempt"`
 }
