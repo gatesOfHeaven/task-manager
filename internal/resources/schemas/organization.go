@@ -8,6 +8,15 @@ import (
 
 // ── Request bodies ────────────────────────────────────────────────────────────
 
+type InviteBody struct {
+	Email  string `json:"email"   validate:"required,email"`
+	RoleID string `json:"role_id" validate:"required"`
+}
+
+type AcceptInviteBody struct {
+	Token string `json:"token" validate:"required"`
+}
+
 type CreateOrgBody struct {
 	Name        string `json:"name"        validate:"required"`
 	Description string `json:"description"`
@@ -29,8 +38,10 @@ type UpdateOrgMemberBody struct {
 }
 
 type CreateOrgRoleBody struct {
-	Name        string   `json:"name"        validate:"required"`
-	Permissions []string `json:"permissions" validate:"required,min=1"`
+	Name               string   `json:"name"                validate:"required"`
+	OrgPermissions     []string `json:"org_permissions"`
+	MembersPermissions []string `json:"members_permissions"`
+	RolesPermissions   []string `json:"roles_permissions"`
 }
 
 // ── Path params ───────────────────────────────────────────────────────────────
@@ -44,6 +55,11 @@ type OrgMemberPathParams struct {
 	MemberID string `path:"memberId" validate:"required"`
 }
 
+type OrgRolePathParams struct {
+	OrgID  string `path:"orgId"  validate:"required"`
+	RoleID string `path:"roleId" validate:"required"`
+}
+
 // ── Response bodies ───────────────────────────────────────────────────────────
 
 type OrgResponse struct {
@@ -51,6 +67,7 @@ type OrgResponse struct {
 	Name        string             `json:"name"`
 	Description pgtype.Text        `json:"description"`
 	Owner       pgtype.UUID        `json:"owner"`
+	RoleName    string             `json:"role_name"`
 	CreatedAt   pgtype.Timestamptz `json:"created_at"`
 }
 
@@ -64,14 +81,23 @@ type OrgMemberResponse struct {
 	ID           pgtype.UUID        `json:"id"`
 	Organization pgtype.UUID        `json:"organization"`
 	User         OrgUserResponse    `json:"user"`
-	Role         pgtype.UUID        `json:"role"`
+	RoleName     string             `json:"role_name"`
 	Status       db.MemberStatus    `json:"status"`
 	CreatedAt    pgtype.Timestamptz `json:"created_at"`
 }
 
+type OrgMemberMeResponse struct {
+	Role               string                     `json:"role"`
+	OrgPermissions     []db.OrgPermission         `json:"org_permissions"`
+	MembersPermissions []db.OrgMembersPermission  `json:"members_permissions"`
+	RolesPermissions   []db.OrgRolesPermission    `json:"roles_permissions"`
+}
+
 type OrgRoleResponse struct {
-	ID          pgtype.UUID        `json:"id"`
-	Name        string             `json:"name"`
-	Permissions []db.OrgPermission `json:"permissions"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	ID                 pgtype.UUID                `json:"id"`
+	Name               string                     `json:"name"`
+	OrgPermissions     []db.OrgPermission         `json:"org_permissions"`
+	MembersPermissions []db.OrgMembersPermission  `json:"members_permissions"`
+	RolesPermissions   []db.OrgRolesPermission    `json:"roles_permissions"`
+	CreatedAt          pgtype.Timestamptz         `json:"created_at"`
 }

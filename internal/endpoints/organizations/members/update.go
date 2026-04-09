@@ -59,6 +59,7 @@ func (UpdateMemberEndpoint) Handle(
 	}
 
 	user, _ := q.GetUserByID(ctx, member.User)
+	role, _ := q.GetOrganizationRoleByID(ctx, member.Role)
 
 	return httplib.Response[schemas.OrgMemberResponse]{
 		StatusCode: http.StatusOK,
@@ -67,7 +68,7 @@ func (UpdateMemberEndpoint) Handle(
 			ID:           member.ID,
 			Organization: member.Organization,
 			User:         schemas.OrgUserResponse{ID: user.ID, Name: user.Name, Email: user.Email},
-			Role:         member.Role,
+			RoleName:     role.Name,
 			Status:       member.Status,
 			CreatedAt:    member.CreatedAt,
 		},

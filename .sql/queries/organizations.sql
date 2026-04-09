@@ -16,6 +16,17 @@ where om."user"    = $1
   and o.deleted_at  is null
 order by o.created_at desc;
 
+-- name: ListOrganizationsByMemberWithRole :many
+select o.*, r.name as role_name
+from organizations o
+join organization_members om on om.organization = o.id
+join organization_roles r on r.id = om.role
+where om."user"    = $1
+  and om.deleted_at is null
+  and o.deleted_at  is null
+  and r.deleted_at  is null
+order by o.created_at desc;
+
 -- name: ListOrganizationsByOwner :many
 select * from organizations
 where owner      = $1

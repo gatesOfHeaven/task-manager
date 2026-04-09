@@ -24,15 +24,27 @@ func (CreateRoleEndpoint) Handle(
 		return httplib.Response[schemas.OrgRoleResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid org ID"}}
 	}
 
-	perms := make([]db.OrgPermission, 0, len(req.Body.Permissions))
-	for _, p := range req.Body.Permissions {
-		perms = append(perms, db.OrgPermission(p))
+	orgPerms := make([]db.OrgPermission, 0, len(req.Body.OrgPermissions))
+	for _, p := range req.Body.OrgPermissions {
+		orgPerms = append(orgPerms, db.OrgPermission(p))
+	}
+
+	membersPerms := make([]db.OrgMembersPermission, 0, len(req.Body.MembersPermissions))
+	for _, p := range req.Body.MembersPermissions {
+		membersPerms = append(membersPerms, db.OrgMembersPermission(p))
+	}
+
+	rolesPerms := make([]db.OrgRolesPermission, 0, len(req.Body.RolesPermissions))
+	for _, p := range req.Body.RolesPermissions {
+		rolesPerms = append(rolesPerms, db.OrgRolesPermission(p))
 	}
 
 	role, err := req.Db().CreateOrganizationRole(context.Background(), db.CreateOrganizationRoleParams{
-		Organization: orgID,
-		Name:         req.Body.Name,
-		Permissions:  perms,
+		Organization:       orgID,
+		Name:               req.Body.Name,
+		OrgPermissions:     orgPerms,
+		MembersPermissions: membersPerms,
+		RolesPermissions:   rolesPerms,
 	})
 	if err != nil {
 		return httplib.Response[schemas.OrgRoleResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
@@ -42,10 +54,12 @@ func (CreateRoleEndpoint) Handle(
 		StatusCode: http.StatusCreated,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Role created"},
 		Data: schemas.OrgRoleResponse{
-			ID:          role.ID,
-			Name:        role.Name,
-			Permissions: role.Permissions,
-			CreatedAt:   role.CreatedAt,
+			ID:                 role.ID,
+			Name:               role.Name,
+			OrgPermissions:     role.OrgPermissions,
+			MembersPermissions: role.MembersPermissions,
+			RolesPermissions:   role.RolesPermissions,
+			CreatedAt:          role.CreatedAt,
 		},
 	}
 }
