@@ -104,6 +104,14 @@ func Init(r *router.Router) {
 		middleware.RequireAuth,
 		middleware.RequireOrgRolesPermission(db.OrgRolesPermissionRolesCreate),
 	)
+	httplib.RegisterProtectedEndpoint(r, orgroles.UpdateRoleEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireOrgRolesPermission(db.OrgRolesPermissionRolesUpdate),
+	)
+	httplib.RegisterProtectedEndpoint(r, orgroles.DeleteRoleEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireOrgRolesPermission(db.OrgRolesPermissionRolesDelete),
+	)
 
 	// ── Projects ──────────────────────────────────────────────────────────────
 	httplib.RegisterProtectedEndpoint(r, projects.CreateProjectEndpoint{},

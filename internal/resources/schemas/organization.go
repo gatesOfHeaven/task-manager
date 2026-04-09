@@ -55,6 +55,11 @@ type OrgMemberPathParams struct {
 	MemberID string `path:"memberId" validate:"required"`
 }
 
+type OrgRolePathParams struct {
+	OrgID  string `path:"orgId"  validate:"required"`
+	RoleID string `path:"roleId" validate:"required"`
+}
+
 // ── Response bodies ───────────────────────────────────────────────────────────
 
 type OrgResponse struct {

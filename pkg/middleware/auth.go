@@ -1,13 +1,11 @@
 package middleware
 
 import (
-	"errors"
 	"strings"
 	"task-manager/pkg/authlib"
 	"task-manager/pkg/httplib"
 	"time"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/valyala/fasthttp"
 )
 
@@ -31,11 +29,7 @@ func RequireAuth(ctx *fasthttp.RequestCtx) bool {
 
 	user, err := authlib.VerifyAccessToken(tokenStr)
 	if err != nil {
-		if errors.Is(err, jwt.ErrTokenExpired) {
-			httplib.ErrForbidden("Token expired").Send(ctx)
-		} else {
-			httplib.ErrUnauthorized("Invalid token").Send(ctx)
-		}
+		httplib.ErrUnauthorized("Invalid or expired token").Send(ctx)
 		return false
 	}
 
