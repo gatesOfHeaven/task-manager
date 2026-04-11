@@ -7,7 +7,6 @@ import (
 	"task-manager/internal/db"
 	"task-manager/internal/integrations"
 	"task-manager/internal/resources/dtos"
-	"task-manager/internal/resources/utils"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
@@ -20,14 +19,15 @@ import (
 var authMiddleware = httplib.Middleware{
 	ID: "auth",
 	Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
-		tokenStr := string(ctx.Request.Header.Cookie(utils.AccessTokenCookie))
-		if tokenStr == "" {
-			req, valid := httplib.NewRequest[pkg.None, pkg.None, pkg.None, AuthenticateMiddlewareReqHeaders](ctx)
+		reqFromCookies, valid := httplib.NewRequest[pkg.None, pkg.None, pkg.None, fromCookie](ctx)
+		tokenStr := reqFromCookies.Headers.AccessToken
+		if !valid {
+			reqFromHeader, valid := httplib.NewRequest[pkg.None, pkg.None, pkg.None, fromHeader](ctx)
 			if !valid {
 				httplib.ErrUnauthorized[pkg.None]("Invalid token").Send(ctx)
 				return
 			}
-			tokenStr = req.Headers.Authorization
+			tokenStr = reqFromHeader.Headers.Authorization
 			tokenStr = strings.TrimPrefix(tokenStr, "Bearer ")
 		}
 
@@ -64,7 +64,7 @@ var AuthInDBMiddleware = httplib.Middleware{
 		dbMe, err := q.GetUserByID(ctx, myID)
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				dbMe, err = q.CreateUser(ctx, db.CreateUserParams{Name: me.GetName(), Email: me.Email})
+				dbMe, err = q.CreateUser(ctx, db.CreateUserParams{ID: myID, Name: me.GetName(), Email: me.Email})
 			}
 			if err != nil {
 				httplib.ErrInternal[pkg.None](err).Send(ctx)
@@ -76,6 +76,10 @@ var AuthInDBMiddleware = httplib.Middleware{
 	},
 }
 
-type AuthenticateMiddlewareReqHeaders struct {
+type fromCookie struct {
+	AccessToken string `cookie:"access_token" validate:"required"`
+}
+
+type fromHeader struct {
 	Authorization string `header:"Authorization" validate:"required"`
 }

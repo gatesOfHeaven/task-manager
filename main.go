@@ -37,6 +37,7 @@ func main() {
 	server := &fasthttp.Server{
 		Handler: r.Handler,
 		Logger:  &loglib.CustomFastHttpLogger{},
+		ReadBufferSize: 32 * 1024,
 	}
 	if err := server.ListenAndServe(":8000"); err != nil {
 		panic(err)

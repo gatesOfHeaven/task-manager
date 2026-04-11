@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"task-manager/internal/integrations"
 	"task-manager/internal/resources/schemas"
+	"task-manager/internal/resources/utils"
 	"task-manager/pkg"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/loglib"
@@ -31,6 +32,9 @@ func (e AuthByOTPEndpoint) Handle(
 		loglib.Logger.Warn().Err(err).Msg("failed to verify access token")
 		return e.unauthorizedResponse()
 	}
+
+	utils.SetAccessTokenCookie(req.Ctx, accessToken.Value, accessToken.ExpiresInDuration())
+	utils.SetRefreshTokenCookie(req.Ctx, refreshToken.Value, refreshToken.ExpiresInDuration())
 
 	return httplib.Response[schemas.AuthResBody]{
 		StatusCode: http.StatusOK,

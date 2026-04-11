@@ -1,6 +1,6 @@
 -- name: CreateUser :one
-insert into users (name, email)
-values ($1, $2)
+insert into users (id, name, email)
+values ($1, $2, $3)
 returning *;
 
 -- name: CreateUserWithPassword :one

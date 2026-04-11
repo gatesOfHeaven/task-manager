@@ -1,5 +1,12 @@
 package dtos
 
+import (
+	"task-manager/pkg/dblib"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
 type UserDTO struct {
 	ID              string `json:"id" validate:"required"`
 	Username        string `json:"username" validate:"required"`
@@ -15,6 +22,15 @@ type Token struct {
 	Value     string `json:"value" validate:"required"`
 }
 
+func (t Token) ExpiresInDuration() time.Duration {
+	return time.Duration(t.ExpiresIn)
+}
+
 func (u UserDTO) GetName() string {
 	return u.FirstName + " " + u.LastName
+}
+
+func (u UserDTO) GetUUID() pgtype.UUID {
+	uuid, _ := dblib.ParseUUID(u.ID)
+	return uuid
 }

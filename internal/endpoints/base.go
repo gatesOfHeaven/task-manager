@@ -19,6 +19,7 @@ import (
 func Init(r *router.Router) {
 	// ── Legacy / Keycloak ─────────────────────────────────────────────────────
 	httplib.RegisterEndpoint(r, auth.AuthByOTPEndpoint{}, middlewares.WithDefaultMiddlewares())
+	httplib.RegisterEndpoint(r, auth.MeEndpoint{}, middlewares.WithDefaultMiddlewares(middlewares.AuthInDBMiddleware))
 	httplib.RegisterEndpoint(r, auth.RefreshTokensEndpoint{}, middlewares.WithDefaultMiddlewares())
 	httplib.RegisterEndpoint(r, auth.LogoutEndpoint{}, middlewares.WithDefaultMiddlewares())
 
