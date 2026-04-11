@@ -16,9 +16,11 @@ jobs:
       
       - name: Generate SQLC code
         run: |
-          # Use the docker image to generate code in the current directory
-          docker run --rm -v $(pwd):/app -w /app sqlc/sqlc generate
-        
+          docker run --rm \
+            -u $(id -u):$(id -g) \
+            -v $(pwd):/app -w /app \
+            sqlc/sqlc generate
+
       - name: Deploy App
         run: |
           docker compose -f app-compose.yml up -d --build
