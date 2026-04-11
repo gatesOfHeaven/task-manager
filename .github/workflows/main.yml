@@ -6,7 +6,7 @@ on:
 
 jobs:
   deploy:
-    runs-on: self-hosted # This tells it to run on YOUR Droplet
+    runs-on: [self-hosted, backend] # This tells it to run on YOUR Droplet
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
