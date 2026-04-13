@@ -26,18 +26,6 @@ create type org_roles_permission as enum (
     'roles:assign'
 );
 
-create type org_members_permission as enum (
-    'members:invite',
-    'members:update',
-    'members:delete'
-);
-
-create type org_roles_permission as enum (
-    'roles:create',
-    'roles:update',
-    'roles:delete'
-);
-
 create type member_status as enum (
     'active',
     'inactive'
