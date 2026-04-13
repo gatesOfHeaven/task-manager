@@ -21,30 +21,39 @@ func (ListProjectMembersEndpoint) GetSummary() string { return "List project mem
 
 func (ListProjectMembersEndpoint) Handle(
 	req httplib.Request[schemas.ProjectPathParams, pkg.None, pkg.None, pkg.None],
-) httplib.Response[[]schemas.ProjectMemberResponse] {
+) httplib.Response[[]schemas.ProjectMemberDetailResponse] {
 	projectID, err := conv.ParseUUID(req.PathParams.ProjectID)
 	if err != nil {
-		return httplib.Response[[]schemas.ProjectMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid project ID"}}
+		return httplib.Response[[]schemas.ProjectMemberDetailResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid project ID"}}
 	}
 
-	memberList, err := db.New(dblib.DbCtx).ListProjectMembers(context.Background(), projectID)
+	memberList, err := db.New(dblib.DbCtx).ListProjectMembersWithDetails(context.Background(), projectID)
 	if err != nil {
-		return httplib.Response[[]schemas.ProjectMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.Response[[]schemas.ProjectMemberDetailResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
 	}
 
-	result := make([]schemas.ProjectMemberResponse, len(memberList))
+	result := make([]schemas.ProjectMemberDetailResponse, len(memberList))
 	for i, m := range memberList {
-		result[i] = schemas.ProjectMemberResponse{
-			ID:        m.ID,
-			Project:   m.Project,
-			User:      m.User,
-			Role:      m.Role,
+		result[i] = schemas.ProjectMemberDetailResponse{
+			ID:      m.ID,
+			Project: m.Project,
+			User: schemas.ProjectMemberUserInfo{
+				ID:    m.UserID,
+				Name:  m.UserName,
+				Email: m.UserEmail,
+			},
+			Role: schemas.ProjectMemberRoleInfo{
+				ID:              m.RoleID,
+				Name:            m.RoleName,
+				Permissions:     m.Permissions,
+				TaskPermissions: m.TaskPermissions,
+			},
 			Status:    m.Status,
 			CreatedAt: m.CreatedAt,
 		}
 	}
 
-	return httplib.Response[[]schemas.ProjectMemberResponse]{
+	return httplib.Response[[]schemas.ProjectMemberDetailResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Members retrieved"},
 		Data:       result,

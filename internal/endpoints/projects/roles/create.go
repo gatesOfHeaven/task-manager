@@ -32,13 +32,19 @@ func (CreateProjectRoleEndpoint) Handle(
 		perms = append(perms, db.ProjectPermission(p))
 	}
 
+	taskPerms := make([]db.TaskPermission, 0, len(req.Body.TaskPermissions))
+	for _, p := range req.Body.TaskPermissions {
+		taskPerms = append(taskPerms, db.TaskPermission(p))
+	}
+
 	role, err := db.New(dblib.DbCtx).CreateProjectRole(context.Background(), db.CreateProjectRoleParams{
-		Project:     projectID,
-		Name:        req.Body.Name,
-		Permissions: perms,
+		Project:         projectID,
+		Name:            req.Body.Name,
+		Permissions:     perms,
+		TaskPermissions: taskPerms,
 	})
 	if err != nil {
-		return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: err.Error()}}
 	}
 
 	return httplib.Response[schemas.ProjectRoleResponse]{

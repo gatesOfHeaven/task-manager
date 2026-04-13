@@ -2,12 +2,14 @@ package middleware
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"task-manager/internal/db"
 	"task-manager/pkg/authlib"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/valyala/fasthttp"
 )
@@ -42,6 +44,42 @@ func RequireProjectPermission(perm db.ProjectPermission) func(*fasthttp.RequestC
 		for _, p := range role.Permissions {
 			if p == perm {
 				return true
+			}
+		}
+		httplib.ErrForbidden("Insufficient permissions").Send(ctx)
+		return false
+	}
+}
+
+// RequireTaskPermission returns a middleware that checks the caller has a specific task permission.
+func RequireTaskPermission(perm db.TaskPermission) func(*fasthttp.RequestCtx) bool {
+	return func(ctx *fasthttp.RequestCtx) bool {
+		_, role, ok := checkProjectMember(ctx)
+		if !ok {
+			return false
+		}
+		for _, p := range role.TaskPermissions {
+			if p == perm {
+				return true
+			}
+		}
+		httplib.ErrForbidden("Insufficient permissions").Send(ctx)
+		return false
+	}
+}
+
+// RequireAnyTaskPermission passes if the caller has at least one of the given task permissions.
+func RequireAnyTaskPermission(perms ...db.TaskPermission) func(*fasthttp.RequestCtx) bool {
+	return func(ctx *fasthttp.RequestCtx) bool {
+		_, role, ok := checkProjectMember(ctx)
+		if !ok {
+			return false
+		}
+		for _, rolePerm := range role.TaskPermissions {
+			for _, want := range perms {
+				if rolePerm == want {
+					return true
+				}
 			}
 		}
 		httplib.ErrForbidden("Insufficient permissions").Send(ctx)
@@ -88,7 +126,11 @@ func checkProjectMember(ctx *fasthttp.RequestCtx) (db.ProjectMember, db.ProjectR
 
 	role, err := q.GetProjectRoleByID(context.Background(), member.Role)
 	if err != nil {
-		httplib.ErrForbidden("Role not found").Send(ctx)
+		if errors.Is(err, pgx.ErrNoRows) {
+			httplib.ErrForbidden("Role not found").Send(ctx)
+		} else {
+			httplib.ErrInternal().Send(ctx)
+		}
 		return db.ProjectMember{}, db.ProjectRole{}, false
 	}
 

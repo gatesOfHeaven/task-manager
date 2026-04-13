@@ -126,6 +126,10 @@ func Init(r *router.Router) {
 		middleware.RequireAuth,
 		middleware.RequireOrgMembership,
 	)
+	httplib.RegisterProtectedEndpoint(r, projects.GetProjectMeEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireOrgMembership,
+	)
 	httplib.RegisterProtectedEndpoint(r, projects.UpdateProjectEndpoint{},
 		middleware.RequireAuth,
 		middleware.RequireProjectPermission(db.ProjectPermissionProjectUpdate),
@@ -138,7 +142,7 @@ func Init(r *router.Router) {
 	// ── Project Members ───────────────────────────────────────────────────────
 	httplib.RegisterProtectedEndpoint(r, projmembers.CreateProjectMemberEndpoint{},
 		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectUpdate),
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageMembers),
 	)
 	httplib.RegisterProtectedEndpoint(r, projmembers.ListProjectMembersEndpoint{},
 		middleware.RequireAuth,
@@ -146,24 +150,31 @@ func Init(r *router.Router) {
 	)
 	httplib.RegisterProtectedEndpoint(r, projmembers.UpdateProjectMemberEndpoint{},
 		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectUpdate),
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageMembers),
 	)
 	httplib.RegisterProtectedEndpoint(r, projmembers.DeleteProjectMemberEndpoint{},
 		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectUpdate),
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageMembers),
 	)
 
 	// ── Project Roles ─────────────────────────────────────────────────────────
 	httplib.RegisterProtectedEndpoint(r, projroles.CreateProjectRoleEndpoint{},
 		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectUpdate),
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageRoles),
 	)
 	httplib.RegisterProtectedEndpoint(r, projroles.ListProjectRolesEndpoint{},
 		middleware.RequireAuth,
 		middleware.RequireAnyProjectPermission(
-			db.ProjectPermissionProjectCreate,
-			db.ProjectPermissionProjectUpdate,
-			db.ProjectPermissionProjectDelete,
+			db.ProjectPermissionProjectRead,
+			db.ProjectPermissionProjectManageRoles,
 		),
+	)
+	httplib.RegisterProtectedEndpoint(r, projroles.UpdateProjectRoleEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageRoles),
+	)
+	httplib.RegisterProtectedEndpoint(r, projroles.DeleteProjectRoleEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageRoles),
 	)
 }
