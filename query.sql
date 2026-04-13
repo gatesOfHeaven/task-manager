@@ -41,3 +41,4 @@ delete from organization_members where user = '8bfb80c3-d47a-491c-88fa-f18e0f569
 select * from organizations where id = '7116eb0b-9703-4e5b-87cd-0eed5978ef68';
 
 select * from users where id = '8bfb80c3-d47a-491c-88fa-f18e0f569518';
+WHERE id = '84a65642-7c09-4df8-9933-1a7f2ced7711';        
