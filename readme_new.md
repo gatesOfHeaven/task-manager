@@ -307,7 +307,7 @@ func (CreateSprintEndpoint) Handle(
         // ...
     })
     if err != nil {
-        return httplib.ResponseFromError(err, http.StatusInternalServerError, "internal-error")
+        return httplib.ErrInternal(err)
     }
     return httplib.Response[schemas.SprintResponse]{
         StatusCode: http.StatusCreated,

@@ -13,7 +13,7 @@ import (
 // https://auth.stackview.me/realms/app/protocol/openid-connect/auth?client_id=app&response_type=code&scope=openid&redirect_uri=https://stackview.me
 type AuthByOTPEndpoint struct{}
 
-func (AuthByOTPEndpoint) GetPath() string { return "/api/v1/auth" }
+func (AuthByOTPEndpoint) GetPath() string   { return "/api/v1/auth" }
 func (AuthByOTPEndpoint) GetMethod() string { return http.MethodPost }
 func (AuthByOTPEndpoint) GetSummary() string {
 	return "Get Access & Refresh Tokens pair by OTP code"
@@ -21,41 +21,32 @@ func (AuthByOTPEndpoint) GetSummary() string {
 
 func (e AuthByOTPEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.AuthReqBody, pkg.None],
-) httplib.Response[schemas.AuthResBody] {
+) httplib.Response[schemas.AuthResponse] {
 	accessToken, refreshToken, err := integrations.AuthService.GetJwtPairByAuthCode(req.Body.Code)
+	unauthorized := httplib.ErrUnauthorized[schemas.AuthResponse]("Invalid OTP code")
 	if err != nil {
 		loglib.Logger.Warn().Err(err).Msg("failed to exchange OTP code for tokens")
-		return e.unauthorizedResponse()
+		return unauthorized
 	}
 	user, err := integrations.AuthService.AuthenticateUser(accessToken.Value)
 	if err != nil {
 		loglib.Logger.Warn().Err(err).Msg("failed to verify access token")
-		return e.unauthorizedResponse()
+		return unauthorized
 	}
 
 	utils.SetAccessTokenCookie(req.Ctx, accessToken.Value, accessToken.ExpiresInDuration())
 	utils.SetRefreshTokenCookie(req.Ctx, refreshToken.Value, refreshToken.ExpiresInDuration())
 
-	return httplib.Response[schemas.AuthResBody]{
+	return httplib.Response[schemas.AuthResponse]{
 		StatusCode: http.StatusOK,
 		Message: httplib.ResponseMessage{
 			Code: "success",
 			Text: "OTP code verified successfully",
 		},
-		Data: schemas.AuthResBody{
+		Data: schemas.AuthResponse{
 			AccessToken:  accessToken,
 			RefreshToken: refreshToken,
 			User:         user,
-		},
-	}
-}
-
-func (AuthByOTPEndpoint) unauthorizedResponse() httplib.Response[schemas.AuthResBody] {
-	return httplib.Response[schemas.AuthResBody]{
-		StatusCode: http.StatusUnauthorized,
-		Message: httplib.ResponseMessage{
-			Code: "unauthorized",
-			Text: "Invalid OTP code",
 		},
 	}
 }

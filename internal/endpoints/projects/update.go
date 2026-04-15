@@ -14,13 +14,13 @@ type UpdateProjectEndpoint struct{}
 func (UpdateProjectEndpoint) GetPath() string {
 	return "/api/v1/organizations/{orgId}/projects/{projectId}"
 }
-func (UpdateProjectEndpoint) GetMethod() string  { return "PATCH" }
+func (UpdateProjectEndpoint) GetMethod() string  { return http.MethodPatch }
 func (UpdateProjectEndpoint) GetSummary() string { return "Update a project" }
 
 func (UpdateProjectEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.UpdateProjectBody, pkg.None],
 ) httplib.Response[schemas.ProjectResponse] {
-	existing := httplib.GetFromCtx[db.Project](req.Ctx)
+	existing := httplib.Resolve[db.Project](req.Ctx)
 	name := existing.Name
 	if req.Body.Name != "" {
 		name = req.Body.Name

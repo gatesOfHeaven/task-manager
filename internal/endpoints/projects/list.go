@@ -20,7 +20,7 @@ func (ListProjectsEndpoint) GetSummary() string { return "List projects in an or
 func (e ListProjectsEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.ProjectResponse] {
-	orgID := httplib.GetFromCtx[db.Organization](req.Ctx).ID
+	orgID := httplib.Resolve[db.Organization](req.Ctx).ID
 	projects, err := dblib.Queries().ListProjectsByOrganization(req.Ctx, orgID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {

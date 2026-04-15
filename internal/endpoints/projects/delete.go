@@ -19,7 +19,7 @@ func (DeleteProjectEndpoint) GetSummary() string { return "Soft-delete a project
 func (DeleteProjectEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[pkg.None] {
-	projectID := httplib.GetFromCtx[db.Project](req.Ctx).ID
+	projectID := httplib.Resolve[db.Project](req.Ctx).ID
 	if _, err := dblib.Queries().DeleteProject(req.Ctx, projectID); err != nil {
 		return httplib.ErrInternal[pkg.None](err)
 	}

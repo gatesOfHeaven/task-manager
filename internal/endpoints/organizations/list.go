@@ -21,22 +21,22 @@ func (ListOrgsEndpoint) GetSummary() string { return "List organizations for the
 func (e ListOrgsEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.OrgResponse] {
-	userID, err := dblib.ParseUUID(httplib.GetFromCtx[dtos.UserDTO](req.Ctx).ID)
+	userID, err := dblib.ParseUUID(httplib.Resolve[dtos.UserDTO](req.Ctx).ID)
 	if err != nil {
 		return httplib.ErrInternal[[]schemas.OrgResponse](err)
 	}
 
-	orgs, err := dblib.Queries().ListOrganizationsByMember(req.Ctx, userID)
+	orgs, err := dblib.Queries().ListOrganizationsByMemberWithRole(req.Ctx, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return e.successResponse([]db.Organization{})
+			return e.successResponse([]db.ListOrganizationsByMemberWithRoleRow{})
 		}
 		return httplib.ErrInternal[[]schemas.OrgResponse](err)
 	}
 	return e.successResponse(orgs)
 }
 
-func (ListOrgsEndpoint) successResponse(orgs []db.Organization) httplib.Response[[]schemas.OrgResponse] {
+func (ListOrgsEndpoint) successResponse(orgs []db.ListOrganizationsByMemberWithRoleRow) httplib.Response[[]schemas.OrgResponse] {
 	result := make([]schemas.OrgResponse, 0, len(orgs))
 	for _, o := range orgs {
 		result = append(result, schemas.OrgResponse{
@@ -44,6 +44,7 @@ func (ListOrgsEndpoint) successResponse(orgs []db.Organization) httplib.Response
 			Name:        o.Name,
 			Description: o.Description,
 			Owner:       o.Owner,
+			RoleName:    o.RoleName,
 			CreatedAt:   o.CreatedAt,
 		})
 	}

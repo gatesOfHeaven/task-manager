@@ -20,7 +20,7 @@ func (ListProjectRolesEndpoint) GetSummary() string { return "List project roles
 func (ListProjectRolesEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.ProjectRoleResponse] {
-	roleList, err := dblib.Queries().ListProjectRoles(req.Ctx, httplib.GetFromCtx[db.Project](req.Ctx).ID)
+	roleList, err := dblib.Queries().ListProjectRoles(req.Ctx, httplib.Resolve[db.Project](req.Ctx).ID)
 	if err != nil {
 		return httplib.ErrInternal[[]schemas.ProjectRoleResponse](err)
 	}

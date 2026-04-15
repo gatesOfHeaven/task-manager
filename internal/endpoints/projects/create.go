@@ -22,8 +22,8 @@ func (CreateProjectEndpoint) GetSummary() string { return "Create a project" }
 func (CreateProjectEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.CreateProjectBody, pkg.None],
 ) httplib.Response[schemas.ProjectResponse] {
-	me := httplib.GetFromCtx[dtos.UserDTO](req.Ctx)
-	orgID := httplib.GetFromCtx[db.Organization](req.Ctx).ID
+	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
+	orgID := httplib.Resolve[db.Organization](req.Ctx).ID
 	userID, err := dblib.ParseUUID(me.ID)
 	if err != nil {
 		return httplib.ErrInternal[schemas.ProjectResponse](err)

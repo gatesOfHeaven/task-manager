@@ -8,7 +8,7 @@ import (
 )
 
 type Middleware struct {
-	ID 		      string
+	ID            string
 	PreRequisites []Middleware
 	Handle        func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler)
 	OpenApi       func(op *openapi3.Operation)
@@ -23,21 +23,20 @@ func (m Middleware) withNext(next fasthttp.RequestHandler) fasthttp.RequestHandl
 func GetRequestHeaders[H any](ctx *fasthttp.RequestCtx) (H, bool) {
 	request, valid := NewRequest[pkg.None, pkg.None, pkg.None, H](ctx)
 	if !valid {
-		var zero H
-		return zero, false
+		return pkg.Zero[H](), false
 	}
 	return request.Headers, true
 }
 
-func SaveToCtx[T any](ctx *fasthttp.RequestCtx, value T) {
+func Provide[T any](ctx *fasthttp.RequestCtx, value T) {
 	ctx.SetUserValue(ctxKey[T]{}, value)
 }
 
-func GetFromCtx[T any](ctx *fasthttp.RequestCtx) T {
+func Resolve[T any](ctx *fasthttp.RequestCtx) T {
 	return ctx.UserValue(ctxKey[T]{}).(T)
 }
 
-type ctxKey[T any] struct {}
+type ctxKey[T any] struct{}
 
 func resolveMiddlewares(input []Middleware) []Middleware {
 	visited := make(map[string]bool)

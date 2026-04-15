@@ -3,10 +3,22 @@
 -- ============================================================
 
 create type org_permission as enum (
-    'org:create',
     'org:read',
     'org:update',
-    'org:delete'
+    'org:delete',
+    'org:statistics'
+);
+
+create type org_members_permission as enum (
+    'members:invite',
+    'members:update',
+    'members:delete'
+);
+
+create type org_roles_permission as enum (
+    'roles:create',
+    'roles:update',
+    'roles:delete'
 );
 
 create type member_status as enum (
@@ -51,6 +63,7 @@ create table users (
     name            text        not null,
     email           text        not null unique,
     hashed_password text,
+    email_verified  bool        not null default false,
     created_at      timestamptz not null default now()
 );
 
@@ -88,13 +101,15 @@ create table organizations (
 -- ============================================================
 
 create table organization_roles (
-    id           uuid               primary key default gen_random_uuid(),
-    organization uuid               not null references organizations(id) on delete cascade,
-    name         text               not null,
-    permissions  org_permission[]   not null,
-    created_at   timestamptz        not null default now(),
-    updated_at   timestamptz,
-    deleted_at   timestamptz
+    id                  uuid                       primary key default gen_random_uuid(),
+    organization        uuid                       not null references organizations(id) on delete cascade,
+    name                text                       not null,
+    org_permissions     org_permission[]           not null default '{}',
+    members_permissions org_members_permission[]   not null default '{}',
+    roles_permissions   org_roles_permission[]     not null default '{}',
+    created_at          timestamptz                not null default now(),
+    updated_at          timestamptz,
+    deleted_at          timestamptz
 );
 
 -- ============================================================
@@ -340,3 +355,23 @@ create table plugin_subscriptions (
 
     primary key (plugin_id, event_type)
 );
+
+-- ============================================================
+-- ORG_INVITES
+-- ============================================================
+
+create table org_invites (
+    id         uuid        primary key default gen_random_uuid(),
+    org_id     uuid        not null references organizations(id),
+    user_id    uuid        not null references users(id),
+    role_id    uuid        not null references organization_roles(id),
+    invited_by uuid        not null references users(id),
+    token      text        not null unique,
+    status     text        not null default 'pending',
+    expires_at timestamptz not null,
+    created_at timestamptz not null default now()
+);
+
+create unique index org_invites_pending_unique
+    on org_invites(org_id, user_id)
+    where status = 'pending';

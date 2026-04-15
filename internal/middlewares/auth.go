@@ -40,7 +40,7 @@ var authMiddleware = httplib.Middleware{
 			}
 			return
 		}
-		httplib.SaveToCtx(ctx, me)
+		httplib.Provide(ctx, me)
 		next(ctx)
 	},
 
@@ -50,28 +50,24 @@ var authMiddleware = httplib.Middleware{
 }
 
 var AuthInDBMiddleware = httplib.Middleware{
-	ID: "auth-db",
+	ID:            "auth-db",
 	PreRequisites: []httplib.Middleware{authMiddleware},
 	Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
-		me := httplib.GetFromCtx[dtos.UserDTO](ctx)
-		myID, err := dblib.ParseUUID(me.ID)
-		if err != nil {
-			httplib.ErrUnauthorized[pkg.None]("Invalid user ID in token").Send(ctx)
-			return
-		}
-
+		me := httplib.Resolve[dtos.UserDTO](ctx)
+		myUUID := me.GetUUID()
 		q := dblib.Queries()
-		dbMe, err := q.GetUserByID(ctx, myID)
+		dbMe, err := q.GetUserByID(ctx, myUUID)
+
 		if err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				dbMe, err = q.CreateUser(ctx, db.CreateUserParams{ID: myID, Name: me.GetName(), Email: me.Email})
+				dbMe, err = q.CreateUser(ctx, db.CreateUserParams{ID: myUUID, Name: me.GetName(), Email: me.Email})
 			}
 			if err != nil {
 				httplib.ErrInternal[pkg.None](err).Send(ctx)
 				return
 			}
 		}
-		httplib.SaveToCtx(ctx, dbMe)
+		httplib.Provide(ctx, dbMe)
 		next(ctx)
 	},
 }

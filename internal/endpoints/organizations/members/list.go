@@ -20,25 +20,25 @@ func (ListMembersEndpoint) GetSummary() string { return "List members of an orga
 func (e ListMembersEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.OrgMemberResponse] {
-	orgID := httplib.GetFromCtx[db.Organization](req.Ctx).ID
-	rows, err := dblib.Queries().ListOrganizationMembersWithUsers(req.Ctx, orgID)
+	orgID := httplib.Resolve[db.Organization](req.Ctx).ID
+	rows, err := dblib.Queries().ListOrganizationMembersWithUsersAndRoles(req.Ctx, orgID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return e.successResponse([]db.ListOrganizationMembersWithUsersRow{})
+			return e.successResponse([]db.ListOrganizationMembersWithUsersAndRolesRow{})
 		}
 		return httplib.ErrInternal[[]schemas.OrgMemberResponse](err)
 	}
 	return e.successResponse(rows)
 }
 
-func (ListMembersEndpoint) successResponse(rows []db.ListOrganizationMembersWithUsersRow) httplib.Response[[]schemas.OrgMemberResponse] {
+func (ListMembersEndpoint) successResponse(rows []db.ListOrganizationMembersWithUsersAndRolesRow) httplib.Response[[]schemas.OrgMemberResponse] {
 	result := make([]schemas.OrgMemberResponse, 0, len(rows))
 	for _, row := range rows {
 		result = append(result, schemas.OrgMemberResponse{
 			ID:           row.OrganizationMember.ID,
 			Organization: row.OrganizationMember.Organization,
 			User:         schemas.OrgUserResponse{ID: row.User.ID, Name: row.User.Name, Email: row.User.Email},
-			Role:         row.OrganizationMember.Role,
+			RoleName:     row.RoleName,
 			Status:       row.OrganizationMember.Status,
 			CreatedAt:    row.OrganizationMember.CreatedAt,
 		})

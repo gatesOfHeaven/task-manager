@@ -19,10 +19,7 @@ func (LogoutEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, schemas.RefreshTokenReqHeaders],
 ) httplib.Response[pkg.None] {
 	if err := integrations.AuthService.TerminateSession(req.Headers.RefreshToken); err != nil {
-		return httplib.Response[pkg.None]{
-			StatusCode: http.StatusUnauthorized,
-			Message:    httplib.ResponseMessage{Code: "unauthorized", Text: "Invalid or expired refresh token"},
-		}
+		return httplib.ErrUnauthorized[pkg.None]("Invalid or expired refresh token")
 	}
 
 	utils.ClearAccessTokenCookie(req.Ctx)

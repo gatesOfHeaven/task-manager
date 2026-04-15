@@ -13,40 +13,36 @@ import (
 
 func OrganizationPermissionMiddleware(permission db.OrgPermission) httplib.Middleware {
 	return httplib.Middleware{
-		ID: fmt.Sprintf("organization-%s", permission),
+		ID:            fmt.Sprintf("organization-%s", permission),
 		PreRequisites: []httplib.Middleware{authMiddleware},
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
-			me := httplib.GetFromCtx[dtos.UserDTO](ctx)
-			userID, err := dblib.ParseUUID(me.ID)
-			if err != nil {
-				httplib.ErrUnauthorized[pkg.None]("Unauthorized").Send(ctx)
-				return
-			}
-
-			req, valid := httplib.NewRequest[OrganizationReqPathParams, pkg.None, pkg.None, pkg.None](ctx)
+			req, valid := httplib.NewRequest[OrganizationPathParams, pkg.None, pkg.None, pkg.None](ctx)
 			unprocessableEntityRes := httplib.ErrUnprocessable[pkg.None]("Invalid organization ID")
 			if !valid {
 				unprocessableEntityRes.Send(ctx)
 				return
 			}
-			orgID, err := dblib.ParseUUID(req.PathParams.OrgId)
+			orgID, err := dblib.ParseUUID(req.PathParams.OrgID)
 			if err != nil {
 				unprocessableEntityRes.Send(ctx)
 				return
 			}
 
-			q := dblib.Queries()
 			forbiddenErrResponse := httplib.ErrForbidden[pkg.None]("Insufficient permissions")
-			orgCtx, err := q.OrganizationContext(ctx, db.OrganizationContextParams{ID: orgID, User: userID})
+			orgCtx, err := dblib.Queries().OrganizationContext(ctx, db.OrganizationContextParams{
+				ID:   orgID,
+				User: httplib.Resolve[dtos.UserDTO](ctx).GetUUID(),
+			})
 			if err != nil {
 				forbiddenErrResponse.Send(ctx)
 				return
 			}
 
-			for _, p := range orgCtx.OrganizationRole.Permissions {
+			for _, p := range orgCtx.OrganizationRole.OrgPermissions {
 				if p == permission {
-					httplib.SaveToCtx(ctx, orgCtx.Organization)
-					httplib.SaveToCtx(ctx, orgCtx.User)
+					httplib.Provide(ctx, orgCtx.Organization)
+					httplib.Provide(ctx, orgCtx.OrganizationRole)
+					httplib.Provide(ctx, orgCtx.User)
 					next(ctx)
 					return
 				}
@@ -56,6 +52,6 @@ func OrganizationPermissionMiddleware(permission db.OrgPermission) httplib.Middl
 	}
 }
 
-type OrganizationReqPathParams struct {
-	OrgId string `path:"orgId" validate:"required,uuid"`
+type OrganizationPathParams struct {
+	OrgID string `path:"orgId" validate:"required,uuid"`
 }

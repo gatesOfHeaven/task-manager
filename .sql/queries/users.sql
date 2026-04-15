@@ -27,6 +27,19 @@ set name  = $2,
 where id = $1
 returning *;
 
+-- name: MarkEmailVerified :exec
+update users
+set email_verified = true
+where id = $1;
+
+-- name: SearchUsersByEmail :many
+select id, name, email from users
+where email ilike $1 || '%'
+  and email_verified = true
+  and id != $2
+order by email
+limit 10;
+
 -- name: DeleteUser :exec
 delete from users
 where id = $1;

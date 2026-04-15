@@ -16,7 +16,7 @@ type UpdateProjectMemberEndpoint struct{}
 func (UpdateProjectMemberEndpoint) GetPath() string {
 	return "/api/v1/organizations/{orgId}/projects/{projectId}/members/{memberId}"
 }
-func (UpdateProjectMemberEndpoint) GetMethod() string  { return "PATCH" }
+func (UpdateProjectMemberEndpoint) GetMethod() string  { return http.MethodPatch }
 func (UpdateProjectMemberEndpoint) GetSummary() string { return "Update a project member" }
 
 func (UpdateProjectMemberEndpoint) Handle(

@@ -22,7 +22,7 @@ func (ListProjectMembersEndpoint) GetSummary() string { return "List project mem
 func (e ListProjectMembersEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.ProjectMemberResponse] {
-	members, err := dblib.Queries().ListProjectMembers(req.Ctx, httplib.GetFromCtx[db.Project](req.Ctx).ID)
+	members, err := dblib.Queries().ListProjectMembers(req.Ctx, httplib.Resolve[db.Project](req.Ctx).ID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return e.successResponse(members)

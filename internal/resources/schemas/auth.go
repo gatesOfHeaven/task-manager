@@ -19,17 +19,17 @@ type LoginBody struct {
 	Password string `json:"password" validate:"required"`
 }
 
-type UserResBody struct {
-	ID        pgtype.UUID        `json:"id"`
-	Name      string             `json:"name"`
-	Email     string             `json:"email"`
+type UserResponse struct {
+	ID    pgtype.UUID `json:"id"`
+	Name  string      `json:"name"`
+	Email string      `json:"email"`
 }
 
 type AuthReqBody struct {
 	Code string `json:"code" validate:"required,len=110"`
 }
 
-type AuthResBody struct {
+type AuthResponse struct {
 	AccessToken  dtos.Token   `json:"accessToken" validate:"required"`
 	RefreshToken dtos.Token   `json:"refreshToken" validate:"required"`
 	User         dtos.UserDTO `json:"user" validate:"required"`

@@ -20,7 +20,7 @@ func (ListRolesEndpoint) GetSummary() string { return "List organization roles" 
 func (e ListRolesEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.OrgRoleResponse] {
-	orgId := httplib.GetFromCtx[db.Organization](req.Ctx).ID
+	orgId := httplib.Resolve[db.Organization](req.Ctx).ID
 	roles, err := dblib.Queries().ListOrganizationRoles(req.Ctx, orgId)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -35,10 +35,12 @@ func (ListRolesEndpoint) successResponse(roles []db.OrganizationRole) httplib.Re
 	result := make([]schemas.OrgRoleResponse, len(roles))
 	for i, r := range roles {
 		result[i] = schemas.OrgRoleResponse{
-			ID:          r.ID,
-			Name:        r.Name,
-			Permissions: r.Permissions,
-			CreatedAt:   r.CreatedAt,
+			ID:                 r.ID,
+			Name:               r.Name,
+			OrgPermissions:     r.OrgPermissions,
+			MembersPermissions: r.MembersPermissions,
+			RolesPermissions:   r.RolesPermissions,
+			CreatedAt:          r.CreatedAt,
 		}
 	}
 	return httplib.Response[[]schemas.OrgRoleResponse]{

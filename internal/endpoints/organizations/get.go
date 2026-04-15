@@ -17,7 +17,7 @@ func (GetOrgEndpoint) GetSummary() string { return "Get an organization by ID" }
 func (GetOrgEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[schemas.OrgResponse] {
-	org := httplib.GetFromCtx[db.Organization](req.Ctx)
+	org := httplib.Resolve[db.Organization](req.Ctx)
 	return httplib.Response[schemas.OrgResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "OK"},

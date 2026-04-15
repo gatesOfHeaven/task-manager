@@ -3,6 +3,7 @@ package dblib
 import (
 	"context"
 	"task-manager/internal/db"
+	"task-manager/pkg"
 	"task-manager/pkg/loglib"
 )
 
@@ -14,8 +15,7 @@ func Transaction[T any](ctx context.Context, operation string, callback func(*db
 			Err(err).
 			Str("operation", operation).
 			Msg("Failed to begin transaction")
-		var zero T
-		return zero, err
+		return pkg.Zero[T](), err
 	}
 
 	defer func() {

@@ -13,31 +13,26 @@ import (
 
 func ProjectPermissionMiddleware(permission db.ProjectPermission) httplib.Middleware {
 	return httplib.Middleware{
-		ID: fmt.Sprintf("project-%s", permission),
+		ID:            fmt.Sprintf("project-%s", permission),
 		PreRequisites: []httplib.Middleware{authMiddleware},
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
-			me := httplib.GetFromCtx[dtos.UserDTO](ctx)
-			userID, err := dblib.ParseUUID(me.ID)
-			if err != nil {
-				httplib.ErrUnauthorized[pkg.None]("Unauthorized").Send(ctx)
-				return
-			}
-
-			req, valid := httplib.NewRequest[ProjectReqPathParams, pkg.None, pkg.None, pkg.None](ctx)
+			req, valid := httplib.NewRequest[ProjectPathParams, pkg.None, pkg.None, pkg.None](ctx)
 			unprocessableEntityRes := httplib.ErrUnprocessable[pkg.None]("Invalid project ID")
 			if !valid {
 				unprocessableEntityRes.Send(ctx)
 				return
 			}
-			projectID, err := dblib.ParseUUID(req.PathParams.ProjectId)
+			projectID, err := dblib.ParseUUID(req.PathParams.ProjectID)
 			if err != nil {
 				unprocessableEntityRes.Send(ctx)
 				return
 			}
 
-			q := dblib.Queries()
 			forbiddenErrResponse := httplib.ErrForbidden[pkg.None]("Insufficient permissions")
-			projectCtx, err := q.ProjectContext(ctx, db.ProjectContextParams{ID: projectID, User: userID})
+			projectCtx, err := dblib.Queries().ProjectContext(ctx, db.ProjectContextParams{
+				ID:   projectID,
+				User: httplib.Resolve[dtos.UserDTO](ctx).GetUUID(),
+			})
 			if err != nil {
 				forbiddenErrResponse.Send(ctx)
 				return
@@ -45,8 +40,8 @@ func ProjectPermissionMiddleware(permission db.ProjectPermission) httplib.Middle
 
 			for _, p := range projectCtx.ProjectRole.Permissions {
 				if p == permission {
-					httplib.SaveToCtx(ctx, projectCtx.Project)
-					httplib.SaveToCtx(ctx, projectCtx.User)
+					httplib.Provide(ctx, projectCtx.Project)
+					httplib.Provide(ctx, projectCtx.User)
 					next(ctx)
 					return
 				}
@@ -57,6 +52,6 @@ func ProjectPermissionMiddleware(permission db.ProjectPermission) httplib.Middle
 	}
 }
 
-type ProjectReqPathParams struct {
-	ProjectId string `path:"projectId" validate:"required,uuid"`
+type ProjectPathParams struct {
+	ProjectID string `path:"projectId" validate:"required,uuid"`
 }

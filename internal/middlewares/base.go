@@ -7,6 +7,6 @@ var defaultMiddlewares = []httplib.Middleware{
 	LogActivityMiddleware,
 }
 
-func WithDefaultMiddlewares(middlewares ...httplib.Middleware) []httplib.Middleware {
+func WithDefaultMiddlewares(middlewares []httplib.Middleware) []httplib.Middleware {
 	return append(defaultMiddlewares, middlewares...)
 }

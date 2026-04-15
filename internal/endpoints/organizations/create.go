@@ -20,7 +20,7 @@ func (CreateOrgEndpoint) GetSummary() string { return "Create an organization" }
 func (CreateOrgEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.CreateOrgBody, pkg.None],
 ) httplib.Response[schemas.OrgResponse] {
-	me := httplib.GetFromCtx[dtos.UserDTO](req.Ctx)
+	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
 
 	ownerID, err := dblib.ParseUUID(me.ID)
 	if err != nil {
@@ -38,15 +38,25 @@ func (CreateOrgEndpoint) Handle(
 			return org, err
 		}
 
-		// 2. Create default admin role with all permissions.
+		// 2. Create default admin role with all permissions across all domains.
 		adminRole, err := q.CreateOrganizationRole(req.Ctx, db.CreateOrganizationRoleParams{
 			Organization: org.ID,
 			Name:         "admin",
-			Permissions: []db.OrgPermission{
-				db.OrgPermissionOrgCreate,
+			OrgPermissions: []db.OrgPermission{
 				db.OrgPermissionOrgRead,
 				db.OrgPermissionOrgUpdate,
 				db.OrgPermissionOrgDelete,
+				db.OrgPermissionOrgStatistics,
+			},
+			MembersPermissions: []db.OrgMembersPermission{
+				db.OrgMembersPermissionMembersInvite,
+				db.OrgMembersPermissionMembersUpdate,
+				db.OrgMembersPermissionMembersDelete,
+			},
+			RolesPermissions: []db.OrgRolesPermission{
+				db.OrgRolesPermissionRolesCreate,
+				db.OrgRolesPermissionRolesUpdate,
+				db.OrgRolesPermissionRolesDelete,
 			},
 		})
 		if err != nil {

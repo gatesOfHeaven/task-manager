@@ -19,7 +19,7 @@ func (GetProjectEndpoint) GetSummary() string { return "Get a project by ID" }
 func (GetProjectEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[schemas.ProjectResponse] {
-	project := httplib.GetFromCtx[db.Project](req.Ctx)
+	project := httplib.Resolve[db.Project](req.Ctx)
 	return httplib.Response[schemas.ProjectResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "OK"},

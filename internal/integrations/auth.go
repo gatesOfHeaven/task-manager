@@ -70,7 +70,7 @@ func (_ authServiceType) fetchTokenPairs(code string, refreshToken string) (dtos
 		grantType = "refresh_token"
 	}
 
-	res, err := httplib.Client[KeycloakOIDCTokensResBody]{
+	res, err := httplib.Client[KeycloakOIDCTokensResponse]{
 		URI:     fmt.Sprintf("%s/protocol/openid-connect/token", envlib.AuthConfig.GetBaseUrl()),
 		Method:  http.MethodPost,
 		Headers: map[string]string{"Content-Type": "application/x-www-form-urlencoded"},
@@ -146,7 +146,7 @@ func (s *authServiceType) reloadPublicKeys() error {
 		return nil
 	}
 
-	res, err := httplib.Client[KeycloakOIDCCertsResBody]{
+	res, err := httplib.Client[KeycloakOIDCCertsResponse]{
 		URI:    fmt.Sprintf("%s/protocol/openid-connect/certs", envlib.AuthConfig.GetBaseUrl()),
 		Method: http.MethodGet,
 	}.Do()
@@ -220,7 +220,7 @@ func (c KeycloakClaims) ToUserDTO() dtos.UserDTO {
 	}
 }
 
-type KeycloakOIDCTokensResBody struct {
+type KeycloakOIDCTokensResponse struct {
 	AccessToken      string `json:"access_token" validate:"required"`
 	ExpiresIn        int64  `json:"expires_in" validate:"required"`
 	RefreshExpiresIn int64  `json:"refresh_expires_in" validate:"required"`
@@ -232,6 +232,6 @@ type KeycloakOIDCTokensResBody struct {
 	Scope            string `json:"scope" validate:"required"`
 }
 
-type KeycloakOIDCCertsResBody struct {
+type KeycloakOIDCCertsResponse struct {
 	Keys []cryptolib.JWK `json:"keys" validate:"required"`
 }

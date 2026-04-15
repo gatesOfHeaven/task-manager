@@ -26,12 +26,12 @@ func (CreateProjectRoleEndpoint) Handle(
 	}
 
 	role, err := dblib.Queries().CreateProjectRole(req.Ctx, db.CreateProjectRoleParams{
-		Project:     httplib.GetFromCtx[db.Project](req.Ctx).ID,
+		Project:     httplib.Resolve[db.Project](req.Ctx).ID,
 		Name:        req.Body.Name,
 		Permissions: perms,
 	})
 	if err != nil {
-		return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.ProjectRoleResponse](err)
 	}
 
 	return httplib.Response[schemas.ProjectRoleResponse]{

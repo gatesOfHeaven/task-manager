@@ -20,16 +20,17 @@ func (RefreshTokensEndpoint) GetSummary() string {
 
 func (e RefreshTokensEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, schemas.RefreshTokenReqHeaders],
-) httplib.Response[schemas.AuthResBody] {
+) httplib.Response[schemas.AuthResponse] {
 	accessToken, refreshToken, err := integrations.AuthService.GetJwtPairByRefreshToken(req.Headers.RefreshToken)
+	unauthorized := httplib.ErrUnauthorized[schemas.AuthResponse]("Invalid Refresh Token")
 	if err != nil {
 		loglib.Logger.Warn().Err(err).Msg("failed to refresh tokens pair")
-		return e.unauthorizedResponse()
+		return unauthorized
 	}
 	user, err := integrations.AuthService.AuthenticateUser(accessToken.Value)
 	if err != nil {
 		loglib.Logger.Warn().Err(err).Msg("failed to verify access token")
-		return e.unauthorizedResponse()
+		return unauthorized
 	}
 
 	utils.ClearAccessTokenCookie(req.Ctx)
@@ -37,26 +38,16 @@ func (e RefreshTokensEndpoint) Handle(
 	utils.SetAccessTokenCookie(req.Ctx, accessToken.Value, accessToken.ExpiresInDuration())
 	utils.SetRefreshTokenCookie(req.Ctx, refreshToken.Value, refreshToken.ExpiresInDuration())
 
-	return httplib.Response[schemas.AuthResBody]{
+	return httplib.Response[schemas.AuthResponse]{
 		StatusCode: http.StatusOK,
 		Message: httplib.ResponseMessage{
 			Code: "success",
 			Text: "Token pair refreshed successfully",
 		},
-		Data: schemas.AuthResBody{
+		Data: schemas.AuthResponse{
 			AccessToken:  accessToken,
 			RefreshToken: refreshToken,
 			User:         user,
-		},
-	}
-}
-
-func (RefreshTokensEndpoint) unauthorizedResponse() httplib.Response[schemas.AuthResBody] {
-	return httplib.Response[schemas.AuthResBody]{
-		StatusCode: http.StatusUnauthorized,
-		Message: httplib.ResponseMessage{
-			Code: "unauthorized",
-			Text: "Invalid Refresh Token",
 		},
 	}
 }

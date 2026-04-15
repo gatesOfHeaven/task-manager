@@ -38,11 +38,16 @@ func (CreateMemberEndpoint) Handle(
 	}
 
 	member, err := q.CreateOrganizationMember(req.Ctx, db.CreateOrganizationMemberParams{
-		Organization: httplib.GetFromCtx[db.Organization](req.Ctx).ID,
+		Organization: httplib.Resolve[db.Organization](req.Ctx).ID,
 		User:         userID,
 		Role:         roleID,
 		Status:       db.MemberStatusActive,
 	})
+	if err != nil {
+		return httplib.ErrInternal[schemas.OrgMemberResponse](err)
+	}
+
+	role, err := q.GetOrganizationRoleByID(req.Ctx, roleID)
 	if err != nil {
 		return httplib.ErrInternal[schemas.OrgMemberResponse](err)
 	}
@@ -54,7 +59,7 @@ func (CreateMemberEndpoint) Handle(
 			ID:           member.ID,
 			Organization: member.Organization,
 			User:         schemas.OrgUserResponse{ID: user.ID, Name: user.Name, Email: user.Email},
-			Role:         member.Role,
+			RoleName:     role.Name,
 			Status:       member.Status,
 			CreatedAt:    member.CreatedAt,
 		},

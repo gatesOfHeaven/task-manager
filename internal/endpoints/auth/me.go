@@ -16,10 +16,10 @@ func (MeEndpoint) GetSummary() string { return "Get authenticated user informati
 
 func (MeEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
-) httplib.Response[schemas.UserResBody] {
-	me := httplib.GetFromCtx[dtos.UserDTO](req.Ctx)
-	return httplib.Response[schemas.UserResBody]{
-		Data: schemas.UserResBody{
+) httplib.Response[schemas.UserResponse] {
+	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
+	return httplib.Response[schemas.UserResponse]{
+		Data: schemas.UserResponse{
 			ID:    me.GetUUID(),
 			Name:  me.GetName(),
 			Email: me.Email,

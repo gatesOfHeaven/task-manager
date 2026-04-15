@@ -12,13 +12,13 @@ import (
 type UpdateOrgEndpoint struct{}
 
 func (UpdateOrgEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}" }
-func (UpdateOrgEndpoint) GetMethod() string  { return "PATCH" }
+func (UpdateOrgEndpoint) GetMethod() string  { return http.MethodPatch }
 func (UpdateOrgEndpoint) GetSummary() string { return "Update an organization" }
 
 func (UpdateOrgEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.UpdateOrgBody, pkg.None],
 ) httplib.Response[schemas.OrgResponse] {
-	existing := httplib.GetFromCtx[db.Organization](req.Ctx)
+	existing := httplib.Resolve[db.Organization](req.Ctx)
 
 	// Merge: keep existing values for fields not provided.
 	name := existing.Name

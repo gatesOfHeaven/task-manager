@@ -15,6 +15,8 @@ var DbCtx *pgxpool.Pool
 
 var enumTypes = []string{
 	"org_permission",
+	"org_members_permission",
+	"org_roles_permission",
 	"project_permission",
 	"member_status",
 	"pr_review_author_type",

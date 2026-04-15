@@ -9,6 +9,8 @@ var DbConfig dbConfigType
 var RedisConfig redisConfigType
 var AuthConfig authConfigType
 var JWTConfig jwtConfigType
+var SMTPConfig smtpConfigType
+var AppURL string
 
 func Init() {
 	loadPaths()
@@ -48,6 +50,17 @@ func Init() {
 	if JWTConfig.refreshExpiryDays == 0 {
 		JWTConfig.refreshExpiryDays = 7
 	}
+
+	SMTPConfig = smtpConfigType{
+		host:      os.Getenv("SMTP_HOST"),
+		port:      toInt(os.Getenv("SMTP_PORT")),
+		username:  os.Getenv("SMTP_USERNAME"),
+		password:  os.Getenv("SMTP_PASSWORD"),
+		fromEmail: os.Getenv("MAIL_FROM_EMAIL"),
+		fromName:  os.Getenv("MAIL_FROM_NAME"),
+	}
+
+	AppURL = os.Getenv("APP_URL")
 }
 
 func toInt(s string) int {

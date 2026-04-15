@@ -30,7 +30,7 @@ func (CreateProjectMemberEndpoint) Handle(
 	}
 
 	member, err := dblib.Queries().CreateProjectMember(req.Ctx, db.CreateProjectMemberParams{
-		Project: httplib.GetFromCtx[db.Project](req.Ctx).ID,
+		Project: httplib.Resolve[db.Project](req.Ctx).ID,
 		User:    userID,
 		Role:    roleID,
 		Status:  db.MemberStatusActive,
