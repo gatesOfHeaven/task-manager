@@ -71,10 +71,18 @@ func (CreateProjectEndpoint) Handle(
 			db.ProjectPermissionProjectUpdate,
 			db.ProjectPermissionProjectDelete,
 		},
+		TaskPermissions: []db.TaskPermission{
+			db.TaskPermissionTaskAssign,
+			db.TaskPermissionTaskCreate,
+			db.TaskPermissionTaskRead,
+			db.TaskPermissionTaskUpdate,
+			db.TaskPermissionTaskDelete,
+			db.TaskPermissionTaskManageTags,
+		},
 	})
 	if err != nil {
 		loglib.Logger.Error().Err(err).Msg("create project: CreateProjectRole")
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: err.Error()}}
 	}
 
 	// 3. Add the creator as a project member with the admin role.
