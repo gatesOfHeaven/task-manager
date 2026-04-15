@@ -8,7 +8,10 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - sqlc
+      sqlc:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
     networks:
       - mynet
     env_file:
@@ -26,12 +29,6 @@ services:
     command: ["-path", "/migrations", "-database", "postgresql://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=disable", "up"]
     networks:
       - mynet
-  # sqlc:
-  #   image: golang:1.24-alpine
-  #   working_dir: /app
-  #   volumes:
-  #     - .:/app
-  #   command: sh -c "go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest && sqlc generate"
   sqlc:
       image: sqlc/sqlc:latest # Much lighter than compiling golang:alpine
       volumes:
