@@ -1,8 +1,6 @@
 package projects
 
 import (
-	"database/sql"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/dtos"
@@ -51,6 +49,14 @@ func (CreateProjectEndpoint) Handle(
 				db.ProjectPermissionProjectUpdate,
 				db.ProjectPermissionProjectDelete,
 			},
+			TaskPermissions: []db.TaskPermission{
+				db.TaskPermissionTaskAssign,
+				db.TaskPermissionTaskCreate,
+				db.TaskPermissionTaskRead,
+				db.TaskPermissionTaskUpdate,
+				db.TaskPermissionTaskDelete,
+				db.TaskPermissionTaskManageTags,
+			},
 		})
 		if err != nil {
 			return project, err
@@ -68,7 +74,7 @@ func (CreateProjectEndpoint) Handle(
 
 		// 4. Add all org admins (members whose role has all org permissions) as project admins,
 		orgAdmins, err := q.ListOrganizationAdminMembers(req.Ctx, orgID)
-		if err != nil && errors.Is(err, sql.ErrNoRows) {
+		if err != nil && !dblib.NoRowsErr(err) {
 			return project, err
 		}
 
@@ -101,7 +107,6 @@ func (CreateProjectEndpoint) Handle(
 			Name:         project.Name,
 			Description:  project.Description,
 			Organization: project.Organization,
-			Owner:        project.Owner,
 			CreatedAt:    project.CreatedAt,
 		},
 	}

@@ -8,7 +8,10 @@ services:
     ports:
       - "8000:8000"
     depends_on:
-      - sqlc
+      sqlc:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
     networks:
       - mynet
     env_file:

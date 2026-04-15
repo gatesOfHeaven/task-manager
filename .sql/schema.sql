@@ -6,19 +6,24 @@ create type org_permission as enum (
     'org:read',
     'org:update',
     'org:delete',
-    'org:statistics'
+    'org:statistics',
+    'org:manage_integrations'
 );
 
 create type org_members_permission as enum (
+    'members:read',
     'members:invite',
     'members:update',
-    'members:delete'
+    'members:delete',
+    'members:manage_status'
 );
 
 create type org_roles_permission as enum (
+    'roles:read',
     'roles:create',
     'roles:update',
-    'roles:delete'
+    'roles:delete',
+    'roles:assign'
 );
 
 create type member_status as enum (
@@ -41,7 +46,21 @@ create type project_permission as enum (
     'project:create',
     'project:read',
     'project:update',
-    'project:delete'
+    'project:delete',
+    'project:manage_members',
+    'project:manage_roles',
+    'project:manage_sprints',
+    'project:manage_repositories',
+    'project:manage_plugins'
+);
+
+create type task_permission as enum (
+    'task:create',
+    'task:read',
+    'task:update',
+    'task:delete',
+    'task:assign',
+    'task:manage_tags'
 );
 
 create type plugin_event_type as enum (
@@ -149,10 +168,11 @@ create table projects (
 -- ============================================================
 
 create table project_roles (
-    id          uuid                 primary key default gen_random_uuid(),
-    project     uuid                 not null references projects(id) on delete cascade,
-    name        text                 not null,
-    permissions project_permission[] not null,
+    id                  uuid                 primary key default gen_random_uuid(),
+    project             uuid                 not null references projects(id) on delete cascade,
+    name                text                 not null,
+    permissions         project_permission[] not null default '{}',
+    task_permissions    task_permission[]    not null default '{}',
     created_at  timestamptz          not null default now(),
     updated_at  timestamptz,
     deleted_at  timestamptz

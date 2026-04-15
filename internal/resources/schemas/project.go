@@ -29,8 +29,15 @@ type UpdateProjectMemberBody struct {
 }
 
 type CreateProjectRoleBody struct {
-	Name        string   `json:"name"        validate:"required"`
-	Permissions []string `json:"permissions" validate:"required,min=1"`
+	Name            string   `json:"name"             validate:"required"`
+	Permissions     []string `json:"permissions"      validate:"required,min=1"`
+	TaskPermissions []string `json:"task_permissions"`
+}
+
+type UpdateProjectRoleBody struct {
+	Name            string   `json:"name"`
+	Permissions     []string `json:"permissions"`
+	TaskPermissions []string `json:"task_permissions"`
 }
 
 // ── Path params ───────────────────────────────────────────────────────────────
@@ -78,4 +85,32 @@ type ProjectRoleResponse struct {
 	Name        string                `json:"name"`
 	Permissions []db.ProjectPermission `json:"permissions"`
 	CreatedAt   pgtype.Timestamptz    `json:"createdAt"`
+}
+
+type ProjectMemberUserInfo struct {
+	ID    pgtype.UUID `json:"id"`
+	Name  string      `json:"name"`
+	Email string      `json:"email"`
+}
+
+type ProjectMemberRoleInfo struct {
+	ID              pgtype.UUID            `json:"id"`
+	Name            string                 `json:"name"`
+	Permissions     []db.ProjectPermission `json:"permissions"`
+	TaskPermissions []db.TaskPermission    `json:"task_permissions"`
+}
+
+type ProjectMemberDetailResponse struct {
+	ID        pgtype.UUID            `json:"id"`
+	Project   pgtype.UUID            `json:"project"`
+	User      ProjectMemberUserInfo  `json:"user"`
+	Role      ProjectMemberRoleInfo  `json:"role"`
+	Status    db.MemberStatus        `json:"status"`
+	CreatedAt pgtype.Timestamptz     `json:"created_at"`
+}
+
+type ProjectMemberMeResponse struct {
+	Role            string                 `json:"role"`
+	Permissions     []db.ProjectPermission `json:"permissions"`
+	TaskPermissions []db.TaskPermission    `json:"task_permissions"`
 }

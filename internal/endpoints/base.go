@@ -65,18 +65,23 @@ func Init(r *router.Router) {
 	set(r, projects.CreateProjectEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
 	set(r, projects.ListProjectsEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
 	set(r, projects.GetProjectEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, projects.GetProjectMeEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
 	set(r, projects.UpdateProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectUpdate))
 	set(r, projects.DeleteProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectDelete))
 
+
 	// ── Project Members ───────────────────────────────────────────────────────
-	set(r, projmembers.CreateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectUpdate))
+	set(r, projmembers.CreateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
 	set(r, projmembers.ListProjectMembersEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
-	set(r, projmembers.UpdateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectUpdate))
-	set(r, projmembers.DeleteProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectUpdate))
+	set(r, projmembers.UpdateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
+	set(r, projmembers.DeleteProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
+
 
 	// ── Project Roles ─────────────────────────────────────────────────────────
-	set(r, projroles.CreateProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectUpdate))
+	set(r, projroles.CreateProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
 	set(r, projroles.ListProjectRolesEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
+	set(r, projroles.UpdateProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
+	set(r, projroles.DeleteProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
 }
 
 func set[P, Q, B, H, R any](r *router.Router, endpoint httplib.Endpoint[P, Q, B, H, R], mws ...httplib.Middleware) {

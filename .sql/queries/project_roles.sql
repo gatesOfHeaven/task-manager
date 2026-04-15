@@ -1,6 +1,6 @@
 -- name: CreateProjectRole :one
-insert into project_roles (project, name, permissions)
-values ($1, $2, $3)
+insert into project_roles (project, name, permissions, task_permissions)
+values ($1, $2, $3, $4)
 returning *;
 
 -- name: GetProjectRoleByID :one
@@ -16,9 +16,10 @@ order by created_at desc;
 
 -- name: UpdateProjectRole :one
 update project_roles
-set name        = $2,
-    permissions = $3,
-    updated_at  = now()
+set name             = $2,
+    permissions      = $3,
+    task_permissions = $4,
+    updated_at       = now()
 where id         = $1
   and deleted_at is null
 returning *;

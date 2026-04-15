@@ -18,6 +18,7 @@ var enumTypes = []string{
 	"org_members_permission",
 	"org_roles_permission",
 	"project_permission",
+	"task_permission",
 	"member_status",
 	"pr_review_author_type",
 	"pr_review_state",

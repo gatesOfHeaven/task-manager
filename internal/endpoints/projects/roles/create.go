@@ -24,11 +24,16 @@ func (CreateProjectRoleEndpoint) Handle(
 	for _, p := range req.Body.Permissions {
 		perms = append(perms, db.ProjectPermission(p))
 	}
+	taskPerms := make([]db.TaskPermission, 0, len(req.Body.TaskPermissions))
+	for _, p := range req.Body.TaskPermissions {
+		taskPerms = append(taskPerms, db.TaskPermission(p))
+	}
 
 	role, err := dblib.Queries().CreateProjectRole(req.Ctx, db.CreateProjectRoleParams{
-		Project:     httplib.Resolve[db.Project](req.Ctx).ID,
-		Name:        req.Body.Name,
-		Permissions: perms,
+		Project:         httplib.Resolve[db.Project](req.Ctx).ID,
+		Name:            req.Body.Name,
+		Permissions:     perms,
+		TaskPermissions: taskPerms,
 	})
 	if err != nil {
 		return httplib.ErrInternal[schemas.ProjectRoleResponse](err)

@@ -28,7 +28,6 @@ func (GetProjectEndpoint) Handle(
 			Name:         project.Name,
 			Description:  project.Description,
 			Organization: project.Organization,
-			Owner:        project.Owner,
 			CreatedAt:    project.CreatedAt,
 		},
 	}
