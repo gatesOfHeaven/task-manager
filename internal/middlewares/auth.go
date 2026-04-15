@@ -1,7 +1,6 @@
 package middlewares
 
 import (
-	"database/sql"
 	"errors"
 	"strings"
 	"task-manager/internal/db"
@@ -59,7 +58,7 @@ var AuthInDBMiddleware = httplib.Middleware{
 		dbMe, err := q.GetUserByID(ctx, myUUID)
 
 		if err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
+			if dblib.NoRowsErr(err) {
 				dbMe, err = q.CreateUser(ctx, db.CreateUserParams{ID: myUUID, Name: me.GetName(), Email: me.Email})
 			}
 			if err != nil {

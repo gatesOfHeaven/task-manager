@@ -1,8 +1,6 @@
 package members
 
 import (
-	"database/sql"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -23,7 +21,7 @@ func (e ListMembersEndpoint) Handle(
 	orgID := httplib.Resolve[db.Organization](req.Ctx).ID
 	rows, err := dblib.Queries().ListOrganizationMembersWithUsersAndRoles(req.Ctx, orgID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if dblib.NoRowsErr(err) {
 			return e.successResponse([]db.ListOrganizationMembersWithUsersAndRolesRow{})
 		}
 		return httplib.ErrInternal[[]schemas.OrgMemberResponse](err)

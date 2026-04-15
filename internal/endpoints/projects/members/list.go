@@ -1,8 +1,6 @@
 package members
 
 import (
-	"database/sql"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -24,7 +22,7 @@ func (e ListProjectMembersEndpoint) Handle(
 ) httplib.Response[[]schemas.ProjectMemberDetailResponse] {
 	members, err := dblib.Queries().ListProjectMembersWithDetails(req.Ctx, httplib.Resolve[db.Project](req.Ctx).ID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if dblib.NoRowsErr(err) {
 			return e.successResponse(members)
 		}
 		return httplib.ErrInternal[[]schemas.ProjectMemberDetailResponse](err)

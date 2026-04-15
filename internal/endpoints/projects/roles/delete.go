@@ -2,14 +2,11 @@ package roles
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type DeleteProjectRoleEndpoint struct{}
@@ -23,14 +20,14 @@ func (DeleteProjectRoleEndpoint) GetSummary() string { return "Delete a project 
 func (DeleteProjectRoleEndpoint) Handle(
 	req httplib.Request[schemas.ProjectRolePathParams, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[schemas.ProjectRoleResponse] {
-	roleID, err := conv.ParseUUID(req.PathParams.RoleID)
+	roleID, err := dblib.ParseUUID(req.PathParams.RoleID)
 	if err != nil {
 		return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid role ID"}}
 	}
 
-	role, err := req.Db().DeleteProjectRole(context.Background(), roleID)
+	role, err := dblib.Queries().DeleteProjectRole(context.Background(), roleID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if dblib.NoRowsErr(err) {
 			return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusNotFound, Message: httplib.ResponseMessage{Code: "not-found", Text: "Role not found"}}
 		}
 		return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}

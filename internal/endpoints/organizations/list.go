@@ -1,8 +1,6 @@
 package organizations
 
 import (
-	"database/sql"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/dtos"
@@ -28,7 +26,7 @@ func (e ListOrgsEndpoint) Handle(
 
 	orgs, err := dblib.Queries().ListOrganizationsByMemberWithRole(req.Ctx, userID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if dblib.NoRowsErr(err) {
 			return e.successResponse([]db.ListOrganizationsByMemberWithRoleRow{})
 		}
 		return httplib.ErrInternal[[]schemas.OrgResponse](err)

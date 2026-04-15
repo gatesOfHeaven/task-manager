@@ -1,8 +1,6 @@
 package members
 
 import (
-	"database/sql"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -31,7 +29,7 @@ func (UpdateProjectMemberEndpoint) Handle(
 
 	member, err := q.GetProjectMemberByID(req.Ctx, memberID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if dblib.NoRowsErr(err) {
 			return httplib.ErrNotFound[schemas.ProjectMemberResponse]("Member not found")
 		}
 		return httplib.ErrInternal[schemas.ProjectMemberResponse](err)

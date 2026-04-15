@@ -22,17 +22,9 @@ order by created_at desc;
 
 -- name: ListProjectMembersWithDetails :many
 select
-    pm.id,
-    pm.project,
-    pm.status,
-    pm.created_at,
-    u.id         as user_id,
-    u.name       as user_name,
-    u.email      as user_email,
-    r.id         as role_id,
-    r.name       as role_name,
-    r.permissions,
-    r.task_permissions
+    sqlc.embed(pm),
+    sqlc.embed(u),
+    sqlc.embed(r)
 from project_members pm
 join users         u on u.id = pm."user"
 join project_roles r on r.id = pm.role

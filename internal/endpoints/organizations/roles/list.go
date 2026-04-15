@@ -1,8 +1,6 @@
 package roles
 
 import (
-	"database/sql"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -23,7 +21,7 @@ func (e ListRolesEndpoint) Handle(
 	orgId := httplib.Resolve[db.Organization](req.Ctx).ID
 	roles, err := dblib.Queries().ListOrganizationRoles(req.Ctx, orgId)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if dblib.NoRowsErr(err) {
 			return e.successResponse([]db.OrganizationRole{})
 		}
 		return httplib.ErrInternal[[]schemas.OrgRoleResponse](err)

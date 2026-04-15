@@ -1,8 +1,6 @@
 package projects
 
 import (
-	"database/sql"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -23,7 +21,7 @@ func (e ListProjectsEndpoint) Handle(
 	orgID := httplib.Resolve[db.Organization](req.Ctx).ID
 	projects, err := dblib.Queries().ListProjectsByOrganization(req.Ctx, orgID)
 	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
+		if dblib.NoRowsErr(err) {
 			return e.successResponse([]db.Project{})
 		}
 		return httplib.ErrInternal[[]schemas.ProjectResponse](err)
