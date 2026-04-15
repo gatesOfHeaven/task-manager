@@ -1,6 +1,7 @@
 package middlewares
 
 import (
+	"slices"
 	"fmt"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/dtos"
@@ -8,6 +9,7 @@ import (
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/valyala/fasthttp"
 )
 
@@ -37,16 +39,17 @@ func OrganizationRolePermissionMiddleware(permission db.OrgRolesPermission) http
 				return
 			}
 
-			for _, p := range ctxData.OrganizationRole.RolesPermissions {
-				if p == permission {
-					httplib.Provide(ctx, ctxData.Organization)
-					httplib.Provide(ctx, ctxData.User)
-					httplib.Provide(ctx, ctxData)
-					next(ctx)
-					return
-				}
+			if slices.Contains(ctxData.OrganizationRole.RolesPermissions, permission) {
+				httplib.Provide(ctx, ctxData.Organization)
+				httplib.Provide(ctx, ctxData.User)
+				httplib.Provide(ctx, ctxData)
+				next(ctx)
+				return
 			}
 			httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
+		},
+		OpenApi: func(op *openapi3.Operation) {
+			httplib.DocParamsFromStruct[OrganizationRolePathParams](op, "path")
 		},
 	}
 }

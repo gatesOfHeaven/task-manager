@@ -47,11 +47,12 @@ func GenerateSwaggerEndpoint[P, Q, B, H, R any](path, method, summary string) *o
 		Responses:   openapi3.NewResponses(),
 	}
 
-	addParamsFromStruct[P](op, "path")
-	addParamsFromStruct[Q](op, "query")
-	addParamsFromStruct[H](op, "header")
-	addBodyFromStruct[B](op)
-	addResponseFromStruct[R](op)
+	DocParamsFromStruct[P](op, "path")
+	DocParamsFromStruct[Q](op, "query")
+	DocParamsFromStruct[H](op, "header")
+	docBodyFromStruct[B](op)
+	docResponseFromStruct[R](op)
+
 	OpenAPI.AddOperation(path, method, op)
 	return op
 }
@@ -63,13 +64,29 @@ func operationID(method, path string) string {
 	return fmt.Sprintf("%s_%s", strings.ToLower(method), cleanPath)
 }
 
-func addParamsFromStruct[T any](op *openapi3.Operation, location string) {
-	t := reflect.TypeOf((*T)(nil)).Elem()
-	if t.Kind() != reflect.Struct || t.NumField() == 0 {
+func DocParamsFromStruct[T any](op *openapi3.Operation, location string) {
+	t := reflect.TypeFor[T]()
+	if t.Kind() != reflect.Struct {
 		return
 	}
+	walkStruct(t, op, location)
+}
+
+func walkStruct(t reflect.Type, op *openapi3.Operation, location string) {
 	for i := 0; i < t.NumField(); i++ {
 		field := t.Field(i)
+
+		ft := field.Type
+		if ft.Kind() == reflect.Pointer {
+			ft = ft.Elem()
+		}
+
+		// embedded struct (включая *struct)
+		if field.Anonymous && ft.Kind() == reflect.Struct {
+			walkStruct(ft, op, location)
+			continue
+		}
+
 		name := field.Tag.Get(location)
 		if name == "" {
 			continue
@@ -77,28 +94,59 @@ func addParamsFromStruct[T any](op *openapi3.Operation, location string) {
 		param := &openapi3.Parameter{
 			Name:     name,
 			In:       location,
-			Required: strings.Contains(string(field.Tag), "required"),
+			Required: isRequired(field),
 			Schema:   openapi3.NewSchemaRef("", schemaFromType(field.Type)),
 		}
-		op.AddParameter(param)
+
+		addOrReplaceParam(op, param)
 	}
 }
 
-func addBodyFromStruct[T any](op *openapi3.Operation) {
-	t := reflect.TypeOf((*T)(nil)).Elem()
+func addOrReplaceParam(op *openapi3.Operation, param *openapi3.Parameter) {
+	for i, existing := range op.Parameters {
+		if existing.Value.Name == param.Name && existing.Value.In == param.In {
+			// override
+			op.Parameters[i] = &openapi3.ParameterRef{Value: param}
+			return
+		}
+	}
+	op.AddParameter(param)
+}
+
+func isRequired(field reflect.StructField) bool {
+	tag := string(field.Tag)
+
+	// базовый вариант (можно потом улучшить под validate)
+	if strings.Contains(tag, "required") {
+		return true
+	}
+
+	// если json без omitempty → required
+	jsonTag := field.Tag.Get("json")
+	if jsonTag != "" && !strings.Contains(jsonTag, "omitempty") {
+		return true
+	}
+
+	return false
+}
+
+func docBodyFromStruct[T any](op *openapi3.Operation) {
+	t := reflect.TypeFor[T]()
 	if t.Kind() != reflect.Struct || t.NumField() == 0 {
 		return
 	}
 	op.RequestBody = &openapi3.RequestBodyRef{
 		Value: &openapi3.RequestBody{
 			Required: true,
-			Content:  openapi3.NewContentWithJSONSchemaRef(openapi3.NewSchemaRef("", schemaFromStruct(t))),
+			Content: openapi3.NewContentWithJSONSchemaRef(
+				openapi3.NewSchemaRef("", schemaFromStruct(t)),
+			),
 		},
 	}
 }
 
-func addResponseFromStruct[R any](op *openapi3.Operation) {
-	t := reflect.TypeOf((*Response[R])(nil)).Elem()
+func docResponseFromStruct[R any](op *openapi3.Operation) {
+	t := reflect.TypeFor[Response[R]]()
 	if t.Kind() != reflect.Struct {
 		return
 	}
@@ -117,17 +165,32 @@ func schemaFromStruct(t reflect.Type) *openapi3.Schema {
 	s := openapi3.NewObjectSchema()
 	for i := 0; i < t.NumField(); i++ {
 		f := t.Field(i)
+
+		ft := f.Type
+		if ft.Kind() == reflect.Pointer {
+			ft = ft.Elem()
+		}
+
+		// embedded struct flatten
+		if f.Anonymous && ft.Kind() == reflect.Struct {
+			sub := schemaFromStruct(ft)
+			for k, v := range sub.Properties {
+				s.Properties[k] = v
+			}
+			continue
+		}
+
 		jsonName := f.Tag.Get("json")
 		if jsonName == "" {
 			jsonName = strings.ToLower(f.Name)
 		}
-		s.Properties[jsonName] = openapi3.NewSchemaRef("", schemaFromType(f.Type))
+		s.Properties[strings.Split(jsonName, ",")[0]] = openapi3.NewSchemaRef("", schemaFromType(f.Type))
 	}
+
 	return s
 }
 
 func schemaFromType(t reflect.Type) *openapi3.Schema {
-	// Dereference pointer.
 	for t.Kind() == reflect.Pointer {
 		t = t.Elem()
 	}
@@ -143,7 +206,7 @@ func schemaFromType(t reflect.Type) *openapi3.Schema {
 		return openapi3.NewFloat64Schema()
 	case reflect.Slice:
 		if t.Elem().Kind() == reflect.Uint8 {
-			return openapi3.NewBytesSchema() // []byte
+			return openapi3.NewBytesSchema()
 		}
 		return openapi3.NewArraySchema().WithItems(schemaFromType(t.Elem()))
 	case reflect.Array:

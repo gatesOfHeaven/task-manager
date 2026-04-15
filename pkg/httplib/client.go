@@ -85,7 +85,7 @@ func (c Client[T]) Do() (Response[T], error) {
 		},
 		Data: responseData,
 	}
-	if err == nil && response.IsError() {
+	if response.IsError() {
 		eventType := loglib.Logger.Error()
 		if response.IsClientError() {
 			eventType = loglib.Logger.Warn()

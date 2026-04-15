@@ -30,6 +30,12 @@ services:
     working_dir: /app
     command: generate
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - mynet
+
 networks:
   mynet:
     external: true

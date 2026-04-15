@@ -49,13 +49,17 @@ SELECT
   sqlc.embed(p),
   sqlc.embed(m),
   sqlc.embed(r),
+  sqlc.embed(o),
   sqlc.embed(u)
 FROM projects p
 JOIN project_members m
   ON m.project = p.id
+JOIN organizations o
+  ON o.id = m.organization
 JOIN project_roles r
   ON r.id = m.role
 JOIN users u
   ON u.id = m.user
-WHERE p.id = $1
-  AND m.user = $2;
+WHERE p.id           = $1
+  AND p.organization = $2
+  AND m.user         = $3;

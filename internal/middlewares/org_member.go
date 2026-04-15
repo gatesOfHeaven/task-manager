@@ -2,11 +2,13 @@ package middlewares
 
 import (
 	"fmt"
+	"slices"
 	"task-manager/internal/db"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 
+	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/valyala/fasthttp"
 )
 
@@ -16,11 +18,9 @@ func OrganizationMemberInvitationPermissionMiddleware(permission db.OrgMembersPe
 		PreRequisites: []httplib.Middleware{OrganizationPermissionMiddleware(db.OrgPermissionOrgRead)},
 
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
-			for _, p := range httplib.Resolve[db.OrganizationRole](ctx).MembersPermissions {
-				if p == permission {
-					next(ctx)
-					return
-				}
+			if slices.Contains(httplib.Resolve[db.OrganizationRole](ctx).MembersPermissions, permission) {
+				next(ctx)
+				return
 			}
 			httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
 		},
@@ -55,14 +55,15 @@ func OrganizationMemberPermissionMiddleware(permission db.OrgMembersPermission) 
 				return
 			}
 
-			for _, p := range memberInfo.OrganizationRole.MembersPermissions {
-				if p == permission {
-					httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
-					return
-				}
+			if slices.Contains(memberInfo.OrganizationRole.MembersPermissions, permission) {
+				httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
+				return
 			}
 			httplib.Provide(ctx, memberInfo)
 			next(ctx)
+		},
+		OpenApi: func(op *openapi3.Operation) {
+			httplib.DocParamsFromStruct[OrganizationMemberSubjectPathParams](op, "path")
 		},
 	}
 }

@@ -17,14 +17,6 @@ services:
     networks:
       - mynet
 
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    # ports:
-    #   - "6379:6379"
-    networks:
-      - mynet
-
   minio:
     image: minio/minio:latest
     restart: unless-stopped
