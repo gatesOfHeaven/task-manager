@@ -1,12 +1,10 @@
 package users
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
 
@@ -19,14 +17,7 @@ func (GetUserMeEndpoint) GetSummary() string { return "Get authenticated user's 
 func (GetUserMeEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[schemas.UserMeResponse] {
-	user, err := dblib.Queries().GetUserByID(context.Background(), httplib.Resolve[db.User](req.Ctx).ID)
-	if err != nil {
-		return httplib.Response[schemas.UserMeResponse]{
-			StatusCode: http.StatusNotFound,
-			Message:    httplib.ResponseMessage{Code: "not-found", Text: "User not found"},
-		}
-	}
-
+	user := httplib.Resolve[db.User](req.Ctx)
 	return httplib.Response[schemas.UserMeResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "OK"},
