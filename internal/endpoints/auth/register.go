@@ -11,7 +11,9 @@ import (
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
+	"task-manager/pkg/loglib"
 	"task-manager/pkg/redislib"
 	"task-manager/pkg/workerlib"
 	"time"
@@ -30,11 +32,10 @@ func (RegisterEndpoint) GetSummary() string { return "Register a new user" }
 func (RegisterEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.RegisterBody, pkg.None],
 ) httplib.Response[schemas.RegisterResponse] {
-	q := req.Db()
 	ctx := context.Background()
 
-	// Check duplicate email.
-	if _, err := q.GetUserByEmail(ctx, req.Body.Email); err == nil {
+	// Check duplicate email (outside transaction — read-only check).
+	if _, err := req.Db().GetUserByEmail(ctx, req.Body.Email); err == nil {
 		return httplib.Response[schemas.RegisterResponse]{
 			StatusCode: http.StatusConflict,
 			Message:    httplib.ResponseMessage{Code: "conflict", Text: "Email already exists"},
@@ -48,6 +49,15 @@ func (RegisterEndpoint) Handle(
 		return httplib.Response[schemas.RegisterResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: err.Error()}}
 	}
 
+	tx, err := dblib.DbCtx.Begin(ctx)
+	if err != nil {
+		loglib.Logger.Error().Err(err).Msg("register: begin tx")
+		return httplib.Response[schemas.RegisterResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+	}
+	defer tx.Rollback(ctx)
+
+	q := db.New(tx)
+
 	user, err := q.CreateUserWithPassword(ctx, db.CreateUserWithPasswordParams{
 		Name:           req.Body.Name,
 		Email:          req.Body.Email,
@@ -55,6 +65,23 @@ func (RegisterEndpoint) Handle(
 	})
 	if err != nil {
 		return httplib.Response[schemas.RegisterResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: err.Error()}}
+	}
+
+	// Seed 3 default user-scoped statuses.
+	for _, name := range []string{"Backlog", "In Progress", "Done"} {
+		if _, err := q.CreateUserStatus(ctx, db.CreateUserStatusParams{
+			CreatedBy: user.ID,
+			UserID:    user.ID,
+			Name:      name,
+		}); err != nil {
+			loglib.Logger.Error().Err(err).Str("status", name).Msg("register: seed status")
+			return httplib.Response[schemas.RegisterResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		}
+	}
+
+	if err := tx.Commit(ctx); err != nil {
+		loglib.Logger.Error().Err(err).Msg("register: commit tx")
+		return httplib.Response[schemas.RegisterResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
 	}
 
 	// Generate verification token and enqueue email

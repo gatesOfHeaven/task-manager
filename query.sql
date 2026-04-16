@@ -45,3 +45,8 @@ WHERE id = '84a65642-7c09-4df8-9933-1a7f2ced7711';
 
 
 select * from project_roles;
+
+
+update project_roles
+set permissions = '{project:create,project:read,project:update,project:delete,project:manage_roles,project:manage_sprints,project:manage_repositories,project:manage_plugins,project:manage_members}'
+where id = '11ec7c56-b93f-4a05-b485-24206898c40c';

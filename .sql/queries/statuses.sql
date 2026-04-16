@@ -29,3 +29,14 @@ set deleted_at = now()
 where id       = $1
   and deleted_at is null
 returning *;
+
+-- name: CreateUserStatus :one
+insert into statuses (created_by, user_id, name, description)
+values ($1, $2, $3, $4)
+returning *;
+
+-- name: ListStatusesByUser :many
+select * from statuses
+where user_id   = $1
+  and deleted_at is null
+order by created_at asc;

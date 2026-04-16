@@ -84,6 +84,7 @@ type ProjectRoleResponse struct {
 	Project     pgtype.UUID           `json:"project"`
 	Name        string                `json:"name"`
 	Permissions []db.ProjectPermission `json:"permissions"`
+	TaskPermissions []db.TaskPermission  `json:"task_permissions"`
 	CreatedAt   pgtype.Timestamptz    `json:"created_at"`
 }
 

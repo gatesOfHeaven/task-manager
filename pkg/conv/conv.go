@@ -25,3 +25,15 @@ func NullText(s string) pgtype.Text {
 	}
 	return pgtype.Text{String: s, Valid: true}
 }
+
+// NullUUID returns a pgtype.UUID from a string (empty string → invalid/null).
+func NullUUID(s string) pgtype.UUID {
+	if s == "" {
+		return pgtype.UUID{}
+	}
+	id, err := ParseUUID(s)
+	if err != nil {
+		return pgtype.UUID{}
+	}
+	return id
+}

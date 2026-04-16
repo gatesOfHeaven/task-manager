@@ -65,3 +65,11 @@ set deleted_at = now()
 where id       = $1
   and deleted_at is null
 returning *;
+
+-- name: ListMyTasks :many
+select distinct t.id, t.sprint, t.parent, t.created_by, t.title, t.status, t.description, t.pr, t.created_at, t.updated_at, t.deleted_at
+from tasks t
+left join task_assignees ta on ta.task_id = t.id
+where (t.created_by = $1 or ta.user_id = $1)
+  and t.deleted_at is null
+order by t.created_at desc;

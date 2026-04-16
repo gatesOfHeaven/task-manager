@@ -8,9 +8,18 @@ import (
 	"task-manager/internal/endpoints/permissions"
 	orgmembers "task-manager/internal/endpoints/organizations/members"
 	orgroles "task-manager/internal/endpoints/organizations/roles"
+	orgstatuses "task-manager/internal/endpoints/organizations/statuses"
+	orgtags "task-manager/internal/endpoints/organizations/tags"
 	"task-manager/internal/endpoints/projects"
 	projmembers "task-manager/internal/endpoints/projects/members"
 	projroles "task-manager/internal/endpoints/projects/roles"
+	projsprints "task-manager/internal/endpoints/projects/sprints"
+	sprinttasks "task-manager/internal/endpoints/projects/sprints/tasks"
+	"task-manager/internal/endpoints/statuses"
+	"task-manager/internal/endpoints/tags"
+	"task-manager/internal/endpoints/tasks"
+	taskassignees "task-manager/internal/endpoints/tasks/assignees"
+	tasktags "task-manager/internal/endpoints/tasks/tags"
 	"task-manager/internal/endpoints/users"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/middleware"
@@ -176,5 +185,137 @@ func Init(r *router.Router) {
 	httplib.RegisterProtectedEndpoint(r, projroles.DeleteProjectRoleEndpoint{},
 		middleware.RequireAuth,
 		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageRoles),
+	)
+
+	// ── Sprints ───────────────────────────────────────────────────────────────────
+	httplib.RegisterProtectedEndpoint(r, projsprints.CreateSprintEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageSprints),
+	)
+	httplib.RegisterProtectedEndpoint(r, projsprints.ListSprintsEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectRead),
+	)
+	httplib.RegisterProtectedEndpoint(r, projsprints.GetSprintEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectRead),
+	)
+	httplib.RegisterProtectedEndpoint(r, projsprints.UpdateSprintEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageSprints),
+	)
+	httplib.RegisterProtectedEndpoint(r, projsprints.DeleteSprintEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageSprints),
+	)
+
+	// ── Sprint Tasks ──────────────────────────────────────────────────────────────
+	httplib.RegisterProtectedEndpoint(r, sprinttasks.ListSprintTasksEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, sprinttasks.CreateSprintTaskEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, sprinttasks.UpdateSprintTaskEndpoint{},
+		middleware.RequireAuth,
+	)
+
+	// ── Org Statuses ──────────────────────────────────────────────────────────────
+	httplib.RegisterProtectedEndpoint(r, orgstatuses.CreateOrgStatusEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireOrgMembership,
+	)
+	httplib.RegisterProtectedEndpoint(r, orgstatuses.ListOrgStatusesEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireOrgMembership,
+	)
+
+	// ── User Statuses ─────────────────────────────────────────────────────────────
+	httplib.RegisterProtectedEndpoint(r, statuses.CreateUserStatusEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, statuses.ListUserStatusesEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, statuses.GetStatusEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, statuses.UpdateStatusEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, statuses.DeleteStatusEndpoint{},
+		middleware.RequireAuth,
+	)
+
+	// ── Org Tags ──────────────────────────────────────────────────────────────────
+	httplib.RegisterProtectedEndpoint(r, orgtags.CreateOrgTagEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireOrgMembership,
+	)
+	httplib.RegisterProtectedEndpoint(r, orgtags.ListOrgTagsEndpoint{},
+		middleware.RequireAuth,
+		middleware.RequireOrgMembership,
+	)
+
+	// ── User Tags ─────────────────────────────────────────────────────────────────
+	httplib.RegisterProtectedEndpoint(r, tags.CreateUserTagEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tags.ListUserTagsEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tags.GetTagEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tags.UpdateTagEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tags.DeleteTagEndpoint{},
+		middleware.RequireAuth,
+	)
+
+	// ── Tasks ─────────────────────────────────────────────────────────────────────
+	httplib.RegisterProtectedEndpoint(r, tasks.CreateTaskEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tasks.ListMyTasksEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tasks.GetTaskEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tasks.UpdateTaskEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tasks.PatchTaskStatusEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tasks.DeleteTaskEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tasks.ListSubtasksEndpoint{},
+		middleware.RequireAuth,
+	)
+
+	// ── Task Assignees ────────────────────────────────────────────────────────────
+	httplib.RegisterProtectedEndpoint(r, taskassignees.AssignTaskEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, taskassignees.ListTaskAssigneesEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, taskassignees.UnassignTaskEndpoint{},
+		middleware.RequireAuth,
+	)
+
+	// ── Task Tags ─────────────────────────────────────────────────────────────────
+	httplib.RegisterProtectedEndpoint(r, tasktags.AddTagToTaskEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tasktags.ListTaskTagsEndpoint{},
+		middleware.RequireAuth,
+	)
+	httplib.RegisterProtectedEndpoint(r, tasktags.RemoveTagFromTaskEndpoint{},
+		middleware.RequireAuth,
 	)
 }

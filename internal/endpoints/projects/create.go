@@ -70,6 +70,11 @@ func (CreateProjectEndpoint) Handle(
 			db.ProjectPermissionProjectRead,
 			db.ProjectPermissionProjectUpdate,
 			db.ProjectPermissionProjectDelete,
+			db.ProjectPermissionProjectManageMembers,
+			db.ProjectPermissionProjectManagePlugins,
+			db.ProjectPermissionProjectManageRepositories,
+			db.ProjectPermissionProjectManageRoles,
+			db.ProjectPermissionProjectManageSprints,
 		},
 		TaskPermissions: []db.TaskPermission{
 			db.TaskPermissionTaskAssign,

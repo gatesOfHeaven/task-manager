@@ -87,6 +87,18 @@ func (CreateOrgEndpoint) Handle(
 		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
 	}
 
+	// 4. Seed 3 default org-scoped statuses.
+	for _, name := range []string{"Backlog", "In Progress", "Done"} {
+		if _, err := q.CreateStatus(ctx, db.CreateStatusParams{
+			CreatedBy:    ownerID,
+			Organization: org.ID,
+			Name:         name,
+		}); err != nil {
+			loglib.Logger.Error().Err(err).Str("status", name).Msg("create org: seed status")
+			return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		}
+	}
+
 	if err = tx.Commit(ctx); err != nil {
 		loglib.Logger.Error().Err(err).Msg("create org: commit tx")
 		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}

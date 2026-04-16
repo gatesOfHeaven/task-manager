@@ -286,12 +286,17 @@ create table pr_comments (
 create table statuses (
     id           uuid        primary key default gen_random_uuid(),
     created_by   uuid        not null references users(id) on delete restrict,
-    organization uuid        not null references organizations(id) on delete cascade,
+    organization uuid        references organizations(id) on delete cascade,
     name         text        not null,
     description  text,
     created_at   timestamptz not null default now(),
     updated_at   timestamptz not null default now(),
-    deleted_at   timestamptz
+    deleted_at   timestamptz,
+    user_id      uuid        references users(id) on delete cascade,
+    constraint chk_statuses_owner check (
+        (organization is not null and user_id is null) or
+        (organization is null     and user_id is not null)
+    )
 );
 
 -- ============================================================
@@ -330,11 +335,16 @@ create table task_assignees (
 
 create table tags (
     id              uuid        primary key default gen_random_uuid(),
-    organization_id uuid        not null references organizations(id) on delete cascade,
+    organization_id uuid        references organizations(id) on delete cascade,
     name            text        not null,
     color           text        not null,
     created_at      timestamptz not null default now(),
-    deleted_at      timestamptz
+    deleted_at      timestamptz,
+    user_id         uuid        references users(id) on delete cascade,
+    constraint chk_tags_owner check (
+        (organization_id is not null and user_id is null) or
+        (organization_id is null     and user_id is not null)
+    )
 );
 
 -- ============================================================

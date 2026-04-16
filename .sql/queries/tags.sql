@@ -28,3 +28,14 @@ set deleted_at = now()
 where id       = $1
   and deleted_at is null
 returning *;
+
+-- name: CreateUserTag :one
+insert into tags (user_id, name, color)
+values ($1, $2, $3)
+returning *;
+
+-- name: ListTagsByUser :many
+select * from tags
+where user_id   = $1
+  and deleted_at is null
+order by name asc;
