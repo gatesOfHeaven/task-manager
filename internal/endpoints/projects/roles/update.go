@@ -2,15 +2,12 @@ package roles
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type UpdateProjectRoleEndpoint struct{}
@@ -24,7 +21,7 @@ func (UpdateProjectRoleEndpoint) GetSummary() string { return "Update a project 
 func (UpdateProjectRoleEndpoint) Handle(
 	req httplib.Request[schemas.ProjectRolePathParams, pkg.None, schemas.UpdateProjectRoleBody, pkg.None],
 ) httplib.Response[schemas.ProjectRoleResponse] {
-	roleID, err := conv.ParseUUID(req.PathParams.RoleID)
+	roleID, err := dblib.ParseUUID(req.PathParams.RoleID)
 	if err != nil {
 		return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid role ID"}}
 	}
@@ -39,14 +36,14 @@ func (UpdateProjectRoleEndpoint) Handle(
 		taskPerms = append(taskPerms, db.TaskPermission(p))
 	}
 
-	role, err := req.Db().UpdateProjectRole(context.Background(), db.UpdateProjectRoleParams{
+	role, err := dblib.Queries().UpdateProjectRole(context.Background(), db.UpdateProjectRoleParams{
 		ID:              roleID,
 		Name:            req.Body.Name,
 		Permissions:     perms,
 		TaskPermissions: taskPerms,
 	})
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if dblib.NoRowsErr(err) {
 			return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusNotFound, Message: httplib.ResponseMessage{Code: "not-found", Text: "Role not found"}}
 		}
 		return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}

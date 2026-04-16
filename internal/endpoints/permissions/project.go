@@ -7,18 +7,13 @@ import (
 	"task-manager/pkg/httplib"
 )
 
-var projectPermissions = []db.ProjectPermission{
-	db.ProjectPermissionProjectCreate,
-	db.ProjectPermissionProjectRead,
-	db.ProjectPermissionProjectUpdate,
-	db.ProjectPermissionProjectDelete,
-}
-
 type ListProjectPermissionsEndpoint struct{}
 
-func (ListProjectPermissionsEndpoint) GetPath() string    { return "/api/v1/permissions/project" }
-func (ListProjectPermissionsEndpoint) GetMethod() string  { return "GET" }
-func (ListProjectPermissionsEndpoint) GetSummary() string { return "List available project permissions" }
+func (ListProjectPermissionsEndpoint) GetPath() string   { return "/api/v1/permissions/project" }
+func (ListProjectPermissionsEndpoint) GetMethod() string { return http.MethodGet }
+func (ListProjectPermissionsEndpoint) GetSummary() string {
+	return "List available project permissions"
+}
 
 func (ListProjectPermissionsEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
@@ -26,6 +21,11 @@ func (ListProjectPermissionsEndpoint) Handle(
 	return httplib.Response[[]db.ProjectPermission]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Project permissions retrieved"},
-		Data:       projectPermissions,
+		Data: []db.ProjectPermission{
+			db.ProjectPermissionProjectCreate,
+			db.ProjectPermissionProjectRead,
+			db.ProjectPermissionProjectUpdate,
+			db.ProjectPermissionProjectDelete,
+		},
 	}
 }

@@ -36,8 +36,7 @@ func Init() {
 		clientID:     os.Getenv("KEYCLOAK_APP_CLIENT_ID"),
 		clientSecret: os.Getenv("KEYCLOAK_APP_CLIENT_SECRET"),
 		realm:        os.Getenv("KEYCLOAK_REALM"),
-		redirectURL:  os.Getenv("KEYCLOAK_REDIRECT_URL"),
-		https:        os.Getenv("KEYCLOAK_HTTPS") == "true",
+		redirectURL:  os.Getenv("APP_URL"),
 	}
 
 	JWTConfig = jwtConfigType{

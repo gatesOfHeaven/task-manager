@@ -1,13 +1,11 @@
 package projects
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
+	"task-manager/internal/resources/dtos"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/authlib"
-	"task-manager/pkg/conv"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/loglib"
@@ -16,112 +14,89 @@ import (
 type CreateProjectEndpoint struct{}
 
 func (CreateProjectEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}/projects" }
-func (CreateProjectEndpoint) GetMethod() string  { return "POST" }
+func (CreateProjectEndpoint) GetMethod() string  { return http.MethodPost }
 func (CreateProjectEndpoint) GetSummary() string { return "Create a project" }
 
 func (CreateProjectEndpoint) Handle(
-	req httplib.Request[schemas.OrgPathParams, pkg.None, schemas.CreateProjectBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.CreateProjectBody, pkg.None],
 ) httplib.Response[schemas.ProjectResponse] {
-	ctx := context.Background()
-	authUser := req.Ctx.UserValue("auth_user").(*authlib.AuthUser)
-
-	orgID, err := conv.ParseUUID(req.PathParams.OrgID)
+	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
+	orgID := httplib.Resolve[db.Organization](req.Ctx).ID
+	userID, err := dblib.ParseUUID(me.ID)
 	if err != nil {
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid org ID"}}
-	}
-	userID, err := conv.ParseUUID(authUser.ID)
-	if err != nil {
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.ProjectResponse](err)
 	}
 
-	tx, err := dblib.DbCtx.Begin(ctx)
-	if err != nil {
-		loglib.Logger.Error().Err(err).Msg("create project: begin tx")
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-	defer tx.Rollback(ctx)
-
-	q := db.New(tx)
-
-	// Resolve the caller's org member record (project.owner references org_members.id).
-	callerMember, err := q.GetOrganizationMember(ctx, db.GetOrganizationMemberParams{Organization: orgID, User: userID})
-	if err != nil {
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusForbidden, Message: httplib.ResponseMessage{Code: "forbidden", Text: "Not an organization member"}}
-	}
-
-	// 1. Create project.
-	project, err := q.CreateProject(ctx, db.CreateProjectParams{
-		Organization: orgID,
-		Owner:        callerMember.ID,
-		Name:         req.Body.Name,
-		Description:  conv.NullText(req.Body.Description),
-	})
-	if err != nil {
-		loglib.Logger.Error().Err(err).Msg("create project: CreateProject")
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	// 2. Create default admin role with all project permissions.
-	adminRole, err := q.CreateProjectRole(ctx, db.CreateProjectRoleParams{
-		Project: project.ID,
-		Name:    "admin",
-		Permissions: []db.ProjectPermission{
-			db.ProjectPermissionProjectCreate,
-			db.ProjectPermissionProjectRead,
-			db.ProjectPermissionProjectUpdate,
-			db.ProjectPermissionProjectDelete,
-		},
-		TaskPermissions: []db.TaskPermission{
-			db.TaskPermissionTaskAssign,
-			db.TaskPermissionTaskCreate,
-			db.TaskPermissionTaskRead,
-			db.TaskPermissionTaskUpdate,
-			db.TaskPermissionTaskDelete,
-			db.TaskPermissionTaskManageTags,
-		},
-	})
-	if err != nil {
-		loglib.Logger.Error().Err(err).Msg("create project: CreateProjectRole")
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: err.Error()}}
-	}
-
-	// 3. Add the creator as a project member with the admin role.
-	if _, err = q.CreateProjectMember(ctx, db.CreateProjectMemberParams{
-		Project: project.ID,
-		User:    userID,
-		Role:    adminRole.ID,
-		Status:  db.MemberStatusActive,
-	}); err != nil {
-		loglib.Logger.Error().Err(err).Msg("create project: CreateProjectMember (creator)")
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	// 4. Add all org admins (members whose role has all org permissions) as project admins,
-	//    skipping the creator who was already added.
-	orgAdmins, err := q.ListOrganizationAdminMembers(ctx, orgID)
-	if err != nil {
-		loglib.Logger.Error().Err(err).Msg("create project: ListOrganizationAdminMembers")
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	for _, admin := range orgAdmins {
-		if admin.User == userID {
-			continue // already added as creator
+	project, err := dblib.Transaction(req.Ctx, "create project", func(q *db.Queries) (db.Project, error) {
+		// 1. Create project.
+		project, err := q.CreateProject(req.Ctx, db.CreateProjectParams{
+			Organization: orgID,
+			Owner:        userID,
+			Name:         req.Body.Name,
+			Description:  dblib.NullText(req.Body.Description),
+		})
+		if err != nil {
+			return project, err
 		}
-		if _, err = q.CreateProjectMember(ctx, db.CreateProjectMemberParams{
+
+		// 2. Create default admin role with all project permissions.
+		adminRole, err := q.CreateProjectRole(req.Ctx, db.CreateProjectRoleParams{
 			Project: project.ID,
-			User:    admin.User,
+			Name:    "admin",
+			Permissions: []db.ProjectPermission{
+				db.ProjectPermissionProjectCreate,
+				db.ProjectPermissionProjectRead,
+				db.ProjectPermissionProjectUpdate,
+				db.ProjectPermissionProjectDelete,
+			},
+			TaskPermissions: []db.TaskPermission{
+				db.TaskPermissionTaskAssign,
+				db.TaskPermissionTaskCreate,
+				db.TaskPermissionTaskRead,
+				db.TaskPermissionTaskUpdate,
+				db.TaskPermissionTaskDelete,
+				db.TaskPermissionTaskManageTags,
+			},
+		})
+		if err != nil {
+			return project, err
+		}
+
+		// 3. Add the creator as a project member with the admin role.
+		if _, err = q.CreateProjectMember(req.Ctx, db.CreateProjectMemberParams{
+			Project: project.ID,
+			User:    userID,
 			Role:    adminRole.ID,
 			Status:  db.MemberStatusActive,
 		}); err != nil {
-			loglib.Logger.Error().Err(err).Str("user", conv.UUIDToString(admin.User)).Msg("create project: CreateProjectMember (org admin)")
-			return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+			return project, err
 		}
-	}
 
-	if err = tx.Commit(ctx); err != nil {
-		loglib.Logger.Error().Err(err).Msg("create project: commit tx")
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		// 4. Add all org admins (members whose role has all org permissions) as project admins,
+		orgAdmins, err := q.ListOrganizationAdminMembers(req.Ctx, orgID)
+		if err != nil && !dblib.NoRowsErr(err) {
+			return project, err
+		}
+
+		// skipping the creator who was already added.
+		for _, admin := range orgAdmins {
+			if admin.User == userID {
+				continue // already added as creator
+			}
+			if _, err = q.CreateProjectMember(req.Ctx, db.CreateProjectMemberParams{
+				Project: project.ID,
+				User:    admin.User,
+				Role:    adminRole.ID,
+				Status:  db.MemberStatusActive,
+			}); err != nil {
+				return project, err
+			}
+		}
+		return project, nil
+	})
+	if err != nil {
+		loglib.Logger.Error().Err(err).Msg("Error to create project")
+		return httplib.ErrInternal[schemas.ProjectResponse](err)
 	}
 
 	return httplib.Response[schemas.ProjectResponse]{

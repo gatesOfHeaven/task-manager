@@ -16,10 +16,7 @@ services:
       - mynet
     env_file:
       - .env
-    environment:
-      - DB_HOST=${DB_HOST}
-      - KEYCLOAK_HOST=keycloak
-      - KEYCLOAK_PORT=${KEYCLOAK_HTTP_PORT}
+
   migrate:
     image: migrate/migrate
     env_file:
@@ -30,11 +27,18 @@ services:
     networks:
       - mynet
   sqlc:
-      image: sqlc/sqlc:latest # Much lighter than compiling golang:alpine
-      volumes:
-        - .:/app
-      working_dir: /app
-      command: generate
+    image: sqlc/sqlc:latest # Much lighter than compiling golang:alpine
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: generate
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - mynet
+
 networks:
   mynet:
     external: true

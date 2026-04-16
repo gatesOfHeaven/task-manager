@@ -19,13 +19,13 @@ type UpdateProjectBody struct {
 }
 
 type CreateProjectMemberBody struct {
-	UserID string `json:"user_id" validate:"required"`
-	RoleID string `json:"role_id" validate:"required"`
+	UserID string `json:"userId" validate:"required,uuid"`
+	RoleID string `json:"roleId" validate:"required,uuid"`
 }
 
 type UpdateProjectMemberBody struct {
-	RoleID string `json:"role_id"`
-	Status string `json:"status"`
+	RoleID string `json:"roleId" validate:"required,uuid"`
+	Status string `json:"status"  validate:"required"`
 }
 
 type CreateProjectRoleBody struct {
@@ -43,14 +43,14 @@ type UpdateProjectRoleBody struct {
 // ── Path params ───────────────────────────────────────────────────────────────
 
 type ProjectPathParams struct {
-	OrgID     string `path:"orgId"     validate:"required"`
-	ProjectID string `path:"projectId" validate:"required"`
+	OrgID     string `path:"orgId"     validate:"required,uuid"`
+	ProjectID string `path:"projectId" validate:"required,uuid"`
 }
 
 type ProjectMemberPathParams struct {
-	OrgID     string `path:"orgId"     validate:"required"`
-	ProjectID string `path:"projectId" validate:"required"`
-	MemberID  string `path:"memberId"  validate:"required"`
+	OrgID     string `path:"orgId"     validate:"required,uuid"`
+	ProjectID string `path:"projectId" validate:"required,uuid"`
+	MemberID  string `path:"memberId"  validate:"required,uuid"`
 }
 
 type ProjectRolePathParams struct {
@@ -67,7 +67,7 @@ type ProjectResponse struct {
 	Description  pgtype.Text        `json:"description"`
 	Organization pgtype.UUID        `json:"organization"`
 	Owner        pgtype.UUID        `json:"owner"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
 }
 
 type ProjectMemberResponse struct {
@@ -76,7 +76,7 @@ type ProjectMemberResponse struct {
 	User      pgtype.UUID        `json:"user"`
 	Role      pgtype.UUID        `json:"role"`
 	Status    db.MemberStatus    `json:"status"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
 
 type ProjectRoleResponse struct {
@@ -84,7 +84,7 @@ type ProjectRoleResponse struct {
 	Project     pgtype.UUID           `json:"project"`
 	Name        string                `json:"name"`
 	Permissions []db.ProjectPermission `json:"permissions"`
-	CreatedAt   pgtype.Timestamptz    `json:"created_at"`
+	CreatedAt   pgtype.Timestamptz    `json:"createdAt"`
 }
 
 type ProjectMemberUserInfo struct {

@@ -2,28 +2,29 @@ package projects
 
 import (
 	"context"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
+	"task-manager/internal/resources/dtos"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/authlib"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type GetProjectMeEndpoint struct{}
 
-func (GetProjectMeEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}/projects/{projectId}/me" }
-func (GetProjectMeEndpoint) GetMethod() string  { return "GET" }
-func (GetProjectMeEndpoint) GetSummary() string { return "Get current user's role and permissions in a project" }
+func (GetProjectMeEndpoint) GetPath() string {
+	return "/api/v1/organizations/{orgId}/projects/{projectId}/me"
+}
+func (GetProjectMeEndpoint) GetMethod() string { return "GET" }
+func (GetProjectMeEndpoint) GetSummary() string {
+	return "Get current user's role and permissions in a project"
+}
 
 func (GetProjectMeEndpoint) Handle(
 	req httplib.Request[schemas.ProjectPathParams, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[schemas.ProjectMemberMeResponse] {
-	_, err := conv.ParseUUID(req.PathParams.OrgID)
+	_, err := dblib.ParseUUID(req.PathParams.OrgID)
 	if err != nil {
 		return httplib.Response[schemas.ProjectMemberMeResponse]{
 			StatusCode: http.StatusBadRequest,
@@ -31,7 +32,7 @@ func (GetProjectMeEndpoint) Handle(
 		}
 	}
 
-	projectID, err := conv.ParseUUID(req.PathParams.ProjectID)
+	projectID, err := dblib.ParseUUID(req.PathParams.ProjectID)
 	if err != nil {
 		return httplib.Response[schemas.ProjectMemberMeResponse]{
 			StatusCode: http.StatusBadRequest,
@@ -39,26 +40,10 @@ func (GetProjectMeEndpoint) Handle(
 		}
 	}
 
-	authUser, ok := req.Ctx.UserValue("auth_user").(*authlib.AuthUser)
-	if !ok || authUser == nil {
-		return httplib.Response[schemas.ProjectMemberMeResponse]{
-			StatusCode: http.StatusUnauthorized,
-			Message:    httplib.ResponseMessage{Code: "unauthorized", Text: "Unauthorized"},
-		}
-	}
-
-	userID, err := conv.ParseUUID(authUser.ID)
-	if err != nil {
-		return httplib.Response[schemas.ProjectMemberMeResponse]{
-			StatusCode: http.StatusUnauthorized,
-			Message:    httplib.ResponseMessage{Code: "unauthorized", Text: "Unauthorized"},
-		}
-	}
-
-	q := req.Db()
+	q := dblib.Queries()
 
 	if _, err := q.GetProjectByID(context.Background(), projectID); err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
+		if dblib.NoRowsErr(err) {
 			return httplib.Response[schemas.ProjectMemberMeResponse]{
 				StatusCode: http.StatusNotFound,
 				Message:    httplib.ResponseMessage{Code: "not-found", Text: "Project not found"},
@@ -72,7 +57,7 @@ func (GetProjectMeEndpoint) Handle(
 
 	member, err := q.GetProjectMember(context.Background(), db.GetProjectMemberParams{
 		Project: projectID,
-		User:    userID,
+		User:    httplib.Resolve[dtos.UserDTO](req.Ctx).GetUUID(),
 	})
 	if err != nil {
 		return httplib.Response[schemas.ProjectMemberMeResponse]{

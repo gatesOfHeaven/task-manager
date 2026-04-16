@@ -2,52 +2,52 @@ package auth
 
 import (
 	"net/http"
+	"task-manager/internal/integrations"
+	"task-manager/internal/resources/schemas"
+	"task-manager/internal/resources/utils"
 	"task-manager/pkg"
-	"task-manager/pkg/authlib"
-	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
-	"task-manager/pkg/middleware"
+	"task-manager/pkg/loglib"
 )
 
-type RefreshEndpoint struct{}
+type RefreshTokensEndpoint struct{}
 
-func (RefreshEndpoint) GetPath() string    { return "/api/v1/auth/refresh" }
-func (RefreshEndpoint) GetMethod() string  { return "POST" }
-func (RefreshEndpoint) GetSummary() string { return "Refresh access token" }
+func (RefreshTokensEndpoint) GetPath() string   { return "/api/v1/auth" }
+func (RefreshTokensEndpoint) GetMethod() string { return http.MethodPut }
+func (RefreshTokensEndpoint) GetSummary() string {
+	return "Get new tokens pair by Refresh Token"
+}
 
-func (RefreshEndpoint) Handle(
-	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
-) httplib.Response[pkg.None] {
-	invalid := httplib.Response[pkg.None]{
-		StatusCode: http.StatusUnauthorized,
-		Message:    httplib.ResponseMessage{Code: "unauthorized", Text: "Invalid or expired refresh token"},
-	}
-
-	tokenStr := string(req.Ctx.Request.Header.Cookie(middleware.RefreshTokenCookie))
-	if tokenStr == "" {
-		return invalid
-	}
-
-	payload, err := authlib.VerifyRefreshToken(tokenStr)
+func (e RefreshTokensEndpoint) Handle(
+	req httplib.Request[pkg.None, pkg.None, pkg.None, schemas.RefreshTokenReqHeaders],
+) httplib.Response[schemas.AuthResponse] {
+	accessToken, refreshToken, err := integrations.AuthService.GetJwtPairByRefreshToken(req.Headers.RefreshToken)
+	unauthorized := httplib.ErrUnauthorized[schemas.AuthResponse]("Invalid Refresh Token")
 	if err != nil {
-		return invalid
+		loglib.Logger.Warn().Err(err).Msg("failed to refresh tokens pair")
+		return unauthorized
 	}
-
-	newAccess, err := authlib.GenerateAccessToken(payload.UserID, payload.Email)
+	user, err := integrations.AuthService.AuthenticateUser(accessToken.Value)
 	if err != nil {
-		return httplib.Response[pkg.None]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		loglib.Logger.Warn().Err(err).Msg("failed to verify access token")
+		return unauthorized
 	}
 
-	newRefresh, _, err := authlib.GenerateRefreshToken(payload.UserID, payload.Email)
-	if err != nil {
-		return httplib.Response[pkg.None]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
+	utils.ClearAccessTokenCookie(req.Ctx)
+	utils.ClearRefreshTokenCookie(req.Ctx)
+	utils.SetAccessTokenCookie(req.Ctx, accessToken.Value, accessToken.ExpiresInDuration())
+	utils.SetRefreshTokenCookie(req.Ctx, refreshToken.Value, refreshToken.ExpiresInDuration())
 
-	middleware.SetAccessTokenCookie(req.Ctx, newAccess, envlib.JWTConfig.GetAccessExpiry())
-	middleware.SetRefreshTokenCookie(req.Ctx, newRefresh, envlib.JWTConfig.GetRefreshExpiry())
-
-	return httplib.Response[pkg.None]{
+	return httplib.Response[schemas.AuthResponse]{
 		StatusCode: http.StatusOK,
-		Message:    httplib.ResponseMessage{Code: "success", Text: "Token refreshed"},
+		Message: httplib.ResponseMessage{
+			Code: "success",
+			Text: "Token pair refreshed successfully",
+		},
+		Data: schemas.AuthResponse{
+			AccessToken:  accessToken,
+			RefreshToken: refreshToken,
+			User:         user,
+		},
 	}
 }

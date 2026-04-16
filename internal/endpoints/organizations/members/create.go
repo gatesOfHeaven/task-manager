@@ -1,58 +1,55 @@
 package members
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
 
 type CreateMemberEndpoint struct{}
 
 func (CreateMemberEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}/members" }
-func (CreateMemberEndpoint) GetMethod() string  { return "POST" }
+func (CreateMemberEndpoint) GetMethod() string  { return http.MethodPost }
 func (CreateMemberEndpoint) GetSummary() string { return "Add a member to an organization" }
 
 func (CreateMemberEndpoint) Handle(
-	req httplib.Request[schemas.OrgPathParams, pkg.None, schemas.CreateOrgMemberBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.CreateOrgMemberBody, pkg.None],
 ) httplib.Response[schemas.OrgMemberResponse] {
-	ctx := context.Background()
-	q := req.Db()
+	q := dblib.Queries()
 
-	orgID, err := conv.ParseUUID(req.PathParams.OrgID)
+	userID, err := dblib.ParseUUID(req.Body.UserID)
 	if err != nil {
-		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid org ID"}}
+		return httplib.ErrUnprocessable[schemas.OrgMemberResponse]("Invalid member ID")
 	}
-	userID, err := conv.ParseUUID(req.Body.UserID)
+	user, err := q.GetUserByID(req.Ctx, userID)
 	if err != nil {
-		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid user_id"}}
-	}
-	roleID, err := conv.ParseUUID(req.Body.RoleID)
-	if err != nil {
-		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid role_id"}}
+		return httplib.ErrNotFound[schemas.OrgMemberResponse]("User not found")
 	}
 
-	member, err := q.CreateOrganizationMember(ctx, db.CreateOrganizationMemberParams{
-		Organization: orgID,
+	roleID, err := dblib.ParseUUID(req.Body.RoleID)
+	if err != nil {
+		return httplib.ErrUnprocessable[schemas.OrgMemberResponse]("Invalid role ID")
+	}
+	if _, err := q.GetOrganizationRoleByID(req.Ctx, roleID); err != nil {
+		return httplib.ErrNotFound[schemas.OrgMemberResponse]("Role not found")
+	}
+
+	member, err := q.CreateOrganizationMember(req.Ctx, db.CreateOrganizationMemberParams{
+		Organization: httplib.Resolve[db.Organization](req.Ctx).ID,
 		User:         userID,
 		Role:         roleID,
 		Status:       db.MemberStatusActive,
 	})
 	if err != nil {
-		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.OrgMemberResponse](err)
 	}
 
-	user, err := q.GetUserByID(ctx, userID)
+	role, err := q.GetOrganizationRoleByID(req.Ctx, roleID)
 	if err != nil {
-		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	role, err := q.GetOrganizationRoleByID(ctx, roleID)
-	if err != nil {
-		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.OrgMemberResponse](err)
 	}
 
 	return httplib.Response[schemas.OrgMemberResponse]{

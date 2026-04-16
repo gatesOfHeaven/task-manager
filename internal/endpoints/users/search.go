@@ -6,8 +6,6 @@ import (
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/authlib"
-	"task-manager/pkg/conv"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 
@@ -17,7 +15,7 @@ import (
 type SearchUsersEndpoint struct{}
 
 func (SearchUsersEndpoint) GetPath() string    { return "/api/v1/users" }
-func (SearchUsersEndpoint) GetMethod() string  { return "GET" }
+func (SearchUsersEndpoint) GetMethod() string  { return http.MethodGet }
 func (SearchUsersEndpoint) GetSummary() string { return "Search users by email prefix" }
 
 func (SearchUsersEndpoint) Handle(
@@ -31,25 +29,13 @@ func (SearchUsersEndpoint) Handle(
 		}
 	}
 
-	authUser := req.Ctx.UserValue("auth_user").(*authlib.AuthUser)
-	authUserID, err := conv.ParseUUID(authUser.ID)
-	if err != nil {
-		return httplib.Response[[]schemas.UserSearchResponse]{
-			StatusCode: http.StatusInternalServerError,
-			Message:    httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"},
-		}
-	}
-
-	q := db.New(dblib.DbCtx)
+	q := dblib.Queries()
 	users, err := q.SearchUsersByEmail(context.Background(), db.SearchUsersByEmailParams{
 		Column1: pgtype.Text{String: req.QueryParams.Email, Valid: true},
-		ID:      authUserID,
+		ID:      httplib.Resolve[db.User](req.Ctx).ID,
 	})
 	if err != nil {
-		return httplib.Response[[]schemas.UserSearchResponse]{
-			StatusCode: http.StatusInternalServerError,
-			Message:    httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"},
-		}
+		return httplib.ErrInternal[[]schemas.UserSearchResponse](err)
 	}
 
 	result := make([]schemas.UserSearchResponse, len(users))

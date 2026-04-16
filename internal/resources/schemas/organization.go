@@ -9,8 +9,8 @@ import (
 // ── Request bodies ────────────────────────────────────────────────────────────
 
 type InviteBody struct {
-	Email  string `json:"email"   validate:"required,email"`
-	RoleID string `json:"role_id" validate:"required"`
+	Email  string `json:"email"  validate:"required,email"`
+	RoleID string `json:"roleId" validate:"required"`
 }
 
 type AcceptInviteBody struct {
@@ -28,36 +28,20 @@ type UpdateOrgBody struct {
 }
 
 type CreateOrgMemberBody struct {
-	UserID string `json:"user_id" validate:"required"`
-	RoleID string `json:"role_id" validate:"required"`
+	UserID string `json:"userId" validate:"required,uuid"`
+	RoleID string `json:"roleId" validate:"required,uuid"`
 }
 
 type UpdateOrgMemberBody struct {
-	RoleID string `json:"role_id"`
-	Status string `json:"status"`
+	RoleID string `json:"roleId"  validate:"required,uuid"`
+	Status string `json:"status"  validate:"required"`
 }
 
 type CreateOrgRoleBody struct {
 	Name               string   `json:"name"                validate:"required"`
-	OrgPermissions     []string `json:"org_permissions"`
-	MembersPermissions []string `json:"members_permissions"`
-	RolesPermissions   []string `json:"roles_permissions"`
-}
-
-// ── Path params ───────────────────────────────────────────────────────────────
-
-type OrgPathParams struct {
-	OrgID string `path:"orgId" validate:"required"`
-}
-
-type OrgMemberPathParams struct {
-	OrgID    string `path:"orgId"    validate:"required"`
-	MemberID string `path:"memberId" validate:"required"`
-}
-
-type OrgRolePathParams struct {
-	OrgID  string `path:"orgId"  validate:"required"`
-	RoleID string `path:"roleId" validate:"required"`
+	OrgPermissions     []string `json:"orgPermissions"`
+	MembersPermissions []string `json:"membersPermissions"`
+	RolesPermissions   []string `json:"rolesPermissions"`
 }
 
 // ── Response bodies ───────────────────────────────────────────────────────────
@@ -67,8 +51,8 @@ type OrgResponse struct {
 	Name        string             `json:"name"`
 	Description pgtype.Text        `json:"description"`
 	Owner       pgtype.UUID        `json:"owner"`
-	RoleName    string             `json:"role_name"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	RoleName    string             `json:"roleName"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
 }
 
 type OrgUserResponse struct {
@@ -81,23 +65,23 @@ type OrgMemberResponse struct {
 	ID           pgtype.UUID        `json:"id"`
 	Organization pgtype.UUID        `json:"organization"`
 	User         OrgUserResponse    `json:"user"`
-	RoleName     string             `json:"role_name"`
+	RoleName     string             `json:"roleName"`
 	Status       db.MemberStatus    `json:"status"`
-	CreatedAt    pgtype.Timestamptz `json:"created_at"`
+	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
 }
 
 type OrgMemberMeResponse struct {
-	Role               string                     `json:"role"`
-	OrgPermissions     []db.OrgPermission         `json:"org_permissions"`
-	MembersPermissions []db.OrgMembersPermission  `json:"members_permissions"`
-	RolesPermissions   []db.OrgRolesPermission    `json:"roles_permissions"`
+	Role               string                    `json:"role"`
+	OrgPermissions     []db.OrgPermission        `json:"orgPermissions"`
+	MembersPermissions []db.OrgMembersPermission `json:"membersPermissions"`
+	RolesPermissions   []db.OrgRolesPermission   `json:"rolesPermissions"`
 }
 
 type OrgRoleResponse struct {
-	ID                 pgtype.UUID                `json:"id"`
-	Name               string                     `json:"name"`
-	OrgPermissions     []db.OrgPermission         `json:"org_permissions"`
-	MembersPermissions []db.OrgMembersPermission  `json:"members_permissions"`
-	RolesPermissions   []db.OrgRolesPermission    `json:"roles_permissions"`
-	CreatedAt          pgtype.Timestamptz         `json:"created_at"`
+	ID                 pgtype.UUID               `json:"id"`
+	Name               string                    `json:"name"`
+	OrgPermissions     []db.OrgPermission        `json:"orgPermissions"`
+	MembersPermissions []db.OrgMembersPermission `json:"membersPermissions"`
+	RolesPermissions   []db.OrgRolesPermission   `json:"rolesPermissions"`
+	CreatedAt          pgtype.Timestamptz        `json:"createdAt"`
 }

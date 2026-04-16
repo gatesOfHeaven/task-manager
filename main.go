@@ -2,6 +2,7 @@ package main
 
 import (
 	"task-manager/internal/endpoints"
+	"task-manager/internal/integrations"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
@@ -31,12 +32,16 @@ func main() {
 	r.GET("/openapi.yaml", httplib.SwaggerYAMLHandler)
 	r.GET("/swagger-ui", httplib.SwaggerUIHandler)
 
+	integrations.Init()
 	endpoints.Init(r)
 
-	loglib.Logger.Info().Msg("🚀 Server running on http://localhost:8000")
+	loglib.Logger.Info().
+		Str("swaggerUrl", "http://localhost:8000/swagger-ui").
+		Msg("🚀 Server running on http://localhost:8000")
 	server := &fasthttp.Server{
-		Handler: httplib.CORSMiddleware(httplib.RequestLogger(r.Handler)),
+		Handler: r.Handler,
 		Logger:  &loglib.CustomFastHttpLogger{},
+		ReadBufferSize: 32 * 1024,
 	}
 	if err := server.ListenAndServe(":8000"); err != nil {
 		panic(err)

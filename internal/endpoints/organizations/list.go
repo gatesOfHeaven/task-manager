@@ -1,50 +1,50 @@
 package organizations
 
 import (
-	"context"
 	"net/http"
+	"task-manager/internal/db"
+	"task-manager/internal/resources/dtos"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/authlib"
-	"task-manager/pkg/conv"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
-
-	"task-manager/internal/db"
 )
 
 type ListOrgsEndpoint struct{}
 
 func (ListOrgsEndpoint) GetPath() string    { return "/api/v1/organizations" }
-func (ListOrgsEndpoint) GetMethod() string  { return "GET" }
+func (ListOrgsEndpoint) GetMethod() string  { return http.MethodGet }
 func (ListOrgsEndpoint) GetSummary() string { return "List organizations for the current user" }
 
-func (ListOrgsEndpoint) Handle(
+func (e ListOrgsEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.OrgResponse] {
-	authUser := req.Ctx.UserValue("auth_user").(*authlib.AuthUser)
-
-	userID, err := conv.ParseUUID(authUser.ID)
+	userID, err := dblib.ParseUUID(httplib.Resolve[dtos.UserDTO](req.Ctx).ID)
 	if err != nil {
-		return httplib.Response[[]schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[[]schemas.OrgResponse](err)
 	}
 
-	q := db.New(dblib.DbCtx)
-	orgs, err := q.ListOrganizationsByMemberWithRole(context.Background(), userID)
+	orgs, err := dblib.Queries().ListOrganizationsByMemberWithRole(req.Ctx, userID)
 	if err != nil {
-		return httplib.Response[[]schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	result := make([]schemas.OrgResponse, len(orgs))
-	for i, org := range orgs {
-		result[i] = schemas.OrgResponse{
-			ID:          org.ID,
-			Name:        org.Name,
-			Description: org.Description,
-			Owner:       org.Owner,
-			RoleName:    org.RoleName,
-			CreatedAt:   org.CreatedAt,
+		if dblib.NoRowsErr(err) {
+			return e.successResponse([]db.ListOrganizationsByMemberWithRoleRow{})
 		}
+		return httplib.ErrInternal[[]schemas.OrgResponse](err)
+	}
+	return e.successResponse(orgs)
+}
+
+func (ListOrgsEndpoint) successResponse(orgs []db.ListOrganizationsByMemberWithRoleRow) httplib.Response[[]schemas.OrgResponse] {
+	result := make([]schemas.OrgResponse, 0, len(orgs))
+	for _, o := range orgs {
+		result = append(result, schemas.OrgResponse{
+			ID:          o.ID,
+			Name:        o.Name,
+			Description: o.Description,
+			Owner:       o.Owner,
+			RoleName:    o.RoleName,
+			CreatedAt:   o.CreatedAt,
+		})
 	}
 
 	return httplib.Response[[]schemas.OrgResponse]{

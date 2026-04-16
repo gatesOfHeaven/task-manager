@@ -1,13 +1,11 @@
 package organizations
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
+	"task-manager/internal/resources/dtos"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/authlib"
-	"task-manager/pkg/conv"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/loglib"
@@ -16,80 +14,69 @@ import (
 type CreateOrgEndpoint struct{}
 
 func (CreateOrgEndpoint) GetPath() string    { return "/api/v1/organizations" }
-func (CreateOrgEndpoint) GetMethod() string  { return "POST" }
+func (CreateOrgEndpoint) GetMethod() string  { return http.MethodPost }
 func (CreateOrgEndpoint) GetSummary() string { return "Create an organization" }
 
 func (CreateOrgEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.CreateOrgBody, pkg.None],
 ) httplib.Response[schemas.OrgResponse] {
-	authUser := req.Ctx.UserValue("auth_user").(*authlib.AuthUser)
-	ctx := context.Background()
+	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
 
-	ownerID, err := conv.ParseUUID(authUser.ID)
+	ownerID, err := dblib.ParseUUID(me.ID)
 	if err != nil {
-		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.OrgResponse](err)
 	}
 
-	tx, err := dblib.DbCtx.Begin(ctx)
-	if err != nil {
-		loglib.Logger.Error().Err(err).Msg("create org: begin tx")
-		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-	defer tx.Rollback(ctx)
+	org, err := dblib.Transaction(req.Ctx, "create org", func(q *db.Queries) (db.Organization, error) {
+		// 1. Create organization.
+		org, err := q.CreateOrganization(req.Ctx, db.CreateOrganizationParams{
+			Owner:       ownerID,
+			Name:        req.Body.Name,
+			Description: dblib.NullText(req.Body.Description),
+		})
+		if err != nil {
+			return org, err
+		}
 
-	q := db.New(tx)
+		// 2. Create default admin role with all permissions across all domains.
+		adminRole, err := q.CreateOrganizationRole(req.Ctx, db.CreateOrganizationRoleParams{
+			Organization: org.ID,
+			Name:         "admin",
+			OrgPermissions: []db.OrgPermission{
+				db.OrgPermissionOrgRead,
+				db.OrgPermissionOrgUpdate,
+				db.OrgPermissionOrgDelete,
+				db.OrgPermissionOrgStatistics,
+			},
+			MembersPermissions: []db.OrgMembersPermission{
+				db.OrgMembersPermissionMembersInvite,
+				db.OrgMembersPermissionMembersUpdate,
+				db.OrgMembersPermissionMembersDelete,
+			},
+			RolesPermissions: []db.OrgRolesPermission{
+				db.OrgRolesPermissionRolesCreate,
+				db.OrgRolesPermissionRolesUpdate,
+				db.OrgRolesPermissionRolesDelete,
+			},
+		})
+		if err != nil {
+			return org, err
+		}
 
-	// 1. Create organization.
-	org, err := q.CreateOrganization(ctx, db.CreateOrganizationParams{
-		Owner:       ownerID,
-		Name:        req.Body.Name,
-		Description: conv.NullText(req.Body.Description),
+		// 3. Add creator as a member with the admin role.
+		if _, err = q.CreateOrganizationMember(req.Ctx, db.CreateOrganizationMemberParams{
+			Organization: org.ID,
+			User:         ownerID,
+			Role:         adminRole.ID,
+			Status:       db.MemberStatusActive,
+		}); err != nil {
+			return org, err
+		}
+		return org, nil
 	})
 	if err != nil {
-		loglib.Logger.Error().Err(err).Msg("create org: CreateOrganization")
-		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	// 2. Create default admin role with all permissions across all domains.
-	adminRole, err := q.CreateOrganizationRole(ctx, db.CreateOrganizationRoleParams{
-		Organization: org.ID,
-		Name:         "admin",
-		OrgPermissions: []db.OrgPermission{
-			db.OrgPermissionOrgRead,
-			db.OrgPermissionOrgUpdate,
-			db.OrgPermissionOrgDelete,
-			db.OrgPermissionOrgStatistics,
-		},
-		MembersPermissions: []db.OrgMembersPermission{
-			db.OrgMembersPermissionMembersInvite,
-			db.OrgMembersPermissionMembersUpdate,
-			db.OrgMembersPermissionMembersDelete,
-		},
-		RolesPermissions: []db.OrgRolesPermission{
-			db.OrgRolesPermissionRolesCreate,
-			db.OrgRolesPermissionRolesUpdate,
-			db.OrgRolesPermissionRolesDelete,
-		},
-	})
-	if err != nil {
-		loglib.Logger.Error().Err(err).Msg("create org: CreateOrganizationRole")
-		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	// 3. Add creator as a member with the admin role.
-	if _, err = q.CreateOrganizationMember(ctx, db.CreateOrganizationMemberParams{
-		Organization: org.ID,
-		User:         ownerID,
-		Role:         adminRole.ID,
-		Status:       db.MemberStatusActive,
-	}); err != nil {
-		loglib.Logger.Error().Err(err).Msg("create org: CreateOrganizationMember")
-		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
-	if err = tx.Commit(ctx); err != nil {
-		loglib.Logger.Error().Err(err).Msg("create org: commit tx")
-		return httplib.Response[schemas.OrgResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		loglib.Logger.Error().Err(err).Msg("Error to create organization")
+		return httplib.ErrInternal[schemas.OrgResponse](err)
 	}
 
 	return httplib.Response[schemas.OrgResponse]{

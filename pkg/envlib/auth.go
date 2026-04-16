@@ -9,15 +9,20 @@ type authConfigType struct {
 	clientSecret string
 	realm        string
 	redirectURL  string
-	https        bool
 }
 
 func (c authConfigType) GetBaseUrl() string {
-	protocol := "http"
-	if c.https {
-		protocol = "https"
+	if c.port == "443" {
+		return fmt.Sprintf("https://%s/realms/%s", c.host, c.realm)
 	}
-	return fmt.Sprintf("%s://%s:%s/realms/%s", protocol, c.host, c.port, c.realm)
+	if c.port == "80" {
+		return fmt.Sprintf("http://%s/realms/%s", c.host, c.realm)
+	}
+	return fmt.Sprintf("http://%s:%s/realms/%s", c.host, c.port, c.realm)
+}
+
+func (c authConfigType) GetRealmRelativePath() string {
+	return fmt.Sprintf("/realms/%s", c.realm)
 }
 
 func (c authConfigType) GetClientID() string { return c.clientID }

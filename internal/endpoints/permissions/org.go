@@ -16,7 +16,7 @@ type OrgPermissionsResponse struct {
 type ListOrgPermissionsEndpoint struct{}
 
 func (ListOrgPermissionsEndpoint) GetPath() string    { return "/api/v1/permissions/org" }
-func (ListOrgPermissionsEndpoint) GetMethod() string  { return "GET" }
+func (ListOrgPermissionsEndpoint) GetMethod() string  { return http.MethodGet }
 func (ListOrgPermissionsEndpoint) GetSummary() string { return "List available org permissions" }
 
 func (ListOrgPermissionsEndpoint) Handle(

@@ -1,29 +1,23 @@
 package roles
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
 
 type CreateRoleEndpoint struct{}
 
 func (CreateRoleEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}/roles" }
-func (CreateRoleEndpoint) GetMethod() string  { return "POST" }
+func (CreateRoleEndpoint) GetMethod() string  { return http.MethodPost }
 func (CreateRoleEndpoint) GetSummary() string { return "Create an organization role" }
 
 func (CreateRoleEndpoint) Handle(
-	req httplib.Request[schemas.OrgPathParams, pkg.None, schemas.CreateOrgRoleBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.CreateOrgRoleBody, pkg.None],
 ) httplib.Response[schemas.OrgRoleResponse] {
-	orgID, err := conv.ParseUUID(req.PathParams.OrgID)
-	if err != nil {
-		return httplib.Response[schemas.OrgRoleResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid org ID"}}
-	}
-
 	orgPerms := make([]db.OrgPermission, 0, len(req.Body.OrgPermissions))
 	for _, p := range req.Body.OrgPermissions {
 		orgPerms = append(orgPerms, db.OrgPermission(p))
@@ -39,15 +33,15 @@ func (CreateRoleEndpoint) Handle(
 		rolesPerms = append(rolesPerms, db.OrgRolesPermission(p))
 	}
 
-	role, err := req.Db().CreateOrganizationRole(context.Background(), db.CreateOrganizationRoleParams{
-		Organization:       orgID,
+	role, err := dblib.Queries().CreateOrganizationRole(req.Ctx, db.CreateOrganizationRoleParams{
+		Organization:       httplib.Resolve[db.Organization](req.Ctx).ID,
 		Name:               req.Body.Name,
 		OrgPermissions:     orgPerms,
 		MembersPermissions: membersPerms,
 		RolesPermissions:   rolesPerms,
 	})
 	if err != nil {
-		return httplib.Response[schemas.OrgRoleResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.OrgRoleResponse](err)
 	}
 
 	return httplib.Response[schemas.OrgRoleResponse]{

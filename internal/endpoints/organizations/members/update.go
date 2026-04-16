@@ -1,65 +1,48 @@
 package members
 
 import (
-	"context"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type UpdateMemberEndpoint struct{}
 
-func (UpdateMemberEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}/members/{memberId}" }
-func (UpdateMemberEndpoint) GetMethod() string  { return "PATCH" }
+func (UpdateMemberEndpoint) GetPath() string {
+	return "/api/v1/organizations/{orgId}/members/{memberId}"
+}
+func (UpdateMemberEndpoint) GetMethod() string  { return http.MethodPatch }
 func (UpdateMemberEndpoint) GetSummary() string { return "Update an organization member" }
 
 func (UpdateMemberEndpoint) Handle(
-	req httplib.Request[schemas.OrgMemberPathParams, pkg.None, schemas.UpdateOrgMemberBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.UpdateOrgMemberBody, pkg.None],
 ) httplib.Response[schemas.OrgMemberResponse] {
-	ctx := context.Background()
-	q := req.Db()
+	q := dblib.Queries()
+	memberInfo := httplib.Resolve[db.GetOrganizationMemberInfoByIDRow](req.Ctx)
 
-	memberID, err := conv.ParseUUID(req.PathParams.MemberID)
+	roleID, err := dblib.ParseUUID(req.Body.RoleID)
 	if err != nil {
-		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusNotFound, Message: httplib.ResponseMessage{Code: "not-found", Text: "Member not found"}}
+		return httplib.ErrInternal[schemas.OrgMemberResponse](err)
 	}
-
-	member, err := q.GetOrganizationMemberByID(ctx, memberID)
+	role, err := q.GetOrganizationRoleByID(req.Ctx, roleID)
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusNotFound, Message: httplib.ResponseMessage{Code: "not-found", Text: "Member not found"}}
+		if dblib.NoRowsErr(err) {
+			return httplib.ErrNotFound[schemas.OrgMemberResponse]("Role not found")
 		}
-		return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.OrgMemberResponse](err)
 	}
 
-	if req.Body.RoleID != "" {
-		roleID, err := conv.ParseUUID(req.Body.RoleID)
-		if err == nil {
-			member, err = q.UpdateOrganizationMemberRole(ctx, db.UpdateOrganizationMemberRoleParams{ID: memberID, Role: roleID})
-			if err != nil {
-				return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-			}
-		}
+	member, err := q.UpdateOrganizationMember(req.Ctx, db.UpdateOrganizationMemberParams{
+		ID:     memberInfo.OrganizationMember.ID,
+		Role:   role.ID,
+		Status: db.MemberStatus(req.Body.Status),
+	})
+	if err != nil {
+		return httplib.ErrInternal[schemas.OrgMemberResponse](err)
 	}
-
-	if req.Body.Status != "" {
-		member, err = q.UpdateOrganizationMemberStatus(ctx, db.UpdateOrganizationMemberStatusParams{
-			ID:     memberID,
-			Status: db.MemberStatus(req.Body.Status),
-		})
-		if err != nil {
-			return httplib.Response[schemas.OrgMemberResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-		}
-	}
-
-	user, _ := q.GetUserByID(ctx, member.User)
-	role, _ := q.GetOrganizationRoleByID(ctx, member.Role)
 
 	return httplib.Response[schemas.OrgMemberResponse]{
 		StatusCode: http.StatusOK,
@@ -67,10 +50,14 @@ func (UpdateMemberEndpoint) Handle(
 		Data: schemas.OrgMemberResponse{
 			ID:           member.ID,
 			Organization: member.Organization,
-			User:         schemas.OrgUserResponse{ID: user.ID, Name: user.Name, Email: user.Email},
 			RoleName:     role.Name,
 			Status:       member.Status,
 			CreatedAt:    member.CreatedAt,
+			User: schemas.OrgUserResponse{
+				ID:    memberInfo.User.ID,
+				Name:  memberInfo.User.Name,
+				Email: memberInfo.User.Email,
+			},
 		},
 	}
 }

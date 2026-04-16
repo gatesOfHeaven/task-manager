@@ -3,13 +3,13 @@ package httplib
 import (
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
-	"task-manager/internal/db"
 	"task-manager/pkg"
-	"task-manager/pkg/dblib"
+	"task-manager/pkg/loglib"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/valyala/fasthttp"
@@ -31,11 +31,7 @@ type Request[P any, Q any, B any, H any] struct {
 
 var validate = validator.New()
 
-func (r *Request[P, Q, B, H]) Db() *db.Queries {
-	return db.New(dblib.DbCtx)
-}
-
-func NewRequest[P any, Q any, B any, H any](ctx *fasthttp.RequestCtx) (*Request[P, Q, B, H], []FieldError) {
+func NewRequest[P any, Q any, B any, H any](ctx *fasthttp.RequestCtx) (*Request[P, Q, B, H], bool) {
 	r := &Request[P, Q, B, H]{Ctx: ctx}
 	var errs []FieldError
 
@@ -43,8 +39,20 @@ func NewRequest[P any, Q any, B any, H any](ctx *fasthttp.RequestCtx) (*Request[
 	errs = append(errs, r.bindPath()...)
 	errs = append(errs, r.bindQuery()...)
 	errs = append(errs, r.bindHeaders()...)
+	errs = append(errs, r.bindCookies()...)
 
-	return r, errs
+	if len(errs) > 0 {
+		loglib.Logger.Debug().Interface("errors", errs).Msg("Validation errors in request")
+		Response[[]FieldError]{
+			StatusCode: http.StatusUnprocessableEntity,
+			Message: ResponseMessage{
+				Code: "validation-error",
+				Text: "There were validation errors",
+			},
+			Data: errs,
+		}.Send(r.Ctx)
+	}
+	return r, len(errs) == 0
 }
 
 func (r *Request[P, Q, B, H]) bindBody() []FieldError {
@@ -66,7 +74,7 @@ func (r *Request[P, Q, B, H]) bindBody() []FieldError {
 		})
 	}
 
-	validationErrs := validateStruct(r.Body, "body")
+	validationErrs := validateByTag(r.Body, "json")
 	errs = append(errs, validationErrs...)
 	return errs
 }
@@ -106,7 +114,7 @@ func (r *Request[P, Q, B, H]) bindPath() []FieldError {
 		}
 	}
 
-	validationErrs := validateStruct(r.PathParams, "path")
+	validationErrs := validateByTag(r.PathParams, "path")
 	errs = append(errs, validationErrs...)
 	return errs
 }
@@ -154,7 +162,7 @@ func (r *Request[P, Q, B, H]) bindQuery() []FieldError {
 		}
 	}
 
-	validationErrs := validateStruct(r.QueryParams, "query")
+	validationErrs := validateByTag(r.QueryParams, "query")
 	errs = append(errs, validationErrs...)
 	return errs
 }
@@ -176,25 +184,77 @@ func (r *Request[P, Q, B, H]) bindHeaders() []FieldError {
 		headerStruct.Field(i).SetString(val)
 	}
 
-	validationErrs := validateStruct(r.Headers, "headers")
+	validationErrs := validateByTag(r.Headers, "header")
 	errs = append(errs, validationErrs...)
 	return errs
 }
 
-func validateStruct(data any, location string) []FieldError {
+func (r *Request[P, Q, B, H]) bindCookies() []FieldError {
 	var errs []FieldError
-	if reflect.TypeOf(data) == reflect.TypeOf(pkg.None{}) {
-		return nil
-	}
 
-	if err := validate.Struct(data); err != nil {
-		for _, e := range err.(validator.ValidationErrors) {
-			errs = append(errs, FieldError{
-				Location: fmt.Sprintf("request.%s.%s", location, strings.ToLower(e.Field())),
-				Code:     fmt.Sprintf("validation.error.%s", e.Tag()),
-				Text:     e.Error(),
-			})
+	v := reflect.ValueOf(&r.Headers).Elem()
+	t := v.Type()
+
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+		tag := field.Tag.Get("cookie")
+		if tag == "" {
+			continue
+		}
+
+		val := string(r.Ctx.Request.Header.Cookie(tag))
+		if val == "" {
+			continue
+		}
+
+		switch field.Type.Kind() {
+		case reflect.String:
+			v.Field(i).SetString(val)
+		case reflect.Int:
+			iVal, err := strconv.Atoi(val)
+			if err != nil {
+				errs = append(errs, FieldError{
+					Location: fmt.Sprintf("request.cookies.%s", tag),
+					Code:     "validation.cookie.integer",
+					Text:     err.Error(),
+				})
+				continue
+			}
+			v.Field(i).SetInt(int64(iVal))
 		}
 	}
+
+	errs = append(errs, validateByTag(r.Headers, "cookie")...)
+	return errs
+}
+
+func validateByTag(data any, tag string) []FieldError {
+	var errs []FieldError
+
+	v := reflect.ValueOf(data)
+	t := reflect.TypeOf(data)
+	if v.Kind() == reflect.Pointer {
+		v = v.Elem()
+		t = t.Elem()
+	}
+
+	for i := 0; i < t.NumField(); i++ {
+		field := t.Field(i)
+		if field.Tag.Get(tag) == "" {
+			continue
+		}
+
+		err := validate.Var(v.Field(i).Interface(), field.Tag.Get("validate"))
+		if err != nil {
+			for _, e := range err.(validator.ValidationErrors) {
+				errs = append(errs, FieldError{
+					Location: fmt.Sprintf("request.%s.%s", tag, strings.ToLower(field.Name)),
+					Code:     fmt.Sprintf("validation.error.%s", e.Tag()),
+					Text:     e.Error(),
+				})
+			}
+		}
+	}
+
 	return errs
 }

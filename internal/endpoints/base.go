@@ -5,176 +5,85 @@ import (
 	"task-manager/internal/endpoints/auth"
 	"task-manager/internal/endpoints/gitlab"
 	"task-manager/internal/endpoints/organizations"
-	"task-manager/internal/endpoints/permissions"
 	orgmembers "task-manager/internal/endpoints/organizations/members"
 	orgroles "task-manager/internal/endpoints/organizations/roles"
+	"task-manager/internal/endpoints/permissions"
 	"task-manager/internal/endpoints/projects"
 	projmembers "task-manager/internal/endpoints/projects/members"
 	projroles "task-manager/internal/endpoints/projects/roles"
 	"task-manager/internal/endpoints/users"
+	"task-manager/internal/middlewares"
 	"task-manager/pkg/httplib"
-	"task-manager/pkg/middleware"
 
 	"github.com/fasthttp/router"
 )
 
 func Init(r *router.Router) {
 	// ── Users ─────────────────────────────────────────────────────────────────
-	httplib.RegisterProtectedEndpoint(r, users.GetUserMeEndpoint{},
-		middleware.RequireAuth,
-	)
-	httplib.RegisterProtectedEndpoint(r, users.SearchUsersEndpoint{},
-		middleware.RequireAuth,
-	)
+	set(r, users.GetUserMeEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, users.SearchUsersEndpoint{}, middlewares.AuthInDBMiddleware)
 
 	// ── Permissions ───────────────────────────────────────────────────────────
-	httplib.RegisterEndpoint(r, permissions.ListOrgPermissionsEndpoint{})
-	httplib.RegisterEndpoint(r, permissions.ListProjectPermissionsEndpoint{})
+	set(r, permissions.ListOrgPermissionsEndpoint{})
+	set(r, permissions.ListProjectPermissionsEndpoint{})
 
 	// ── Legacy / Keycloak ─────────────────────────────────────────────────────
-	httplib.RegisterEndpoint(r, auth.AuthByOTPEndpoint{})
-	httplib.RegisterEndpoint(r, gitlab.WebhooksPushEndpoint{})
-	httplib.RegisterEndpoint(r, gitlab.WebhooksMergeRequestEndpoint{})
+	set(r, auth.AuthByOTPEndpoint{})
+	set(r, auth.MeEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, auth.RefreshTokensEndpoint{})
+	set(r, auth.LogoutEndpoint{})
 
-	// ── Auth (public) ─────────────────────────────────────────────────────────
-	httplib.RegisterEndpoint(r, auth.RegisterEndpoint{})
-	httplib.RegisterEndpoint(r, auth.LoginEndpoint{})
-	httplib.RegisterEndpoint(r, auth.RefreshEndpoint{})
-	httplib.RegisterEndpoint(r, auth.LogoutEndpoint{})
-	httplib.RegisterEndpoint(r, auth.VerifyEmailEndpoint{})
-	httplib.RegisterEndpoint(r, auth.ResendVerificationEndpoint{})
+	// ── GitLab Webhooks ───────────────────────────────────────────────────────
+	set(r, gitlab.WebhooksPushEndpoint{})
+	set(r, gitlab.WebhooksMergeRequestEndpoint{})
 
 	// ── Organizations ─────────────────────────────────────────────────────────
-	httplib.RegisterProtectedEndpoint(r, organizations.ListOrgsEndpoint{},
-		middleware.RequireAuth,
-	)
-	httplib.RegisterProtectedEndpoint(r, organizations.CreateOrgEndpoint{},
-		middleware.RequireAuth,
-	)
-	httplib.RegisterProtectedEndpoint(r, organizations.GetOrgEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembership,
-	)
-	httplib.RegisterProtectedEndpoint(r, organizations.GetOrgMeEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembership,
-	)
-	httplib.RegisterProtectedEndpoint(r, organizations.UpdateOrgEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgPermission(db.OrgPermissionOrgUpdate),
-	)
-	httplib.RegisterProtectedEndpoint(r, organizations.DeleteOrgEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgPermission(db.OrgPermissionOrgDelete),
-	)
+	set(r, organizations.ListOrgsEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, organizations.CreateOrgEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, organizations.GetOrgEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, organizations.GetOrgMeEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, organizations.UpdateOrgEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+	set(r, organizations.DeleteOrgEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgDelete))
 
 	// ── Organization Invites ──────────────────────────────────────────────────
-	httplib.RegisterProtectedEndpoint(r, organizations.SendInviteEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembersPermission(db.OrgMembersPermissionMembersInvite),
-	)
-	httplib.RegisterProtectedEndpoint(r, organizations.AcceptInviteEndpoint{},
-		middleware.RequireAuth,
-	)
+	set(r, organizations.SendInviteEndpoint{}, middlewares.OrganizationMemberInvitationPermissionMiddleware(db.OrgMembersPermissionMembersInvite))
+	set(r, organizations.AcceptInviteEndpoint{}, middlewares.AuthInDBMiddleware)
 
 	// ── Organization Members ──────────────────────────────────────────────────
-	httplib.RegisterProtectedEndpoint(r, orgmembers.CreateMemberEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembersPermission(db.OrgMembersPermissionMembersInvite),
-	)
-	httplib.RegisterProtectedEndpoint(r, orgmembers.ListMembersEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembership,
-	)
-	httplib.RegisterProtectedEndpoint(r, orgmembers.UpdateMemberEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembersPermission(db.OrgMembersPermissionMembersUpdate),
-	)
-	httplib.RegisterProtectedEndpoint(r, orgmembers.DeleteMemberEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembersPermission(db.OrgMembersPermissionMembersDelete),
-	)
+	set(r, orgmembers.CreateMemberEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+	set(r, orgmembers.ListMembersEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, orgmembers.UpdateMemberEndpoint{}, middlewares.OrganizationMemberPermissionMiddleware(db.OrgMembersPermissionMembersUpdate))
+	set(r, orgmembers.DeleteMemberEndpoint{}, middlewares.OrganizationMemberPermissionMiddleware(db.OrgMembersPermissionMembersDelete))
 
 	// ── Organization Roles ────────────────────────────────────────────────────
-	httplib.RegisterProtectedEndpoint(r, orgroles.ListRolesEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembership,
-	)
-	httplib.RegisterProtectedEndpoint(r, orgroles.CreateRoleEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgRolesPermission(db.OrgRolesPermissionRolesCreate),
-	)
-	httplib.RegisterProtectedEndpoint(r, orgroles.UpdateRoleEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgRolesPermission(db.OrgRolesPermissionRolesUpdate),
-	)
-	httplib.RegisterProtectedEndpoint(r, orgroles.DeleteRoleEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgRolesPermission(db.OrgRolesPermissionRolesDelete),
-	)
+	set(r, orgroles.ListRolesEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, orgroles.CreateRoleEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+	set(r, orgroles.UpdateRoleEndpoint{}, middlewares.OrganizationRolePermissionMiddleware(db.OrgRolesPermissionRolesUpdate))
+	set(r, orgroles.DeleteRoleEndpoint{}, middlewares.OrganizationRolePermissionMiddleware(db.OrgRolesPermissionRolesDelete))
 
 	// ── Projects ──────────────────────────────────────────────────────────────
-	httplib.RegisterProtectedEndpoint(r, projects.CreateProjectEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgPermission(db.OrgPermissionOrgUpdate),
-	)
-	httplib.RegisterProtectedEndpoint(r, projects.ListProjectsEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembership,
-	)
-	httplib.RegisterProtectedEndpoint(r, projects.GetProjectEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembership,
-	)
-	httplib.RegisterProtectedEndpoint(r, projects.GetProjectMeEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireOrgMembership,
-	)
-	httplib.RegisterProtectedEndpoint(r, projects.UpdateProjectEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectUpdate),
-	)
-	httplib.RegisterProtectedEndpoint(r, projects.DeleteProjectEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectDelete),
-	)
+	set(r, projects.CreateProjectEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+	set(r, projects.ListProjectsEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, projects.GetProjectEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, projects.GetProjectMeEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, projects.UpdateProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectUpdate))
+	set(r, projects.DeleteProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectDelete))
+
 
 	// ── Project Members ───────────────────────────────────────────────────────
-	httplib.RegisterProtectedEndpoint(r, projmembers.CreateProjectMemberEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageMembers),
-	)
-	httplib.RegisterProtectedEndpoint(r, projmembers.ListProjectMembersEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectRead),
-	)
-	httplib.RegisterProtectedEndpoint(r, projmembers.UpdateProjectMemberEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageMembers),
-	)
-	httplib.RegisterProtectedEndpoint(r, projmembers.DeleteProjectMemberEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageMembers),
-	)
+	set(r, projmembers.CreateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
+	set(r, projmembers.ListProjectMembersEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
+	set(r, projmembers.UpdateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
+	set(r, projmembers.DeleteProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
+
 
 	// ── Project Roles ─────────────────────────────────────────────────────────
-	httplib.RegisterProtectedEndpoint(r, projroles.CreateProjectRoleEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageRoles),
-	)
-	httplib.RegisterProtectedEndpoint(r, projroles.ListProjectRolesEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireAnyProjectPermission(
-			db.ProjectPermissionProjectRead,
-			db.ProjectPermissionProjectManageRoles,
-		),
-	)
-	httplib.RegisterProtectedEndpoint(r, projroles.UpdateProjectRoleEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageRoles),
-	)
-	httplib.RegisterProtectedEndpoint(r, projroles.DeleteProjectRoleEndpoint{},
-		middleware.RequireAuth,
-		middleware.RequireProjectPermission(db.ProjectPermissionProjectManageRoles),
-	)
+	set(r, projroles.CreateProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
+	set(r, projroles.ListProjectRolesEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
+	set(r, projroles.UpdateProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
+	set(r, projroles.DeleteProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
+}
+
+func set[P, Q, B, H, R any](r *router.Router, endpoint httplib.Endpoint[P, Q, B, H, R], mws ...httplib.Middleware) {
+	httplib.RegisterEndpoint(r, endpoint, middlewares.WithDefaultMiddlewares(mws))
 }

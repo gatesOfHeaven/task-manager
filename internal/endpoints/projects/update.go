@@ -1,59 +1,42 @@
 package projects
 
 import (
-	"context"
-	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
-	"task-manager/pkg/conv"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
-
-	"github.com/jackc/pgx/v5"
 )
 
 type UpdateProjectEndpoint struct{}
 
-func (UpdateProjectEndpoint) GetPath() string    { return "/api/v1/organizations/{orgId}/projects/{projectId}" }
-func (UpdateProjectEndpoint) GetMethod() string  { return "PATCH" }
+func (UpdateProjectEndpoint) GetPath() string {
+	return "/api/v1/organizations/{orgId}/projects/{projectId}"
+}
+func (UpdateProjectEndpoint) GetMethod() string  { return http.MethodPatch }
 func (UpdateProjectEndpoint) GetSummary() string { return "Update a project" }
 
 func (UpdateProjectEndpoint) Handle(
-	req httplib.Request[schemas.ProjectPathParams, pkg.None, schemas.UpdateProjectBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.UpdateProjectBody, pkg.None],
 ) httplib.Response[schemas.ProjectResponse] {
-	ctx := context.Background()
-	q := req.Db()
-
-	projectID, err := conv.ParseUUID(req.PathParams.ProjectID)
-	if err != nil {
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusNotFound, Message: httplib.ResponseMessage{Code: "not-found", Text: "Project not found"}}
-	}
-
-	existing, err := q.GetProjectByID(ctx, projectID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusNotFound, Message: httplib.ResponseMessage{Code: "not-found", Text: "Project not found"}}
-		}
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
-	}
-
+	existing := httplib.Resolve[db.Project](req.Ctx)
 	name := existing.Name
 	if req.Body.Name != "" {
 		name = req.Body.Name
 	}
 	description := existing.Description
 	if req.Body.Description != "" {
-		description = conv.NullText(req.Body.Description)
+		description = dblib.NullText(req.Body.Description)
 	}
 
-	project, err := q.UpdateProject(ctx, db.UpdateProjectParams{
-		ID:          projectID,
+	project, err := dblib.Queries().UpdateProject(req.Ctx, db.UpdateProjectParams{
+		ID:          existing.ID,
 		Name:        name,
 		Description: description,
 	})
 	if err != nil {
-		return httplib.Response[schemas.ProjectResponse]{StatusCode: http.StatusInternalServerError, Message: httplib.ResponseMessage{Code: "internal-error", Text: "Internal server error"}}
+		return httplib.ErrInternal[schemas.ProjectResponse](err)
 	}
 
 	return httplib.Response[schemas.ProjectResponse]{
