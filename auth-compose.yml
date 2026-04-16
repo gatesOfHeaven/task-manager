@@ -25,6 +25,8 @@ services:
       KC_HOSTNAME_ADMIN: auth.stackview.me
 
       TZ: ${TZ}
+    volumes:
+      - ./.auth:/opt/keycloak/themes
     ports:
       - "${KEYCLOAK_PORT}:8080"
     networks:
