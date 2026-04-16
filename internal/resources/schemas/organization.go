@@ -44,18 +44,6 @@ type CreateOrgRoleBody struct {
 	RolesPermissions   []string `json:"rolesPermissions"`
 }
 
-// ── Path params ───────────────────────────────────────────────────────────────
-
-type OrgMemberPathParams struct {
-	OrgID    string `path:"orgId"    validate:"required,uuid"`
-	MemberID string `path:"memberId" validate:"required,uuid"`
-}
-
-type OrgRolePathParams struct {
-	OrgID  string `path:"orgId"  validate:"required"`
-	RoleID string `path:"roleId" validate:"required"`
-}
-
 // ── Response bodies ───────────────────────────────────────────────────────────
 
 type OrgResponse struct {

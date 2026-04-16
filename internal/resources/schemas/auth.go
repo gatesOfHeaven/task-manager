@@ -8,17 +8,6 @@ import (
 
 // ── v1 auth schemas ───────────────────────────────────────────────────────────
 
-type RegisterBody struct {
-	Name     string `json:"name"     validate:"required"`
-	Email    string `json:"email"    validate:"required,email"`
-	Password string `json:"password" validate:"required,min=8"`
-}
-
-type LoginBody struct {
-	Email    string `json:"email"    validate:"required,email"`
-	Password string `json:"password" validate:"required"`
-}
-
 type UserResponse struct {
 	ID    pgtype.UUID `json:"id"`
 	Name  string      `json:"name"`

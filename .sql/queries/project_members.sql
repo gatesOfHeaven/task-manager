@@ -14,12 +14,6 @@ where project    = $1
   and "user"     = $2
   and deleted_at is null;
 
--- name: ListProjectMembers :many
-select * from project_members
-where project    = $1
-  and deleted_at is null
-order by created_at desc;
-
 -- name: ListProjectMembersWithDetails :many
 select
     sqlc.embed(pm),
@@ -31,13 +25,6 @@ join project_roles r on r.id = pm.role
 where pm.project    = $1
   and pm.deleted_at is null
 order by pm.created_at desc;
-
--- name: ListProjectMembersByStatus :many
-select * from project_members
-where project    = $1
-  and status     = $2
-  and deleted_at is null
-order by created_at desc;
 
 -- name: UpdateProjectMemberRole :one
 update project_members

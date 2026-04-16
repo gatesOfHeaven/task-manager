@@ -30,19 +30,6 @@ where organization = $1
   and "user"       = $2
   and deleted_at   is null;
 
--- name: ListOrganizationMembers :many
-select * from organization_members
-where organization = $1
-  and deleted_at   is null
-order by created_at desc;
-
--- name: ListOrganizationMembersByStatus :many
-select * from organization_members
-where organization = $1
-  and status       = $2
-  and deleted_at   is null
-order by created_at desc;
-
 -- name: UpdateOrganizationMember :one
 update organization_members
 set role       = $2,
@@ -51,16 +38,6 @@ set role       = $2,
 where id         = $1
   and deleted_at is null
 returning *;
-
--- name: ListOrganizationMembersWithUsers :many
-select
-    sqlc.embed(m),
-    sqlc.embed(u)
-from organization_members m
-join users u on u.id = m."user"
-where m.organization = $1
-  and m.deleted_at   is null
-order by m.created_at desc;
 
 -- name: GetOrganizationMemberWithRole :one
 select
