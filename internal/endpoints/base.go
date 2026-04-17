@@ -11,6 +11,7 @@ import (
 	"task-manager/internal/endpoints/projects"
 	projmembers "task-manager/internal/endpoints/projects/members"
 	projroles "task-manager/internal/endpoints/projects/roles"
+	sprinttasks "task-manager/internal/endpoints/projects/sprints/tasks"
 	"task-manager/internal/endpoints/users"
 	"task-manager/internal/middlewares"
 	"task-manager/pkg/httplib"
@@ -82,6 +83,9 @@ func Init(r *router.Router) {
 	set(r, projroles.ListProjectRolesEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
 	set(r, projroles.UpdateProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
 	set(r, projroles.DeleteProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
+
+	// ── Sprint Tasks ──────────────────────────────────────────────────────────
+	set(r, sprinttasks.CreateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskCreate))
 }
 
 func set[P, Q, B, H, R any](r *router.Router, endpoint httplib.Endpoint[P, Q, B, H, R], mws ...httplib.Middleware) {
