@@ -114,31 +114,3 @@ func (q *Queries) SearchUsersByEmail(ctx context.Context, arg SearchUsersByEmail
 	}
 	return items, nil
 }
-
-const upsertUser = `-- name: UpsertUser :one
-insert into users (id, name, email)
-values ($1, $2, $3)
-on conflict (email) do update
-  set name = excluded.name
-returning id, name, email, hashed_password, email_verified, created_at
-`
-
-type UpsertUserParams struct {
-	ID    pgtype.UUID
-	Name  string
-	Email string
-}
-
-func (q *Queries) UpsertUser(ctx context.Context, arg UpsertUserParams) (User, error) {
-	row := q.db.QueryRow(ctx, upsertUser, arg.ID, arg.Name, arg.Email)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.Email,
-		&i.HashedPassword,
-		&i.EmailVerified,
-		&i.CreatedAt,
-	)
-	return i, err
-}
