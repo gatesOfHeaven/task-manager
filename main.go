@@ -28,6 +28,17 @@ func main() {
 	r.NotFound = httplib.NotFoundHandler
 	r.MethodNotAllowed = httplib.NotFoundHandler
 	r.PanicHandler = httplib.InternalServerErrorHandler
+	r.GlobalOPTIONS = func(ctx *fasthttp.RequestCtx) {
+		origin := string(ctx.Request.Header.Peek("Origin"))
+		if origin == "" {
+			origin = "*"
+		}
+		ctx.Response.Header.Set("Access-Control-Allow-Origin", origin)
+		ctx.Response.Header.Set("Access-Control-Allow-Credentials", "true")
+		ctx.Response.Header.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		ctx.Response.Header.Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		ctx.SetStatusCode(fasthttp.StatusNoContent)
+	}
 	r.GET("/openapi.json", httplib.SwaggerJSONHandler)
 	r.GET("/openapi.yaml", httplib.SwaggerYAMLHandler)
 	r.GET("/swagger-ui", httplib.SwaggerUIHandler)

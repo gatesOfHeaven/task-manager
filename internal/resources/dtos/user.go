@@ -23,7 +23,7 @@ type Token struct {
 }
 
 func (t Token) ExpiresInDuration() time.Duration {
-	return time.Duration(t.ExpiresIn)
+	return time.Duration(t.ExpiresIn) * time.Second
 }
 
 func (u UserDTO) GetName() string {
