@@ -1,7 +1,6 @@
 .env
 /.secrets
 /.volumes
-/internal/db
 /tmp
 .claude
 openspec

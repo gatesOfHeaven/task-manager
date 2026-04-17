@@ -69,6 +69,6 @@ func OrganizationMemberPermissionMiddleware(permission db.OrgMembersPermission) 
 }
 
 type OrganizationMemberSubjectPathParams struct {
-	OrganizationPathParams
+	OrgID    string `path:"orgId" validate:"required,uuid"`
 	MemberID string `path:"memberId" validate:"required,uuid"`
 }

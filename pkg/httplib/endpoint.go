@@ -43,7 +43,19 @@ func RegisterEndpoint[P, Q, B, H, R any](r *router.Router, endpoint Endpoint[P, 
 		panic("unsupported HTTP method: " + method)
 	}
 
-	op := GenerateSwaggerEndpoint[P, Q, B, H, R](path, method, endpoint.GetSummary())
+	r.OPTIONS(path, func(ctx *fasthttp.RequestCtx) {
+		origin := string(ctx.Request.Header.Peek("Origin"))
+		if origin == "" {
+			origin = "*"
+		}
+		ctx.Response.Header.Set("Access-Control-Allow-Origin", origin)
+		ctx.Response.Header.Set("Access-Control-Allow-Credentials", "true")
+		ctx.Response.Header.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+		ctx.Response.Header.Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
+		ctx.SetStatusCode(fasthttp.StatusNoContent)
+	})
+
+op := GenerateSwaggerEndpoint[P, Q, B, H, R](path, method, endpoint.GetSummary())
 	for _, m := range resolvedMiddlewares {
 		if m.OpenApi != nil {
 			m.OpenApi(op)

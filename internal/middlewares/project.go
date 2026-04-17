@@ -64,6 +64,6 @@ func ProjectPermissionMiddleware(permission db.ProjectPermission) httplib.Middle
 }
 
 type ProjectPathParams struct {
-	OrganizationPathParams
+	OrgID     string `path:"orgId" validate:"required,uuid"`
 	ProjectID string `path:"projectId" validate:"required,uuid"`
 }
