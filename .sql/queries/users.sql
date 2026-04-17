@@ -3,6 +3,13 @@ insert into users (id, name, email)
 values ($1, $2, $3)
 returning *;
 
+-- name: UpsertUser :one
+insert into users (id, name, email)
+values ($1, $2, $3)
+on conflict (email) do update
+  set name = excluded.name
+returning *;
+
 -- name: GetUserByID :one
 select * from users
 where id = $1;

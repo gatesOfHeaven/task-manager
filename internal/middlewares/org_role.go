@@ -55,6 +55,6 @@ func OrganizationRolePermissionMiddleware(permission db.OrgRolesPermission) http
 }
 
 type OrganizationRolePathParams struct {
-	OrganizationPathParams
+	OrgID  string `path:"orgId" validate:"required,uuid"`
 	RoleID string `path:"roleId" validate:"required,uuid"`
 }
