@@ -41,7 +41,7 @@ FROM projects p
 JOIN project_members m
   ON m.project = p.id
 JOIN organizations o
-  ON o.id = m.organization
+  ON o.id = p.organization
 JOIN project_roles r
   ON r.id = m.role
 JOIN users u

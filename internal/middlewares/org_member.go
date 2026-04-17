@@ -15,7 +15,7 @@ import (
 func OrganizationMemberInvitationPermissionMiddleware(permission db.OrgMembersPermission) httplib.Middleware {
 	return httplib.Middleware{
 		ID:            fmt.Sprintf("organization-member-%s", permission),
-		PreRequisites: []httplib.Middleware{OrganizationPermissionMiddleware(db.OrgPermissionOrgRead)},
+		PreRequisites: []httplib.Middleware{organizationMembershipMiddleware},
 
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 			if slices.Contains(httplib.Resolve[db.OrganizationRole](ctx).MembersPermissions, permission) {
@@ -52,11 +52,6 @@ func OrganizationMemberPermissionMiddleware(permission db.OrgMembersPermission) 
 					return
 				}
 				httplib.ErrInternal[pkg.None](err).Send(ctx)
-				return
-			}
-
-			if slices.Contains(memberInfo.OrganizationRole.MembersPermissions, permission) {
-				httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
 				return
 			}
 			httplib.Provide(ctx, memberInfo)
