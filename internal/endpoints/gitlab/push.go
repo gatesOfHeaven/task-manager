@@ -11,10 +11,8 @@ import (
 
 type WebhooksPushEndpoint struct{}
 
-func (WebhooksPushEndpoint) GetPath() string { return "/api/v1/gitlab/webhooks/push" }
-
-func (WebhooksPushEndpoint) GetMethod() string { return http.MethodPost }
-
+func (WebhooksPushEndpoint) GetPath()    string { return "/api/v1/gitlab/webhooks/push" }
+func (WebhooksPushEndpoint) GetMethod()  string { return http.MethodPost }
 func (WebhooksPushEndpoint) GetSummary() string {
 	return "Receive GitLab webhooks for push events"
 }
