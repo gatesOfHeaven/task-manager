@@ -17,7 +17,7 @@ func (DeleteRoleEndpoint) GetSummary() string { return "Delete an organization r
 func (DeleteRoleEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[pkg.None] {
-	roleID := httplib.Resolve[db.OrganizationRoleContextRow](req.Ctx).OrganizationRole.ID
+	roleID := httplib.Resolve[db.OrganizationRoleContextRow](req.Ctx).TargetRoleID
 	if _, err := dblib.Queries().DeleteOrganizationRole(req.Ctx, roleID); err != nil {
 		if dblib.NoRowsErr(err) {
 			return httplib.ErrNotFound[pkg.None]("Role not found")

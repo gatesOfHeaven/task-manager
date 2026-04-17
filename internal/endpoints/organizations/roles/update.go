@@ -33,7 +33,7 @@ func (UpdateRoleEndpoint) Handle(
 	}
 
 	role, err := dblib.Queries().UpdateOrganizationRole(context.Background(), db.UpdateOrganizationRoleParams{
-		ID:                 httplib.Resolve[db.OrganizationRoleContextRow](req.Ctx).OrganizationRole.ID,
+		ID:                 httplib.Resolve[db.OrganizationRoleContextRow](req.Ctx).TargetRoleID,
 		Name:               req.Body.Name,
 		OrgPermissions:     orgPerms,
 		MembersPermissions: membersPerms,

@@ -34,7 +34,7 @@ type CreateOrgMemberBody struct {
 
 type UpdateOrgMemberBody struct {
 	RoleID string `json:"roleId"  validate:"required,uuid"`
-	Status string `json:"status"  validate:"required"`
+	Status string `json:"status"`
 }
 
 type CreateOrgRoleBody struct {

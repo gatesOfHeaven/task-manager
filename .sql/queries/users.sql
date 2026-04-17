@@ -21,7 +21,6 @@ where email = $1;
 -- name: SearchUsersByEmail :many
 select id, name, email from users
 where email ilike $1 || '%'
-  and email_verified = true
   and id != $2
 order by email
 limit 10;

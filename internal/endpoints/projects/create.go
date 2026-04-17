@@ -3,7 +3,6 @@ package projects
 import (
 	"net/http"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
@@ -20,18 +19,15 @@ func (CreateProjectEndpoint) GetSummary() string { return "Create a project" }
 func (CreateProjectEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.CreateProjectBody, pkg.None],
 ) httplib.Response[schemas.ProjectResponse] {
-	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
+	orgMember := httplib.Resolve[db.OrganizationMember](req.Ctx)
 	orgID := httplib.Resolve[db.Organization](req.Ctx).ID
-	userID, err := dblib.ParseUUID(me.ID)
-	if err != nil {
-		return httplib.ErrInternal[schemas.ProjectResponse](err)
-	}
+	userID := orgMember.User
 
 	project, err := dblib.Transaction(req.Ctx, "create project", func(q *db.Queries) (db.Project, error) {
 		// 1. Create project.
 		project, err := q.CreateProject(req.Ctx, db.CreateProjectParams{
 			Organization: orgID,
-			Owner:        userID,
+			Owner:        orgMember.ID,
 			Name:         req.Body.Name,
 			Description:  dblib.NullText(req.Body.Description),
 		})
@@ -48,6 +44,11 @@ func (CreateProjectEndpoint) Handle(
 				db.ProjectPermissionProjectRead,
 				db.ProjectPermissionProjectUpdate,
 				db.ProjectPermissionProjectDelete,
+				db.ProjectPermissionProjectManageMembers,
+				db.ProjectPermissionProjectManagePlugins,
+				db.ProjectPermissionProjectManageRepositories,
+				db.ProjectPermissionProjectManageRoles,
+				db.ProjectPermissionProjectManageSprints,
 			},
 			TaskPermissions: []db.TaskPermission{
 				db.TaskPermissionTaskAssign,
@@ -72,26 +73,6 @@ func (CreateProjectEndpoint) Handle(
 			return project, err
 		}
 
-		// 4. Add all org admins (members whose role has all org permissions) as project admins,
-		orgAdmins, err := q.ListOrganizationAdminMembers(req.Ctx, orgID)
-		if err != nil && !dblib.NoRowsErr(err) {
-			return project, err
-		}
-
-		// skipping the creator who was already added.
-		for _, admin := range orgAdmins {
-			if admin.User == userID {
-				continue // already added as creator
-			}
-			if _, err = q.CreateProjectMember(req.Ctx, db.CreateProjectMemberParams{
-				Project: project.ID,
-				User:    admin.User,
-				Role:    adminRole.ID,
-				Status:  db.MemberStatusActive,
-			}); err != nil {
-				return project, err
-			}
-		}
 		return project, nil
 	})
 	if err != nil {

@@ -35,10 +35,15 @@ func (UpdateMemberEndpoint) Handle(
 		return httplib.ErrInternal[schemas.OrgMemberResponse](err)
 	}
 
+	status := memberInfo.OrganizationMember.Status
+	if req.Body.Status != "" {
+		status = db.MemberStatus(req.Body.Status)
+	}
+
 	member, err := q.UpdateOrganizationMember(req.Ctx, db.UpdateOrganizationMemberParams{
 		ID:     memberInfo.OrganizationMember.ID,
 		Role:   role.ID,
-		Status: db.MemberStatus(req.Body.Status),
+		Status: status,
 	})
 	if err != nil {
 		return httplib.ErrInternal[schemas.OrgMemberResponse](err)
