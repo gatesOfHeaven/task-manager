@@ -43,10 +43,10 @@ func (UpdateRepositoryEndpoint) Handle(
 	}
 
 	secretExpiresAt := existing.SecretExpiresAt
-	if req.Body.SecretExpiresAt != "" {
-		parsedSecretExpiresAt, err := dblib.ParseTimestamp(req.Body.SecretExpiresAt)
+	if req.Body.ExpirationDate != "" {
+		parsedSecretExpiresAt, err := dblib.ParseUTCTimestampToLocal(req.Body.ExpirationDate)
 		if err != nil {
-			return httplib.ErrUnprocessable[schemas.RepositoryResponse]("Invalid secret expiration datetime")
+			return httplib.ErrUnprocessable[schemas.RepositoryResponse]("Invalid expiration date")
 		}
 		secretExpiresAt = parsedSecretExpiresAt
 	}

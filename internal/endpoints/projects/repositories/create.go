@@ -21,9 +21,9 @@ func (CreateRepositoryEndpoint) GetSummary() string { return "Create a project r
 func (CreateRepositoryEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.CreateRepositoryBody, pkg.None],
 ) httplib.Response[schemas.RepositoryResponse] {
-	secretExpiresAt, err := dblib.ParseTimestamp(req.Body.SecretExpiresAt)
+	secretExpiresAt, err := dblib.ParseUTCTimestampToLocal(req.Body.ExpirationDate)
 	if err != nil {
-		return httplib.ErrUnprocessable[schemas.RepositoryResponse]("Invalid secret expiration datetime")
+		return httplib.ErrUnprocessable[schemas.RepositoryResponse]("Invalid expiration date")
 	}
 
 	repository, err := dblib.Queries().CreateRepository(req.Ctx, db.CreateRepositoryParams{

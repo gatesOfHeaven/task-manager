@@ -1,6 +1,12 @@
 package dblib
 
-import "github.com/jackc/pgx/v5/pgtype"
+import (
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
+)
 
 // ParseUUID scans a UUID string into pgtype.UUID.
 func ParseUUID(s string) (pgtype.UUID, error) {
@@ -16,9 +22,40 @@ func NullText(s string) pgtype.Text {
 	return pgtype.Text{String: s, Valid: true}
 }
 
-
 // ParseTimestamp scans a timestamp string into pgtype.Timestamptz.
 func ParseTimestamp(s string) (pgtype.Timestamptz, error) {
 	var t pgtype.Timestamptz
 	return t, t.Scan(s)
+}
+
+// ParseUTCTimestampToLocal parses UTC date/datetime input and converts it to local timezone.
+func ParseUTCTimestampToLocal(s string) (pgtype.Timestamptz, error) {
+	value := strings.TrimSpace(s)
+	if value == "" {
+		return pgtype.Timestamptz{}, fmt.Errorf("empty timestamp")
+	}
+
+	var (
+		parsed time.Time
+		err    error
+	)
+
+	// RFC3339 timestamps with timezone info are treated as UTC input.
+	parsed, err = time.Parse(time.RFC3339Nano, value)
+	if err != nil {
+		parsed, err = time.Parse(time.RFC3339, value)
+	}
+
+	// Support date-only input as midnight UTC.
+	if err != nil {
+		parsed, err = time.ParseInLocation("2006-01-02", value, time.UTC)
+	}
+
+	if err != nil {
+		return pgtype.Timestamptz{}, err
+	}
+
+	localTime := parsed.In(time.Local)
+	var t pgtype.Timestamptz
+	return t, t.Scan(localTime)
 }

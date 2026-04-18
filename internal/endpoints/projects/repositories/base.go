@@ -12,7 +12,6 @@ func toRepositoryResponse(repository db.Repository) schemas.RepositoryResponse {
 		GitHostType:     repository.GithostType,
 		GitHostURL:      repository.GithostUrl,
 		InternalID:      repository.InternalID,
-		SecretKey:       repository.SecretKey,
 		SecretExpiresAt: repository.SecretExpiresAt,
 		CreatedAt:       repository.CreatedAt,
 		UpdatedAt:       repository.UpdatedAt,

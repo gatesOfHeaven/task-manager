@@ -70,19 +70,19 @@ type RepositoryPathParams struct {
 // ── Repository request bodies ───────────────────────────────────────────────
 
 type CreateRepositoryBody struct {
-	GitHostType     string `json:"gitHostType"     validate:"required,oneof=gitlab github"`
-	GitHostURL      string `json:"gitHostUrl"      validate:"required,url"`
-	InternalID      string `json:"internalId"      validate:"required"`
-	SecretKey       string `json:"secretKey"       validate:"required"`
-	SecretExpiresAt string `json:"secretExpiresAt" validate:"required"`
+	GitHostType    string `json:"gitHostType"     validate:"required,oneof=gitlab github"`
+	GitHostURL     string `json:"gitHostUrl"      validate:"required,url"`
+	InternalID     string `json:"internalId"      validate:"required"`
+	SecretKey      string `json:"secretKey"       validate:"required"`
+	ExpirationDate string `json:"expirationDate"  validate:"required"`
 }
 
 type UpdateRepositoryBody struct {
-	GitHostType     string `json:"gitHostType"     validate:"omitempty,oneof=gitlab github"`
-	GitHostURL      string `json:"gitHostUrl"      validate:"omitempty,url"`
-	InternalID      string `json:"internalId"`
-	SecretKey       string `json:"secretKey"`
-	SecretExpiresAt string `json:"secretExpiresAt"`
+	GitHostType    string `json:"gitHostType"     validate:"omitempty,oneof=gitlab github"`
+	GitHostURL     string `json:"gitHostUrl"      validate:"omitempty,url"`
+	InternalID     string `json:"internalId"`
+	SecretKey      string `json:"secretKey"`
+	ExpirationDate string `json:"expirationDate"`
 }
 
 type ListRepositoriesQuery struct {
@@ -153,7 +153,6 @@ type RepositoryResponse struct {
 	GitHostType     db.GithostType     `json:"gitHostType"`
 	GitHostURL      string             `json:"gitHostUrl"`
 	InternalID      string             `json:"internalId"`
-	SecretKey       string             `json:"secretKey"`
 	SecretExpiresAt pgtype.Timestamptz `json:"secretExpiresAt"`
 	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt       pgtype.Timestamptz `json:"updatedAt"`
