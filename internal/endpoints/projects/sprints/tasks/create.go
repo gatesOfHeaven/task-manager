@@ -1,6 +1,7 @@
 package tasks
 
 import (
+	"encoding/json"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/dtos"
@@ -54,6 +55,17 @@ func (CreateSprintTaskEndpoint) Handle(
 		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid status ID")
 	}
 
+	status, err := q.GetStatusByID(req.Ctx, statusID)
+	if err != nil {
+		if dblib.NoRowsErr(err) {
+			return httplib.ErrUnprocessable[schemas.TaskResponse]("Status not found")
+		}
+		return httplib.ErrInternal[schemas.TaskResponse](err)
+	}
+	if !status.IsDefault && status.Organization != project.Organization {
+		return httplib.ErrUnprocessable[schemas.TaskResponse]("Status must be a system default or belong to this organization")
+	}
+
 	var parentID pgtype.UUID
 	if req.Body.ParentID != "" {
 		if parentID, err = dblib.ParseUUID(req.Body.ParentID); err != nil {
@@ -73,6 +85,30 @@ func (CreateSprintTaskEndpoint) Handle(
 		return httplib.ErrInternal[schemas.TaskResponse](err)
 	}
 
+	// Assign users if provided.
+	assignees := make([]schemas.AssigneeResponse, 0, len(req.Body.AssigneeIDs))
+	for _, raw := range req.Body.AssigneeIDs {
+		userID, err := dblib.ParseUUID(raw)
+		if err != nil {
+			return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid assignee ID: " + raw)
+		}
+		if _, err = q.AssignTask(req.Ctx, db.AssignTaskParams{TaskID: task.ID, UserID: userID}); err != nil {
+			return httplib.ErrInternal[schemas.TaskResponse](err)
+		}
+		assignees = append(assignees, schemas.AssigneeResponse{ID: userID})
+	}
+
+	// Fetch full assignee names for the response.
+	if len(assignees) > 0 {
+		dbAssignees, err := q.ListTaskAssignees(req.Ctx, task.ID)
+		if err == nil {
+			assignees = make([]schemas.AssigneeResponse, len(dbAssignees))
+			for i, u := range dbAssignees {
+				assignees[i] = schemas.AssigneeResponse{ID: u.ID, Name: u.Name}
+			}
+		}
+	}
+
 	return httplib.Response[schemas.TaskResponse]{
 		StatusCode: http.StatusCreated,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Task created"},
@@ -86,6 +122,22 @@ func (CreateSprintTaskEndpoint) Handle(
 			CreatedBy:   task.CreatedBy,
 			CreatedAt:   task.CreatedAt,
 			UpdatedAt:   task.UpdatedAt,
+			Assignees:   assignees,
 		},
 	}
+}
+
+func unmarshalSprintAssignees(raw interface{}) []schemas.AssigneeResponse {
+	if raw == nil {
+		return []schemas.AssigneeResponse{}
+	}
+	b, ok := raw.([]byte)
+	if !ok {
+		return []schemas.AssigneeResponse{}
+	}
+	var out []schemas.AssigneeResponse
+	if err := json.Unmarshal(b, &out); err != nil {
+		return []schemas.AssigneeResponse{}
+	}
+	return out
 }

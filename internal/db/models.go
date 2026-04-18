@@ -106,6 +106,8 @@ const (
 	OrgPermissionOrgDelete             OrgPermission = "org:delete"
 	OrgPermissionOrgStatistics         OrgPermission = "org:statistics"
 	OrgPermissionOrgManageIntegrations OrgPermission = "org:manage_integrations"
+	OrgPermissionOrgManageTags         OrgPermission = "org:manage_tags"
+	OrgPermissionOrgManageStatus       OrgPermission = "org:manage_status"
 )
 
 func (e *OrgPermission) Scan(src interface{}) error {
@@ -583,6 +585,7 @@ type Status struct {
 	ID           pgtype.UUID
 	CreatedBy    pgtype.UUID
 	Organization pgtype.UUID
+	IsDefault    bool
 	Name         string
 	Description  pgtype.Text
 	CreatedAt    pgtype.Timestamptz
@@ -590,9 +593,18 @@ type Status struct {
 	DeletedAt    pgtype.Timestamptz
 }
 
+type StatusPreference struct {
+	ID       pgtype.UUID
+	StatusID pgtype.UUID
+	OrgID    pgtype.UUID
+	UserID   pgtype.UUID
+	Position int32
+}
+
 type Tag struct {
 	ID             pgtype.UUID
 	OrganizationID pgtype.UUID
+	UserID         pgtype.UUID
 	Name           string
 	Color          string
 	CreatedAt      pgtype.Timestamptz
@@ -617,6 +629,17 @@ type TaskAssignee struct {
 	TaskID    pgtype.UUID
 	UserID    pgtype.UUID
 	CreatedAt pgtype.Timestamptz
+}
+
+type TaskAttachment struct {
+	ID          pgtype.UUID
+	TaskID      pgtype.UUID
+	UploadedBy  pgtype.UUID
+	Filename    string
+	ContentType string
+	MinioKey    string
+	Status      string
+	CreatedAt   pgtype.Timestamptz
 }
 
 type TaskTag struct {

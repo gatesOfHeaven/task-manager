@@ -72,6 +72,11 @@ func (CreateOrgEndpoint) Handle(
 		}); err != nil {
 			return org, err
 		}
+
+		// 4. Seed system status preferences for the new org.
+		if err = q.SeedOrgSystemPreferences(req.Ctx, org.ID); err != nil {
+			return org, err
+		}
 		return org, nil
 	})
 	if err != nil {

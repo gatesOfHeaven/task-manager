@@ -1,0 +1,116 @@
+-- name: CreateTask :one
+insert into tasks (sprint, parent, created_by, title, status, description, pr)
+values ($1, $2, $3, $4, $5, $6, $7)
+returning *;
+
+-- name: CreatePersonalTask :one
+insert into tasks (parent, created_by, title, status, description)
+values ($1, $2, $3, $4, $5)
+returning *;
+
+-- name: GetTaskByID :one
+select * from tasks
+where id         = $1
+  and deleted_at is null;
+
+-- name: ListRootTasksBySprint :many
+select t.*,
+  coalesce(
+    json_agg(json_build_object('id', u.id, 'name', u.name) order by ta.created_at asc)
+    filter (where ta.user_id is not null),
+    '[]'::json
+  ) as assignees
+from tasks t
+left join task_assignees ta on ta.task_id = t.id
+left join users u on u.id = ta.user_id
+where t.sprint     = $1
+  and t.parent     is null
+  and t.deleted_at is null
+group by t.id
+order by t.created_at desc;
+
+-- name: ListTasksBySprint :many
+select t.*,
+  coalesce(
+    json_agg(json_build_object('id', u.id, 'name', u.name) order by ta.created_at asc)
+    filter (where ta.user_id is not null),
+    '[]'::json
+  ) as assignees
+from tasks t
+left join task_assignees ta on ta.task_id = t.id
+left join users u on u.id = ta.user_id
+where t.sprint     = $1
+  and t.deleted_at is null
+group by t.id
+order by t.created_at desc;
+
+-- name: ListSubtasks :many
+select * from tasks
+where parent     = $1
+  and deleted_at is null
+order by created_at asc;
+
+-- name: ListTasksByCreator :many
+select * from tasks
+where created_by = $1
+  and deleted_at is null
+order by created_at desc;
+
+-- name: ListTasksByStatus :many
+select * from tasks
+where status     = $1
+  and deleted_at is null
+order by created_at desc;
+
+-- name: ListMyTasks :many
+select t.*,
+  coalesce(
+    json_agg(json_build_object('id', u.id, 'name', u.name) order by ta2.created_at asc)
+    filter (where ta2.user_id is not null),
+    '[]'::json
+  ) as assignees
+from tasks t
+left join task_assignees ta on ta.task_id = t.id
+left join task_assignees ta2 on ta2.task_id = t.id
+left join users u on u.id = ta2.user_id
+where (t.created_by = $1 or ta.user_id = $1)
+  and t.deleted_at is null
+group by t.id
+order by t.created_at desc;
+
+-- name: UpdateTask :one
+update tasks
+set title       = $2,
+    description = $3,
+    status      = $4,
+    sprint      = $5,
+    pr          = $6,
+    updated_at  = now()
+where id         = $1
+  and deleted_at is null
+returning *;
+
+-- name: UpdatePersonalTask :one
+update tasks
+set title       = $2,
+    description = $3,
+    status      = $4,
+    updated_at  = now()
+where id         = $1
+  and deleted_at is null
+returning *;
+
+-- name: UpdateTaskStatus :one
+update tasks
+set status     = $2,
+    updated_at = now()
+where id         = $1
+  and deleted_at is null
+returning *;
+
+-- name: DeleteTask :one
+update tasks
+set deleted_at = now()
+where id       = $1
+  and deleted_at is null
+returning *;

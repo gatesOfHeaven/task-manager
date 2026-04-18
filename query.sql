@@ -25,14 +25,9 @@ update project_roles
 set permissions = '{project:create,project:read,project:update,project:delete,project:manage_members,project:manage_roles,project:manage_sprints,project:manage_repositories,project:manage_plugins}'
 where id = '8731ffe5-0b62-4ea5-a956-843a2fdbb215';
 
-update project_roles
-set task_permissions = '{task:create,
-    task:read,
-    task:update,
-    task:delete,
-    task:assign,
-    task:manage_tags}'
-where id = '7dc675d6-3dd1-4434-9f6a-6f537ef252eb';
+update organization_roles
+set org_permissions = '{org:read,org:update,org:delete,org:statistics,org:manage_integrations,org:manage_tags,org:manage_status}'
+where id = '95773ed5-2430-466c-8ef8-f82e705fd3e2';
  
  SELECT id, "user", role FROM project_members                                                                                                                     
   WHERE project = '29c79f68-0127-4e67-bca5-e70ecf0d434c';   
@@ -47,5 +42,6 @@ select * from organizations where id = '7116eb0b-9703-4e5b-87cd-0eed5978ef68';
 select * from users where id = '8bfb80c3-d47a-491c-88fa-f18e0f569518';
 WHERE id = '84a65642-7c09-4df8-9933-1a7f2ced7711';        
 
+select * from status_preferences;
 
-select * from project_roles;
+select * from statuses where id = 'ea8ebc5f-d100-4762-a7ec-e421bc5c41e5';
