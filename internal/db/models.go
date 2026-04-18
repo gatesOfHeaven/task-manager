@@ -650,7 +650,8 @@ type Repository struct {
 	Project         pgtype.UUID
 	GithostType     GithostType
 	GithostUrl      string
-	InternalID      string
+	InternalID      int32
+	Name            string
 	SecretKey       string
 	SecretExpiresAt pgtype.Timestamptz
 	CreatedAt       pgtype.Timestamptz

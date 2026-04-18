@@ -72,15 +72,11 @@ type RepositoryPathParams struct {
 type CreateRepositoryBody struct {
 	GitHostType    string `json:"gitHostType"     validate:"required,oneof=gitlab github"`
 	GitHostURL     string `json:"gitHostUrl"      validate:"required,url"`
-	InternalID     string `json:"internalId"      validate:"required"`
 	SecretKey      string `json:"secretKey"       validate:"required"`
 	ExpirationDate string `json:"expirationDate"  validate:"required"`
 }
 
 type UpdateRepositoryBody struct {
-	GitHostType    string `json:"gitHostType"     validate:"omitempty,oneof=gitlab github"`
-	GitHostURL     string `json:"gitHostUrl"      validate:"omitempty,url"`
-	InternalID     string `json:"internalId"`
 	SecretKey      string `json:"secretKey"`
 	ExpirationDate string `json:"expirationDate"`
 }
@@ -149,10 +145,13 @@ type ProjectMemberMeResponse struct {
 
 type RepositoryResponse struct {
 	ID              pgtype.UUID        `json:"id"`
+	Name 		    string             `json:"name"`
+	URL 		    string             `json:"url"`
 	Project         pgtype.UUID        `json:"project"`
 	GitHostType     db.GithostType     `json:"gitHostType"`
 	GitHostURL      string             `json:"gitHostUrl"`
-	InternalID      string             `json:"internalId"`
+	InternalID      int32              `json:"internalId"`
+	IsActive        bool               `json:"isActive"`
 	SecretExpiresAt pgtype.Timestamptz `json:"secretExpiresAt"`
 	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt       pgtype.Timestamptz `json:"updatedAt"`

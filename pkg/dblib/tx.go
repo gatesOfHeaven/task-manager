@@ -21,7 +21,7 @@ func Transaction[T any](ctx context.Context, operation string, callback func(*db
 	defer func() {
 		if r := recover(); r != nil {
 			if !committed {
-				_ = tx.Rollback(ctx)
+				tx.Rollback(ctx)
 			}
 			panic(r)
 		}
@@ -33,6 +33,7 @@ func Transaction[T any](ctx context.Context, operation string, callback func(*db
 			Err(err).
 			Str("operation", operation).
 			Msg("Transaction callback returned an error")
+		tx.Rollback(ctx)
 		return result, err
 	}
 

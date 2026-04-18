@@ -22,21 +22,6 @@ func (UpdateRepositoryEndpoint) Handle(
 ) httplib.Response[schemas.RepositoryResponse] {
 	existing := httplib.Resolve[db.Repository](req.Ctx)
 
-	gitHostType := existing.GithostType
-	if req.Body.GitHostType != "" {
-		gitHostType = db.GithostType(req.Body.GitHostType)
-	}
-
-	gitHostURL := existing.GithostUrl
-	if req.Body.GitHostURL != "" {
-		gitHostURL = req.Body.GitHostURL
-	}
-
-	internalID := existing.InternalID
-	if req.Body.InternalID != "" {
-		internalID = req.Body.InternalID
-	}
-
 	secretKey := existing.SecretKey
 	if req.Body.SecretKey != "" {
 		secretKey = req.Body.SecretKey
@@ -53,9 +38,9 @@ func (UpdateRepositoryEndpoint) Handle(
 
 	repository, err := dblib.Queries().UpdateRepository(req.Ctx, db.UpdateRepositoryParams{
 		ID:              existing.ID,
-		GithostType:     gitHostType,
-		GithostUrl:      gitHostURL,
-		InternalID:      internalID,
+		GithostType:     existing.GithostType,
+		GithostUrl:      existing.GithostUrl,
+		InternalID:      existing.InternalID,
 		SecretKey:       secretKey,
 		SecretExpiresAt: secretExpiresAt,
 	})

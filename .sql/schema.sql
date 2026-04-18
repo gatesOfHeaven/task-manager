@@ -234,14 +234,16 @@ create table repositories (
     project           uuid                    not null references projects(id) on delete cascade,
     githost_type      githost_type            not null,
     githost_url       text                    not null,
-    internal_id       text                    not null,
+    internal_id       int                     not null,
+    name              text                    not null,
     secret_key        text                    not null,
     secret_expires_at timestamptz             not null,
     created_at        timestamptz             not null default now(),
     updated_at        timestamptz,
     deleted_at        timestamptz,
 
-    unique (project, githost_type, internal_id)
+    unique (project, githost_type, internal_id),
+    unique (project, githost_type, name)
 );
 
 -- ============================================================

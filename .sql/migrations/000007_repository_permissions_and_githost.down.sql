@@ -1,4 +1,5 @@
 alter table repositories
+    drop constraint if exists repositories_project_githost_type_name_key,
     drop constraint if exists repositories_project_githost_type_internal_id_key,
     drop column if exists githost_type,
     drop column if exists githost_url,

@@ -4,10 +4,11 @@ insert into repositories (
     githost_type,
     githost_url,
     internal_id,
+    name,
     secret_key,
     secret_expires_at
 )
-values ($1, $2, $3, $4, $5, $6)
+values ($1, $2, $3, $4, $5, $6, $7)
 returning *;
 
 -- name: GetRepositoryByID :one
@@ -41,8 +42,9 @@ update repositories
 set githost_type      = $2,
     githost_url       = $3,
     internal_id       = $4,
-  secret_key        = $5,
-  secret_expires_at = $6,
+    name              = $5,
+    secret_key        = $6,
+    secret_expires_at = $7,
     updated_at        = now()
 where id         = $1
   and deleted_at is null

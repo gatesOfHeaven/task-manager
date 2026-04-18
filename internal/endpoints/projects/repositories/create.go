@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"strings"
 	"task-manager/internal/db"
+	"task-manager/internal/integrations/gitlab"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
@@ -26,13 +27,31 @@ func (CreateRepositoryEndpoint) Handle(
 		return httplib.ErrUnprocessable[schemas.RepositoryResponse]("Invalid expiration date")
 	}
 
-	repository, err := dblib.Queries().CreateRepository(req.Ctx, db.CreateRepositoryParams{
-		Project:         httplib.Resolve[db.Project](req.Ctx).ID,
-		GithostType:     db.GithostType(req.Body.GitHostType),
-		GithostUrl:      strings.Trim(strings.TrimSpace(req.Body.GitHostURL), "/"),
-		InternalID:      strings.Trim(strings.TrimSpace(req.Body.InternalID), "/"),
-		SecretKey:       strings.TrimSpace(req.Body.SecretKey),
-		SecretExpiresAt: secretExpiresAt,
+	s := gitlab.GitLabService{
+		BaseUrl:      strings.Trim(strings.TrimSpace(req.Body.GitHostURL), "/"),
+		PrivateToken: strings.TrimSpace(req.Body.SecretKey),
+	}
+	repository, err := dblib.Transaction(req.Ctx, "Create Repository", func(q *db.Queries) (db.Repository, error) {
+		repoInfo, err := s.FetchRepoInfo()
+		if err != nil {
+			return db.Repository{}, err
+		}
+		repository, err := dblib.Queries().CreateRepository(req.Ctx, db.CreateRepositoryParams{
+			Project:         httplib.Resolve[db.Project](req.Ctx).ID,
+			GithostType:     db.GithostType(req.Body.GitHostType),
+			GithostUrl:      s.BaseUrl,
+			InternalID:      repoInfo.ID,
+			Name:            repoInfo.NameWithNamespace,
+			SecretKey:       s.PrivateToken,
+			SecretExpiresAt: secretExpiresAt,
+		})
+		if err != nil {
+			return repository, err
+		}
+		if err := s.BindWebhooks(repoInfo); err != nil {
+			return repository, err
+		}
+		return repository, nil
 	})
 	if err != nil {
 		return httplib.ErrInternal[schemas.RepositoryResponse](err)

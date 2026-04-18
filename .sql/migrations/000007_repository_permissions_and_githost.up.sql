@@ -28,7 +28,8 @@ alter table repositories
     drop column if exists name,
     add column if not exists githost_type githost_type not null default 'gitlab',
     add column if not exists githost_url text not null default '',
-    add column if not exists internal_id text not null default '',
+    add column if not exists internal_id int not null default 0,
+    add column if not exists name text not null default '',
     drop column if exists permissions,
     add column if not exists secret_key text not null default '',
     add column if not exists secret_expires_at timestamptz not null default now(),
@@ -42,6 +43,7 @@ alter table repositories
     alter column githost_type drop default,
     alter column githost_url drop default,
     alter column internal_id drop default,
+    alter column name drop default,
     alter column secret_key drop default,
     alter column secret_expires_at drop default;
 
@@ -55,5 +57,18 @@ begin
         alter table repositories
             add constraint repositories_project_githost_type_internal_id_key
             unique (project, githost_type, internal_id);
+    end if;
+end $$;
+
+do $$
+begin
+    if not exists (
+        select 1
+        from pg_constraint
+        where conname = 'repositories_project_githost_type_name_key'
+    ) then
+        alter table repositories
+            add constraint repositories_project_githost_type_name_key
+            unique (project, githost_type, name);
     end if;
 end $$;
