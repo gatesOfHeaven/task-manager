@@ -127,7 +127,14 @@ Supported input formats:
 
 Invalid parse returns `422 Unprocessable Entity`.
 
-## SQL Query Mapping
+## Unique Constraints
+
+The repository table enforces two compound unique constraints per project:
+
+1. `unique (project, githost_type, internal_id)` — one GitLab/GitHub project per project
+2. `unique (project, githost_type, name)` — no duplicate repository names per host type
+
+Both constraints are validated in the Create and Update endpoints before database operations, returning `409 Conflict` if a violation is detected.
 
 Queries are in [`.sql/queries/repositories.sql`](../../../../.sql/queries/repositories.sql):
 
@@ -156,6 +163,9 @@ File: [create.go](create.go)
 - Normalizes `gitHostUrl` and `internalId` (trim spaces and `/`)
 - Normalizes `secretKey` (trim spaces)
 - Parses `expirationDate` with UTC -> local conversion
+- **Validates unique constraints before inserting:**
+  - Checks if any existing repository in the project has the same `githost_type` AND either the same `internal_id` OR `name`
+  - Returns `409 Conflict` if a duplicate is found
 - Inserts repository and returns `201 Created`
 
 ### List
@@ -179,6 +189,9 @@ File: [get.go](get.go)
 File: [update.go](update.go)
 
 - Uses existing repository from middleware context
+- **Validates unique constraints before updating:**
+  - Checks if any other existing repository in the project has the same `githost_type` AND either the same `internal_id` OR `name`
+  - Returns `409 Conflict` if a conflicting repository is found
 - Applies patch semantics (only provided fields overwrite)
 - Parses `expirationDate` when provided
 - Returns `200 OK`
@@ -198,3 +211,29 @@ File: [delete.go](delete.go)
 - Repository permission middleware: [internal/middlewares/repository.go](../../../middlewares/repository.go)
 - Route registration: [internal/endpoints/base.go](../../../base.go)
 - Repository schema/query contracts: [internal/resources/schemas/project.go](../../../resources/schemas/project.go), [.sql/queries/repositories.sql](../../../../.sql/queries/repositories.sql)
+- GitLab integration service: [internal/integrations/gitlab/service.go](../../../integrations/gitlab/service.go)
+
+## GitLab API Usage
+
+The Create endpoint integrates with GitLab to bind repositories and set up webhooks. The following GitLab APIs are called:
+
+### `GET /api/v4/projects?membership=true`
+
+- Called by: `FetchRepoInfo()` in GitLab service
+- Purpose: Retrieve the authenticated user's GitLab projects
+- Used in: Create endpoint to fetch repository metadata (project ID, name, namespace)
+
+### `POST /api/v4/projects/{projectId}/hooks`
+
+- Called by: `BindWebhooks()` in GitLab service
+- Purpose: Create project-level webhooks for event notifications
+- Called twice per repository:
+  1. Push webhook: `POST /api/v1/webhooks/push`
+  2. Merge request webhook: `POST /api/v1/webhooks/mr`
+- Authentication: Via `X-GitLab-Secret` header (private token)
+- Used in: Create endpoint (after repository is persisted to DB)
+
+All GitLab API calls include:
+- `Private-Token` header with the user's GitLab personal access token
+- Request/response logging via `gitlab.gitLabClient` wrapper
+- Error handling that propagates failures as `500 Internal Server Error`

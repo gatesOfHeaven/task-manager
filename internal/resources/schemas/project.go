@@ -77,6 +77,7 @@ type CreateRepositoryBody struct {
 }
 
 type UpdateRepositoryBody struct {
+	Name           string `json:"name"`
 	SecretKey      string `json:"secretKey"`
 	ExpirationDate string `json:"expirationDate"`
 }

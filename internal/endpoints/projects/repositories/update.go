@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"net/http"
+	"slices"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
@@ -34,6 +35,16 @@ func (UpdateRepositoryEndpoint) Handle(
 			return httplib.ErrUnprocessable[schemas.RepositoryResponse]("Invalid expiration date")
 		}
 		secretExpiresAt = parsedSecretExpiresAt
+	}
+
+	projectID := httplib.Resolve[db.Project](req.Ctx).ID
+	existingRepos, err := dblib.Queries().ListRepositoriesByProject(req.Ctx, projectID)
+	if err == nil && slices.ContainsFunc(existingRepos, func(repo db.Repository) bool {
+		gitHostMatch := repo.GithostType == existing.GithostType
+		isDifferentRepo := repo.ID != existing.ID
+		return isDifferentRepo && gitHostMatch && (repo.InternalID == existing.InternalID || repo.Name == existing.Name)
+	}) {
+		return httplib.ErrConflict[schemas.RepositoryResponse]("Repository already connected to this project")
 	}
 
 	repository, err := dblib.Queries().UpdateRepository(req.Ctx, db.UpdateRepositoryParams{

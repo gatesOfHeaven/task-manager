@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"net/http"
+	"slices"
 	"strings"
 	"task-manager/internal/db"
 	"task-manager/internal/integrations/gitlab"
@@ -27,17 +28,27 @@ func (CreateRepositoryEndpoint) Handle(
 		return httplib.ErrUnprocessable[schemas.RepositoryResponse]("Invalid expiration date")
 	}
 
+	projectID := httplib.Resolve[db.Project](req.Ctx).ID
 	s := gitlab.GitLabService{
 		BaseUrl:      strings.Trim(strings.TrimSpace(req.Body.GitHostURL), "/"),
 		PrivateToken: strings.TrimSpace(req.Body.SecretKey),
 	}
+	repoInfo, err := s.FetchRepoInfo()
+	if err != nil {
+		return httplib.ErrInternal[schemas.RepositoryResponse](err)
+	}
+
+	existingRepos, err := dblib.Queries().ListRepositoriesByProject(req.Ctx, projectID)
+	if err == nil && slices.ContainsFunc(existingRepos, func(repo db.Repository) bool {
+		gitHostMatch := repo.GithostType == db.GithostType(req.Body.GitHostType)
+		return gitHostMatch && (repo.InternalID == repoInfo.ID || repo.Name == repoInfo.NameWithNamespace)
+	}) {
+		return httplib.ErrConflict[schemas.RepositoryResponse]("Repository already connected to this project")
+	}
+
 	repository, err := dblib.Transaction(req.Ctx, "Create Repository", func(q *db.Queries) (db.Repository, error) {
-		repoInfo, err := s.FetchRepoInfo()
-		if err != nil {
-			return db.Repository{}, err
-		}
 		repository, err := dblib.Queries().CreateRepository(req.Ctx, db.CreateRepositoryParams{
-			Project:         httplib.Resolve[db.Project](req.Ctx).ID,
+			Project:         projectID,
 			GithostType:     db.GithostType(req.Body.GitHostType),
 			GithostUrl:      s.BaseUrl,
 			InternalID:      repoInfo.ID,
