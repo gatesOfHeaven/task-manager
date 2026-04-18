@@ -23,11 +23,11 @@ In this codebase, handlers in `internal/endpoints` depend on this package for st
 	- `cookie:"..."` for cookie/header binding
 - Alias naming rules (for tag values):
 	- Path params: use `camelCase` (for example `orgId`, `projectId`, `memberId`).
-	- Body fields: use JSON aliases via `json:"..."` tags.
+	- Body fields: use `camelCase` and JSON aliases via `json:"..."` tags.
 	- Query params: use `kebab-case` (for example `created-after`).
 	- Header params: use `kebab-case` (for example `x-request-id`).
 - Validation rules are colocated in `validate:"..."` tags (for example `required`, `uuid`, `email`).
-- Schemas intentionally use API field names (mostly camelCase) even when DB or external systems use a different shape.
+- Schemas intentionally use API field names (mostly camelCase) even when DB or external systems use a different shape.	
 
 ## 2) DTOs as cross-layer transfer objects
 
