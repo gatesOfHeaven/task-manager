@@ -26,6 +26,12 @@ func (ListProjectPermissionsEndpoint) Handle(
 			db.ProjectPermissionProjectRead,
 			db.ProjectPermissionProjectUpdate,
 			db.ProjectPermissionProjectDelete,
+			db.ProjectPermissionProjectReadRepositories,
+			db.ProjectPermissionProjectManageMembers,
+			db.ProjectPermissionProjectManageRoles,
+			db.ProjectPermissionProjectManageSprints,
+			db.ProjectPermissionProjectManageRepositories,
+			db.ProjectPermissionProjectManagePlugins,
 		},
 	}
 }

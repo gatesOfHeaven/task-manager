@@ -16,7 +16,7 @@ type gitLabClient[T any] struct {
 
 func (c gitLabClient[T]) Do() (httplib.Response[T], error) {
 	res, err := httplib.Client[T]{
-		URI:    fmt.Sprintf("%s/%s", c.s.BaseUrl, strings.TrimPrefix(c.URI, "/")),
+		URI:    fmt.Sprintf("%s/api/v4/%s", c.s.BaseUrl, strings.TrimPrefix(c.URI, "/")),
 		Method: c.Method,
 		Body:   c.Body,
 		Headers: map[string]string{
@@ -28,6 +28,10 @@ func (c gitLabClient[T]) Do() (httplib.Response[T], error) {
 	if res.StatusCode == http.StatusUnauthorized {
 		logger(c.s).warn().Msg("GitLab access token is invalid")
 		return res, InvalidPrivateTokenError{}
+	}
+	if res.StatusCode == http.StatusNotFound {
+		logger(c.s).warn().Msg("GitLab project not found")
+		return res, ProjectNotFoundError{}
 	}
 	return res, err
 }
@@ -41,4 +45,10 @@ type InvalidPrivateTokenError struct{}
 
 func (e InvalidPrivateTokenError) Error() string {
 	return "Invalid GitLab private token"
+}
+
+type ProjectNotFoundError struct{}
+
+func (e ProjectNotFoundError) Error() string {
+	return "GitLab project not found"
 }

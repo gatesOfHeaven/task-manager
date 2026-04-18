@@ -28,12 +28,17 @@ func (CreateProjectRoleEndpoint) Handle(
 	for _, p := range req.Body.TaskPermissions {
 		taskPerms = append(taskPerms, db.TaskPermission(p))
 	}
+	repositoryPerms := make([]db.RepositoryPermission, 0, len(req.Body.RepositoryPermissions))
+	for _, p := range req.Body.RepositoryPermissions {
+		repositoryPerms = append(repositoryPerms, db.RepositoryPermission(p))
+	}
 
 	role, err := dblib.Queries().CreateProjectRole(req.Ctx, db.CreateProjectRoleParams{
-		Project:         httplib.Resolve[db.Project](req.Ctx).ID,
-		Name:            req.Body.Name,
-		Permissions:     perms,
-		TaskPermissions: taskPerms,
+		Project:               httplib.Resolve[db.Project](req.Ctx).ID,
+		Name:                  req.Body.Name,
+		Permissions:           perms,
+		TaskPermissions:       taskPerms,
+		RepositoryPermissions: repositoryPerms,
 	})
 	if err != nil {
 		return httplib.ErrInternal[schemas.ProjectRoleResponse](err)
@@ -43,11 +48,13 @@ func (CreateProjectRoleEndpoint) Handle(
 		StatusCode: http.StatusCreated,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Role created"},
 		Data: schemas.ProjectRoleResponse{
-			ID:          role.ID,
-			Project:     role.Project,
-			Name:        role.Name,
-			Permissions: role.Permissions,
-			CreatedAt:   role.CreatedAt,
+			ID:                    role.ID,
+			Project:               role.Project,
+			Name:                  role.Name,
+			Permissions:           role.Permissions,
+			TaskPermissions:       role.TaskPermissions,
+			RepositoryPermissions: role.RepositoryPermissions,
+			CreatedAt:             role.CreatedAt,
 		},
 	}
 }

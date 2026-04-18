@@ -36,11 +36,17 @@ func (UpdateProjectRoleEndpoint) Handle(
 		taskPerms = append(taskPerms, db.TaskPermission(p))
 	}
 
+	repositoryPerms := make([]db.RepositoryPermission, 0, len(req.Body.RepositoryPermissions))
+	for _, p := range req.Body.RepositoryPermissions {
+		repositoryPerms = append(repositoryPerms, db.RepositoryPermission(p))
+	}
+
 	role, err := dblib.Queries().UpdateProjectRole(context.Background(), db.UpdateProjectRoleParams{
-		ID:              roleID,
-		Name:            req.Body.Name,
-		Permissions:     perms,
-		TaskPermissions: taskPerms,
+		ID:                    roleID,
+		Name:                  req.Body.Name,
+		Permissions:           perms,
+		TaskPermissions:       taskPerms,
+		RepositoryPermissions: repositoryPerms,
 	})
 	if err != nil {
 		if dblib.NoRowsErr(err) {
@@ -53,11 +59,13 @@ func (UpdateProjectRoleEndpoint) Handle(
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Role updated"},
 		Data: schemas.ProjectRoleResponse{
-			ID:          role.ID,
-			Project:     role.Project,
-			Name:        role.Name,
-			Permissions: role.Permissions,
-			CreatedAt:   role.CreatedAt,
+			ID:                    role.ID,
+			Project:               role.Project,
+			Name:                  role.Name,
+			Permissions:           role.Permissions,
+			TaskPermissions:       role.TaskPermissions,
+			RepositoryPermissions: role.RepositoryPermissions,
+			CreatedAt:             role.CreatedAt,
 		},
 	}
 }

@@ -25,11 +25,11 @@ func (l gitlabLogger) log(level string) *zerolog.Event {
 	}
 	return event.
 		Str("gitHost", l.s.BaseUrl).
-		Str("projectId", l.s.ProjectId)
+		Int32("projectId", l.s.RepoId)
 }
 
-func logger(s GitLabService) gitlabLogger { return gitlabLogger{s: s} }
-func (s gitlabLogger) debug() *zerolog.Event { return s.log("debug") }
-func (s gitlabLogger) info() *zerolog.Event  { return s.log("info") }
-func (s gitlabLogger) warn() *zerolog.Event  { return s.log("warn") }
+func logger(s GitLabService) gitlabLogger             { return gitlabLogger{s: s} }
+func (s gitlabLogger) debug() *zerolog.Event          { return s.log("debug") }
+func (s gitlabLogger) info() *zerolog.Event           { return s.log("info") }
+func (s gitlabLogger) warn() *zerolog.Event           { return s.log("warn") }
 func (s gitlabLogger) error(err error) *zerolog.Event { return s.log("error").Err(err) }

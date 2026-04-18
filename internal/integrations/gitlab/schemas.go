@@ -6,7 +6,7 @@ type keyValuePair struct {
 }
 
 type projectSchema struct {
-	ID                int      `json:"id"`
+	ID                int32    `json:"id"`
 	Description       string   `json:"description"`
 	DescriptionHTML   string   `json:"description_html"`
 	Name              string   `json:"name"`
@@ -222,68 +222,67 @@ type projectSchema struct {
 		UploadsSize           int `json:"uploads_size"`
 		ContainerRegistrySize int `json:"container_registry_size"`
 	} `json:"statistics"`
-	ForkedFromProject   any         `json:"forked_from_project"`
-	MRDefaultTargetSelf bool        `json:"mr_default_target_self"`
+	ForkedFromProject   any  `json:"forked_from_project"`
+	MRDefaultTargetSelf bool `json:"mr_default_target_self"`
 }
 
 type projectHookSchema struct {
-	ID                        int      `json:"id"`
-	URL                       string   `json:"url"`
-	Name                      string   `json:"name"`
-	Description               string   `json:"description"`
-	ProjectID                 int      `json:"project_id"`
-	PushEventsBranchFilter    string   `json:"push_events_branch_filter"`
-	PushEvents                bool     `json:"push_events"`
-	IssuesEvents              bool     `json:"issues_events"`
-	ConfidentialIssuesEvents  bool     `json:"confidential_issues_events"`
-	MergeRequestsEvents       bool     `json:"merge_requests_events"`
-	TagPushEvents             bool     `json:"tag_push_events"`
-	NoteEvents                bool     `json:"note_events"`
-	ConfidentialNoteEvents    bool     `json:"confidential_note_events"`
-	JobEvents                 bool     `json:"job_events"`
-	PipelineEvents            bool     `json:"pipeline_events"`
-	WikiPageEvents            bool     `json:"wiki_page_events"`
-	DeploymentEvents          bool     `json:"deployment_events"`
-	ReleasesEvents            bool     `json:"releases_events"`
-	MilestoneEvents           bool     `json:"milestone_events"`
-	FeatureFlagEvents         bool     `json:"feature_flag_events"`
-	EnableSSLVerification     bool     `json:"enable_ssl_verification"`
-	RepositoryUpdateEvents    bool     `json:"repository_update_events"`
-	AlertStatus               string   `json:"alert_status"`
-	DisabledUntil             *string  `json:"disabled_until"`
-	URLVariables              []string `json:"url_variables"`
-	CreatedAt                 string   `json:"created_at"`
-	ResourceAccessTokenEvents bool     `json:"resource_access_token_events"`
-	CustomWebhookTemplate     string   `json:"custom_webhook_template"`
+	ID                        int              `json:"id"`
+	URL                       string           `json:"url"`
+	Name                      string           `json:"name"`
+	Description               string           `json:"description"`
+	ProjectID                 int              `json:"project_id"`
+	PushEventsBranchFilter    string           `json:"push_events_branch_filter"`
+	PushEvents                bool             `json:"push_events"`
+	IssuesEvents              bool             `json:"issues_events"`
+	ConfidentialIssuesEvents  bool             `json:"confidential_issues_events"`
+	MergeRequestsEvents       bool             `json:"merge_requests_events"`
+	TagPushEvents             bool             `json:"tag_push_events"`
+	NoteEvents                bool             `json:"note_events"`
+	ConfidentialNoteEvents    bool             `json:"confidential_note_events"`
+	JobEvents                 bool             `json:"job_events"`
+	PipelineEvents            bool             `json:"pipeline_events"`
+	WikiPageEvents            bool             `json:"wiki_page_events"`
+	DeploymentEvents          bool             `json:"deployment_events"`
+	ReleasesEvents            bool             `json:"releases_events"`
+	MilestoneEvents           bool             `json:"milestone_events"`
+	FeatureFlagEvents         bool             `json:"feature_flag_events"`
+	EnableSSLVerification     bool             `json:"enable_ssl_verification"`
+	RepositoryUpdateEvents    bool             `json:"repository_update_events"`
+	AlertStatus               string           `json:"alert_status"`
+	DisabledUntil             *string          `json:"disabled_until"`
+	URLVariables              []string         `json:"url_variables"`
+	CreatedAt                 string           `json:"created_at"`
+	ResourceAccessTokenEvents bool             `json:"resource_access_token_events"`
+	CustomWebhookTemplate     string           `json:"custom_webhook_template"`
 	CustomHeaders             []map[string]any `json:"custom_headers"`
-
 }
 
 type createProjectHookReqBody struct {
 	URL                       string         `json:"url" validate:"required"`
-	Name                      string         `json:"name"`
-	Token                     string         `json:"token"`
-	Description               string         `json:"description"`
-	BranchFilterStrategy      string         `json:"branch_filter_strategy"`
-	CustomWebhookTemplate     string         `json:"custom_webhook_template"`
-	PushEventsBranchFilter    string         `json:"push_events_branch_filter"`
-	ConfidentialIssuesEvents  bool           `json:"confidential_issues_events"`
-	ConfidentialNoteEvents    bool           `json:"confidential_note_events"`
-	DeploymentEvents          bool           `json:"deployment_events"`
-	EnableSSLVerification     bool           `json:"enable_ssl_verification"`
-	FeatureFlagEvents         bool           `json:"feature_flag_events"`
-	IssuesEvents              bool           `json:"issues_events"`
-	JobEvents                 bool           `json:"job_events"`
-	MergeRequestsEvents       bool           `json:"merge_requests_events"`
-	MilestoneEvents           bool           `json:"milestone_events"`
-	NoteEvents                bool           `json:"note_events"`
-	PipelineEvents            bool           `json:"pipeline_events"`
-	PushEvents                bool           `json:"push_events"`
-	ReleasesEvents            bool           `json:"releases_events"`
-	ResourceAccessTokenEvents bool           `json:"resource_access_token_events"`
-	TagPushEvents             bool           `json:"tag_push_events"`
-	WikiPageEvents            bool           `json:"wiki_page_events"`
-	ResourceDeployTokenEvents bool           `json:"resource_deploy_token_events"`
-	CustomVariables           []keyValuePair `json:"custom_variables"`
-	CustomHeaders             []keyValuePair `json:"custom_headers"`
+	Name                      string         `json:"name,omitempty"`
+	Description               string         `json:"description,omitempty"`
+	Token                     *string        `json:"token,omitempty"`
+	BranchFilterStrategy      *string        `json:"branch_filter_strategy,omitempty"`
+	CustomWebhookTemplate     *string        `json:"custom_webhook_template,omitempty"`
+	PushEventsBranchFilter    *string        `json:"push_events_branch_filter,omitempty"`
+	ConfidentialIssuesEvents  bool           `json:"confidential_issues_events,omitempty"`
+	ConfidentialNoteEvents    bool           `json:"confidential_note_events,omitempty"`
+	DeploymentEvents          bool           `json:"deployment_events,omitempty"`
+	EnableSSLVerification     bool           `json:"enable_ssl_verification,omitempty"`
+	FeatureFlagEvents         bool           `json:"feature_flag_events,omitempty"`
+	IssuesEvents              bool           `json:"issues_events,omitempty"`
+	JobEvents                 bool           `json:"job_events,omitempty"`
+	MergeRequestsEvents       bool           `json:"merge_requests_events,omitempty"`
+	MilestoneEvents           bool           `json:"milestone_events,omitempty"`
+	NoteEvents                bool           `json:"note_events,omitempty"`
+	PipelineEvents            bool           `json:"pipeline_events,omitempty"`
+	PushEvents                bool           `json:"push_events,omitempty"`
+	ReleasesEvents            bool           `json:"releases_events,omitempty"`
+	ResourceAccessTokenEvents bool           `json:"resource_access_token_events,omitempty"`
+	TagPushEvents             bool           `json:"tag_push_events,omitempty"`
+	WikiPageEvents            bool           `json:"wiki_page_events,omitempty"`
+	ResourceDeployTokenEvents bool           `json:"resource_deploy_token_events,omitempty"`
+	CustomVariables           []keyValuePair `json:"custom_variables,omitempty"`
+	CustomHeaders             []keyValuePair `json:"custom_headers,omitempty"`
 }
