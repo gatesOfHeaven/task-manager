@@ -2,7 +2,6 @@ package httplib
 
 import (
 	"net/http"
-	"strings"
 	"sync"
 
 	"github.com/fasthttp/router"
@@ -68,25 +67,7 @@ func registerOptionsOnce(r *router.Router, path string) {
 	if _, loaded := registeredOptionsPaths.LoadOrStore(path, struct{}{}); loaded {
 		return
 	}
-
-	r.OPTIONS(path, func(ctx *fasthttp.RequestCtx) {
-		origin := string(ctx.Request.Header.Peek("Origin"))
-		if origin == "" {
-			origin = "*"
-		}
-		ctx.Response.Header.Set("Access-Control-Allow-Origin", origin)
-		ctx.Response.Header.Set("Access-Control-Allow-Credentials", "true")
-		ctx.Response.Header.Set("Access-Control-Allow-Methods", strings.Join([]string{
-			http.MethodGet,
-			http.MethodPost,
-			http.MethodPut,
-			http.MethodPatch,
-			http.MethodDelete,
-			http.MethodOptions,
-		}, ", "))
-		ctx.Response.Header.Set("Access-Control-Allow-Headers", "Content-Type, Accept, Authorization")
-		ctx.SetStatusCode(fasthttp.StatusNoContent)
-	})
+	r.OPTIONS(path, OptionsHandler)
 }
 
 func endpointWrapper[P, Q, B, H, R any](endpoint Endpoint[P, Q, B, H, R]) fasthttp.RequestHandler {

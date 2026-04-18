@@ -42,6 +42,7 @@ func (CreateProjectEndpoint) Handle(
 			Permissions: []db.ProjectPermission{
 				db.ProjectPermissionProjectCreate,
 				db.ProjectPermissionProjectRead,
+				db.ProjectPermissionProjectReadRepositories,
 				db.ProjectPermissionProjectUpdate,
 				db.ProjectPermissionProjectDelete,
 				db.ProjectPermissionProjectManageMembers,

@@ -15,3 +15,10 @@ func NullText(s string) pgtype.Text {
 	}
 	return pgtype.Text{String: s, Valid: true}
 }
+
+
+// ParseTimestamp scans a timestamp string into pgtype.Timestamptz.
+func ParseTimestamp(s string) (pgtype.Timestamptz, error) {
+	var t pgtype.Timestamptz
+	return t, t.Scan(s)
+}

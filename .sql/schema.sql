@@ -47,6 +47,7 @@ create type project_permission as enum (
     'project:read',
     'project:update',
     'project:delete',
+    'project:read_repositories',
     'project:manage_members',
     'project:manage_roles',
     'project:manage_sprints',
@@ -61,6 +62,18 @@ create type task_permission as enum (
     'task:delete',
     'task:assign',
     'task:manage_tags'
+);
+
+create type githost_type as enum (
+    'gitlab',
+    'github'
+);
+
+create type repository_permission as enum (
+    'repository:read',
+    'repository:update',
+    'repository:delete',
+    'repository:rotate_secret'
 );
 
 create type plugin_event_type as enum (
@@ -216,13 +229,19 @@ create table sprints (
 -- ============================================================
 
 create table repositories (
-    id          uuid        primary key default gen_random_uuid(),
-    owner       uuid        not null references users(id) on delete restrict,
-    project     uuid        references projects(id) on delete set null,
-    external_id uuid        not null,
-    name        text        not null,
-    created_at  timestamptz not null default now(),
-    deleted_at  timestamptz
+    id                uuid                    primary key default gen_random_uuid(),
+    project           uuid                    not null references projects(id) on delete cascade,
+    githost_type      githost_type            not null,
+    githost_url       text                    not null,
+    internal_id       text                    not null,
+    permissions       repository_permission[] not null default '{}',
+    secret_key        text                    not null,
+    secret_expires_at timestamptz             not null,
+    created_at        timestamptz             not null default now(),
+    updated_at        timestamptz,
+    deleted_at        timestamptz,
+
+    unique (project, githost_type, internal_id)
 );
 
 -- ============================================================

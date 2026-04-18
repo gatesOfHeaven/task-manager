@@ -1,0 +1,46 @@
+package repositories
+
+import (
+	"net/http"
+	"task-manager/internal/db"
+	"task-manager/internal/resources/schemas"
+	"task-manager/pkg"
+	"task-manager/pkg/dblib"
+	"task-manager/pkg/httplib"
+)
+
+type CreateRepositoryEndpoint struct{}
+
+func (CreateRepositoryEndpoint) GetPath() string {
+	return "/api/v1/organizations/{orgId}/projects/{projectId}/repositories"
+}
+func (CreateRepositoryEndpoint) GetMethod() string  { return http.MethodPost }
+func (CreateRepositoryEndpoint) GetSummary() string { return "Create a project repository" }
+
+func (CreateRepositoryEndpoint) Handle(
+	req httplib.Request[pkg.None, pkg.None, schemas.CreateRepositoryBody, pkg.None],
+) httplib.Response[schemas.RepositoryResponse] {
+	secretExpiresAt, err := dblib.ParseTimestamp(req.Body.SecretExpiresAt)
+	if err != nil {
+		return httplib.ErrUnprocessable[schemas.RepositoryResponse]("Invalid secret expiration datetime")
+	}
+
+	repository, err := dblib.Queries().CreateRepository(req.Ctx, db.CreateRepositoryParams{
+		Project:         httplib.Resolve[db.Project](req.Ctx).ID,
+		GithostType:     db.GithostType(req.Body.GitHostType),
+		GithostUrl:      req.Body.GitHostURL,
+		InternalID:      req.Body.InternalID,
+		Permissions:     parseRepositoryPermissions(req.Body.Permissions),
+		SecretKey:       req.Body.SecretKey,
+		SecretExpiresAt: secretExpiresAt,
+	})
+	if err != nil {
+		return httplib.ErrInternal[schemas.RepositoryResponse](err)
+	}
+
+	return httplib.Response[schemas.RepositoryResponse]{
+		StatusCode: http.StatusCreated,
+		Message:    httplib.ResponseMessage{Code: "success", Text: "Repository created"},
+		Data:       toRepositoryResponse(repository),
+	}
+}
