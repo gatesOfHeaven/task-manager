@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"net/http"
+	"strings"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
@@ -28,10 +29,9 @@ func (CreateRepositoryEndpoint) Handle(
 	repository, err := dblib.Queries().CreateRepository(req.Ctx, db.CreateRepositoryParams{
 		Project:         httplib.Resolve[db.Project](req.Ctx).ID,
 		GithostType:     db.GithostType(req.Body.GitHostType),
-		GithostUrl:      req.Body.GitHostURL,
-		InternalID:      req.Body.InternalID,
-		Permissions:     parseRepositoryPermissions(req.Body.Permissions),
-		SecretKey:       req.Body.SecretKey,
+		GithostUrl:      strings.Trim(strings.TrimSpace(req.Body.GitHostURL), "/"),
+		InternalID:      strings.Trim(strings.TrimSpace(req.Body.InternalID), "/"),
+		SecretKey:       strings.TrimSpace(req.Body.SecretKey),
 		SecretExpiresAt: secretExpiresAt,
 	})
 	if err != nil {

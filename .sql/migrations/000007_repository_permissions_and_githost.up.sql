@@ -19,6 +19,9 @@ end $$;
 
 alter type project_permission add value if not exists 'project:read_repositories';
 
+alter table project_roles
+    add column if not exists repository_permissions repository_permission[] not null default '{}';
+
 alter table repositories
     drop column if exists owner,
     drop column if exists external_id,
@@ -26,7 +29,7 @@ alter table repositories
     add column if not exists githost_type githost_type not null default 'gitlab',
     add column if not exists githost_url text not null default '',
     add column if not exists internal_id text not null default '',
-    add column if not exists permissions repository_permission[] not null default '{}',
+    drop column if exists permissions,
     add column if not exists secret_key text not null default '',
     add column if not exists secret_expires_at timestamptz not null default now(),
     add column if not exists updated_at timestamptz;

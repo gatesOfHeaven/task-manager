@@ -17,12 +17,11 @@ insert into repositories (
     githost_type,
     githost_url,
     internal_id,
-    permissions,
     secret_key,
     secret_expires_at
 )
-values ($1, $2, $3, $4, $5, $6, $7)
-returning id, project, githost_type, githost_url, internal_id, permissions, secret_key, secret_expires_at, created_at, updated_at, deleted_at
+values ($1, $2, $3, $4, $5, $6)
+returning id, project, githost_type, githost_url, internal_id, secret_key, secret_expires_at, created_at, updated_at, deleted_at
 `
 
 type CreateRepositoryParams struct {
@@ -30,7 +29,6 @@ type CreateRepositoryParams struct {
 	GithostType     GithostType
 	GithostUrl      string
 	InternalID      string
-	Permissions     []RepositoryPermission
 	SecretKey       string
 	SecretExpiresAt pgtype.Timestamptz
 }
@@ -41,7 +39,6 @@ func (q *Queries) CreateRepository(ctx context.Context, arg CreateRepositoryPara
 		arg.GithostType,
 		arg.GithostUrl,
 		arg.InternalID,
-		arg.Permissions,
 		arg.SecretKey,
 		arg.SecretExpiresAt,
 	)
@@ -52,7 +49,6 @@ func (q *Queries) CreateRepository(ctx context.Context, arg CreateRepositoryPara
 		&i.GithostType,
 		&i.GithostUrl,
 		&i.InternalID,
-		&i.Permissions,
 		&i.SecretKey,
 		&i.SecretExpiresAt,
 		&i.CreatedAt,
@@ -67,7 +63,7 @@ update repositories
 set deleted_at = now()
 where id         = $1
   and deleted_at is null
-returning id, project, githost_type, githost_url, internal_id, permissions, secret_key, secret_expires_at, created_at, updated_at, deleted_at
+returning id, project, githost_type, githost_url, internal_id, secret_key, secret_expires_at, created_at, updated_at, deleted_at
 `
 
 func (q *Queries) DeleteRepository(ctx context.Context, id pgtype.UUID) (Repository, error) {
@@ -79,7 +75,6 @@ func (q *Queries) DeleteRepository(ctx context.Context, id pgtype.UUID) (Reposit
 		&i.GithostType,
 		&i.GithostUrl,
 		&i.InternalID,
-		&i.Permissions,
 		&i.SecretKey,
 		&i.SecretExpiresAt,
 		&i.CreatedAt,
@@ -90,7 +85,7 @@ func (q *Queries) DeleteRepository(ctx context.Context, id pgtype.UUID) (Reposit
 }
 
 const getRepositoryByID = `-- name: GetRepositoryByID :one
-select id, project, githost_type, githost_url, internal_id, permissions, secret_key, secret_expires_at, created_at, updated_at, deleted_at from repositories
+select id, project, githost_type, githost_url, internal_id, secret_key, secret_expires_at, created_at, updated_at, deleted_at from repositories
 where id         = $1
   and project    = $2
   and deleted_at is null
@@ -110,7 +105,6 @@ func (q *Queries) GetRepositoryByID(ctx context.Context, arg GetRepositoryByIDPa
 		&i.GithostType,
 		&i.GithostUrl,
 		&i.InternalID,
-		&i.Permissions,
 		&i.SecretKey,
 		&i.SecretExpiresAt,
 		&i.CreatedAt,
@@ -121,7 +115,7 @@ func (q *Queries) GetRepositoryByID(ctx context.Context, arg GetRepositoryByIDPa
 }
 
 const listActiveRepositoriesByProject = `-- name: ListActiveRepositoriesByProject :many
-select id, project, githost_type, githost_url, internal_id, permissions, secret_key, secret_expires_at, created_at, updated_at, deleted_at from repositories
+select id, project, githost_type, githost_url, internal_id, secret_key, secret_expires_at, created_at, updated_at, deleted_at from repositories
 where project           = $1
   and deleted_at        is null
   and secret_expires_at > now()
@@ -143,7 +137,6 @@ func (q *Queries) ListActiveRepositoriesByProject(ctx context.Context, project p
 			&i.GithostType,
 			&i.GithostUrl,
 			&i.InternalID,
-			&i.Permissions,
 			&i.SecretKey,
 			&i.SecretExpiresAt,
 			&i.CreatedAt,
@@ -161,7 +154,7 @@ func (q *Queries) ListActiveRepositoriesByProject(ctx context.Context, project p
 }
 
 const listExpiredRepositoriesByProject = `-- name: ListExpiredRepositoriesByProject :many
-select id, project, githost_type, githost_url, internal_id, permissions, secret_key, secret_expires_at, created_at, updated_at, deleted_at from repositories
+select id, project, githost_type, githost_url, internal_id, secret_key, secret_expires_at, created_at, updated_at, deleted_at from repositories
 where project           = $1
   and deleted_at        is null
   and secret_expires_at <= now()
@@ -183,7 +176,6 @@ func (q *Queries) ListExpiredRepositoriesByProject(ctx context.Context, project 
 			&i.GithostType,
 			&i.GithostUrl,
 			&i.InternalID,
-			&i.Permissions,
 			&i.SecretKey,
 			&i.SecretExpiresAt,
 			&i.CreatedAt,
@@ -201,7 +193,7 @@ func (q *Queries) ListExpiredRepositoriesByProject(ctx context.Context, project 
 }
 
 const listRepositoriesByProject = `-- name: ListRepositoriesByProject :many
-select id, project, githost_type, githost_url, internal_id, permissions, secret_key, secret_expires_at, created_at, updated_at, deleted_at from repositories
+select id, project, githost_type, githost_url, internal_id, secret_key, secret_expires_at, created_at, updated_at, deleted_at from repositories
 where project    = $1
   and deleted_at is null
 order by created_at desc
@@ -222,7 +214,6 @@ func (q *Queries) ListRepositoriesByProject(ctx context.Context, project pgtype.
 			&i.GithostType,
 			&i.GithostUrl,
 			&i.InternalID,
-			&i.Permissions,
 			&i.SecretKey,
 			&i.SecretExpiresAt,
 			&i.CreatedAt,
@@ -241,10 +232,10 @@ func (q *Queries) ListRepositoriesByProject(ctx context.Context, project pgtype.
 
 const repositoryContext = `-- name: RepositoryContext :one
 select
-    repo.id, repo.project, repo.githost_type, repo.githost_url, repo.internal_id, repo.permissions, repo.secret_key, repo.secret_expires_at, repo.created_at, repo.updated_at, repo.deleted_at,
+    repo.id, repo.project, repo.githost_type, repo.githost_url, repo.internal_id, repo.secret_key, repo.secret_expires_at, repo.created_at, repo.updated_at, repo.deleted_at,
     p.id, p.organization, p.owner, p.name, p.description, p.created_at, p.updated_at, p.deleted_at,
     m.id, m.project, m."user", m.role, m.status, m.created_at, m.updated_at, m.deleted_at,
-    r.id, r.project, r.name, r.permissions, r.task_permissions, r.created_at, r.updated_at, r.deleted_at,
+    r.id, r.project, r.name, r.permissions, r.task_permissions, r.repository_permissions, r.created_at, r.updated_at, r.deleted_at,
     o.id, o.owner, o.name, o.description, o.created_at, o.updated_at, o.deleted_at,
     u.id, u.name, u.email, u.hashed_password, u.email_verified, u.created_at
 from repositories repo
@@ -299,7 +290,6 @@ func (q *Queries) RepositoryContext(ctx context.Context, arg RepositoryContextPa
 		&i.Repository.GithostType,
 		&i.Repository.GithostUrl,
 		&i.Repository.InternalID,
-		&i.Repository.Permissions,
 		&i.Repository.SecretKey,
 		&i.Repository.SecretExpiresAt,
 		&i.Repository.CreatedAt,
@@ -326,6 +316,7 @@ func (q *Queries) RepositoryContext(ctx context.Context, arg RepositoryContextPa
 		&i.ProjectRole.Name,
 		&i.ProjectRole.Permissions,
 		&i.ProjectRole.TaskPermissions,
+		&i.ProjectRole.RepositoryPermissions,
 		&i.ProjectRole.CreatedAt,
 		&i.ProjectRole.UpdatedAt,
 		&i.ProjectRole.DeletedAt,
@@ -351,13 +342,12 @@ update repositories
 set githost_type      = $2,
     githost_url       = $3,
     internal_id       = $4,
-    permissions       = $5,
-    secret_key        = $6,
-    secret_expires_at = $7,
+  secret_key        = $5,
+  secret_expires_at = $6,
     updated_at        = now()
 where id         = $1
   and deleted_at is null
-returning id, project, githost_type, githost_url, internal_id, permissions, secret_key, secret_expires_at, created_at, updated_at, deleted_at
+returning id, project, githost_type, githost_url, internal_id, secret_key, secret_expires_at, created_at, updated_at, deleted_at
 `
 
 type UpdateRepositoryParams struct {
@@ -365,7 +355,6 @@ type UpdateRepositoryParams struct {
 	GithostType     GithostType
 	GithostUrl      string
 	InternalID      string
-	Permissions     []RepositoryPermission
 	SecretKey       string
 	SecretExpiresAt pgtype.Timestamptz
 }
@@ -376,7 +365,6 @@ func (q *Queries) UpdateRepository(ctx context.Context, arg UpdateRepositoryPara
 		arg.GithostType,
 		arg.GithostUrl,
 		arg.InternalID,
-		arg.Permissions,
 		arg.SecretKey,
 		arg.SecretExpiresAt,
 	)
@@ -387,7 +375,6 @@ func (q *Queries) UpdateRepository(ctx context.Context, arg UpdateRepositoryPara
 		&i.GithostType,
 		&i.GithostUrl,
 		&i.InternalID,
-		&i.Permissions,
 		&i.SecretKey,
 		&i.SecretExpiresAt,
 		&i.CreatedAt,

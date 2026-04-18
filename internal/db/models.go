@@ -622,14 +622,15 @@ type ProjectMember struct {
 }
 
 type ProjectRole struct {
-	ID              pgtype.UUID
-	Project         pgtype.UUID
-	Name            string
-	Permissions     []ProjectPermission
-	TaskPermissions []TaskPermission
-	CreatedAt       pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
-	DeletedAt       pgtype.Timestamptz
+	ID                    pgtype.UUID
+	Project               pgtype.UUID
+	Name                  string
+	Permissions           []ProjectPermission
+	TaskPermissions       []TaskPermission
+	RepositoryPermissions []RepositoryPermission
+	CreatedAt             pgtype.Timestamptz
+	UpdatedAt             pgtype.Timestamptz
+	DeletedAt             pgtype.Timestamptz
 }
 
 type PullRequest struct {
@@ -650,7 +651,6 @@ type Repository struct {
 	GithostType     GithostType
 	GithostUrl      string
 	InternalID      string
-	Permissions     []RepositoryPermission
 	SecretKey       string
 	SecretExpiresAt pgtype.Timestamptz
 	CreatedAt       pgtype.Timestamptz

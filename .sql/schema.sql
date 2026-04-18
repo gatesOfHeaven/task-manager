@@ -186,6 +186,7 @@ create table project_roles (
     name                text                 not null,
     permissions         project_permission[] not null default '{}',
     task_permissions    task_permission[]    not null default '{}',
+    repository_permissions repository_permission[] not null default '{}',
     created_at  timestamptz          not null default now(),
     updated_at  timestamptz,
     deleted_at  timestamptz
@@ -234,7 +235,6 @@ create table repositories (
     githost_type      githost_type            not null,
     githost_url       text                    not null,
     internal_id       text                    not null,
-    permissions       repository_permission[] not null default '{}',
     secret_key        text                    not null,
     secret_expires_at timestamptz             not null,
     created_at        timestamptz             not null default now(),

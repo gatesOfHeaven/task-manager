@@ -12,16 +12,17 @@ import (
 )
 
 const createProjectRole = `-- name: CreateProjectRole :one
-insert into project_roles (project, name, permissions, task_permissions)
-values ($1, $2, $3, $4)
-returning id, project, name, permissions, task_permissions, created_at, updated_at, deleted_at
+insert into project_roles (project, name, permissions, task_permissions, repository_permissions)
+values ($1, $2, $3, $4, $5)
+returning id, project, name, permissions, task_permissions, repository_permissions, created_at, updated_at, deleted_at
 `
 
 type CreateProjectRoleParams struct {
-	Project         pgtype.UUID
-	Name            string
-	Permissions     []ProjectPermission
-	TaskPermissions []TaskPermission
+	Project               pgtype.UUID
+	Name                  string
+	Permissions           []ProjectPermission
+	TaskPermissions       []TaskPermission
+	RepositoryPermissions []RepositoryPermission
 }
 
 func (q *Queries) CreateProjectRole(ctx context.Context, arg CreateProjectRoleParams) (ProjectRole, error) {
@@ -30,6 +31,7 @@ func (q *Queries) CreateProjectRole(ctx context.Context, arg CreateProjectRolePa
 		arg.Name,
 		arg.Permissions,
 		arg.TaskPermissions,
+		arg.RepositoryPermissions,
 	)
 	var i ProjectRole
 	err := row.Scan(
@@ -38,6 +40,7 @@ func (q *Queries) CreateProjectRole(ctx context.Context, arg CreateProjectRolePa
 		&i.Name,
 		&i.Permissions,
 		&i.TaskPermissions,
+		&i.RepositoryPermissions,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -50,7 +53,7 @@ update project_roles
 set deleted_at = now()
 where id       = $1
   and deleted_at is null
-returning id, project, name, permissions, task_permissions, created_at, updated_at, deleted_at
+returning id, project, name, permissions, task_permissions, repository_permissions, created_at, updated_at, deleted_at
 `
 
 func (q *Queries) DeleteProjectRole(ctx context.Context, id pgtype.UUID) (ProjectRole, error) {
@@ -62,6 +65,7 @@ func (q *Queries) DeleteProjectRole(ctx context.Context, id pgtype.UUID) (Projec
 		&i.Name,
 		&i.Permissions,
 		&i.TaskPermissions,
+		&i.RepositoryPermissions,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -70,7 +74,7 @@ func (q *Queries) DeleteProjectRole(ctx context.Context, id pgtype.UUID) (Projec
 }
 
 const getProjectRoleByID = `-- name: GetProjectRoleByID :one
-select id, project, name, permissions, task_permissions, created_at, updated_at, deleted_at from project_roles
+select id, project, name, permissions, task_permissions, repository_permissions, created_at, updated_at, deleted_at from project_roles
 where id         = $1
   and deleted_at is null
 `
@@ -84,6 +88,7 @@ func (q *Queries) GetProjectRoleByID(ctx context.Context, id pgtype.UUID) (Proje
 		&i.Name,
 		&i.Permissions,
 		&i.TaskPermissions,
+		&i.RepositoryPermissions,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
@@ -92,7 +97,7 @@ func (q *Queries) GetProjectRoleByID(ctx context.Context, id pgtype.UUID) (Proje
 }
 
 const listProjectRoles = `-- name: ListProjectRoles :many
-select id, project, name, permissions, task_permissions, created_at, updated_at, deleted_at from project_roles
+select id, project, name, permissions, task_permissions, repository_permissions, created_at, updated_at, deleted_at from project_roles
 where project    = $1
   and deleted_at is null
 order by created_at desc
@@ -113,6 +118,7 @@ func (q *Queries) ListProjectRoles(ctx context.Context, project pgtype.UUID) ([]
 			&i.Name,
 			&i.Permissions,
 			&i.TaskPermissions,
+			&i.RepositoryPermissions,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
@@ -132,17 +138,19 @@ update project_roles
 set name             = $2,
     permissions      = $3,
     task_permissions = $4,
+    repository_permissions = $5,
     updated_at       = now()
 where id         = $1
   and deleted_at is null
-returning id, project, name, permissions, task_permissions, created_at, updated_at, deleted_at
+returning id, project, name, permissions, task_permissions, repository_permissions, created_at, updated_at, deleted_at
 `
 
 type UpdateProjectRoleParams struct {
-	ID              pgtype.UUID
-	Name            string
-	Permissions     []ProjectPermission
-	TaskPermissions []TaskPermission
+	ID                    pgtype.UUID
+	Name                  string
+	Permissions           []ProjectPermission
+	TaskPermissions       []TaskPermission
+	RepositoryPermissions []RepositoryPermission
 }
 
 func (q *Queries) UpdateProjectRole(ctx context.Context, arg UpdateProjectRoleParams) (ProjectRole, error) {
@@ -151,6 +159,7 @@ func (q *Queries) UpdateProjectRole(ctx context.Context, arg UpdateProjectRolePa
 		arg.Name,
 		arg.Permissions,
 		arg.TaskPermissions,
+		arg.RepositoryPermissions,
 	)
 	var i ProjectRole
 	err := row.Scan(
@@ -159,6 +168,7 @@ func (q *Queries) UpdateProjectRole(ctx context.Context, arg UpdateProjectRolePa
 		&i.Name,
 		&i.Permissions,
 		&i.TaskPermissions,
+		&i.RepositoryPermissions,
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,

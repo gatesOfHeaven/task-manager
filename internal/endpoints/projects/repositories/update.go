@@ -37,11 +37,6 @@ func (UpdateRepositoryEndpoint) Handle(
 		internalID = req.Body.InternalID
 	}
 
-	permissions := existing.Permissions
-	if len(req.Body.Permissions) > 0 {
-		permissions = parseRepositoryPermissions(req.Body.Permissions)
-	}
-
 	secretKey := existing.SecretKey
 	if req.Body.SecretKey != "" {
 		secretKey = req.Body.SecretKey
@@ -61,7 +56,6 @@ func (UpdateRepositoryEndpoint) Handle(
 		GithostType:     gitHostType,
 		GithostUrl:      gitHostURL,
 		InternalID:      internalID,
-		Permissions:     permissions,
 		SecretKey:       secretKey,
 		SecretExpiresAt: secretExpiresAt,
 	})

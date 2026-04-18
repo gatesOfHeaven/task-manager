@@ -51,7 +51,7 @@ func RepositoryPermissionMiddleware(permission db.RepositoryPermission) httplib.
 				return
 			}
 
-			if !slices.Contains(repoCtx.Repository.Permissions, permission) {
+			if !slices.Contains(repoCtx.ProjectRole.RepositoryPermissions, permission) {
 				httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
 				return
 			}

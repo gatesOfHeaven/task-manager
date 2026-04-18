@@ -59,6 +59,12 @@ func (CreateProjectEndpoint) Handle(
 				db.TaskPermissionTaskDelete,
 				db.TaskPermissionTaskManageTags,
 			},
+			RepositoryPermissions: []db.RepositoryPermission{
+				db.RepositoryPermissionRepositoryRead,
+				db.RepositoryPermissionRepositoryUpdate,
+				db.RepositoryPermissionRepositoryDelete,
+				db.RepositoryPermissionRepositoryRotateSecret,
+			},
 		})
 		if err != nil {
 			return project, err
