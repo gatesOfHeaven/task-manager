@@ -65,8 +65,8 @@ func Init(r *router.Router) {
 	// ── Projects ──────────────────────────────────────────────────────────────
 	set(r, projects.CreateProjectEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
 	set(r, projects.ListProjectsEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
-	set(r, projects.GetProjectEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
-	set(r, projects.GetProjectMeEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, projects.GetProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
+	set(r, projects.GetProjectMeEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
 	set(r, projects.UpdateProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectUpdate))
 	set(r, projects.DeleteProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectDelete))
 

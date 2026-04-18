@@ -3,6 +3,7 @@ package gitlab
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"task-manager/pkg/envlib"
 )
 
@@ -27,26 +28,14 @@ func (s GitLabService) BindRepo() error {
 		Str("ownerUsername", repoDetails.Owner.Username).
 		Msg("Successfully bound to GitLab repository")
 
-	pushHook, err := s.createWebhook(createProjectHookReqBody{
-		URL:           fmt.Sprintf("%s/api/v1/webhooks/push", envlib.AppURL),
-		Name:          fmt.Sprintf("%s - Push", WEBHOOK_NAME_PREFIX),
-		Description:   WEBHOOK_DESCRIPTION,
-		PushEvents:    true,
-		CustomHeaders: []keyValuePair{{Key: WEBHOOK_SECRET_HEADER, Value: s.PrivateToken}},
-	})
+	pushHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/webhooks/push", Name: "Push", PushEvents: true})
 	if err != nil {
 		logger(s).error(err).Msg("Failed to create GitLab Push webhook")
 		return err
 	}
 	logger(s).info().Int("hookId", pushHook.ID).Msg("GitLab Push webhook created")
 
-	mrHook, err := s.createWebhook(createProjectHookReqBody{
-		URL:                 fmt.Sprintf("%s/api/v1/webhooks/mr", envlib.AppURL),
-		Name:                fmt.Sprintf("%s - MR", WEBHOOK_NAME_PREFIX),
-		Description:         WEBHOOK_DESCRIPTION,
-		MergeRequestsEvents: true,
-		CustomHeaders:       []keyValuePair{{Key: WEBHOOK_SECRET_HEADER, Value: s.PrivateToken}},
-	})
+	mrHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/webhooks/mr", Name: "MR", MergeRequestsEvents: true})
 	if err != nil {
 		logger(s).error(err).Msg("Failed to create GitLab MR webhook")
 		return err
@@ -65,6 +54,14 @@ func (s GitLabService) fetchRepoInfo() (projectSchema, error) {
 }
 
 func (s GitLabService) createWebhook(reqBody createProjectHookReqBody) (projectHookSchema, error) {
+	if !strings.HasPrefix(reqBody.URL, envlib.AppURL) {
+		reqBody.URL = fmt.Sprintf("%s/%s", envlib.AppURL, strings.TrimPrefix(reqBody.URL, "/"))
+	}
+	if !strings.HasPrefix(reqBody.Name, WEBHOOK_NAME_PREFIX) {
+		reqBody.Name = fmt.Sprintf("%s - %s", WEBHOOK_NAME_PREFIX, strings.Trim(reqBody.Name, " "))
+	}
+	reqBody.Description = WEBHOOK_DESCRIPTION
+	reqBody.CustomHeaders = []keyValuePair{{Key: WEBHOOK_SECRET_HEADER, Value: s.PrivateToken}}
 	return gitLabClient[projectHookSchema]{
 		URI:    fmt.Sprintf("projects/%s/hooks", s.ProjectId),
 		Method: http.MethodPost,
