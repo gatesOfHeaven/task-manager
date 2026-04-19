@@ -1,0 +1,53 @@
+package attachments
+
+import (
+	"net/http"
+	"task-manager/internal/db"
+	"task-manager/internal/resources/schemas"
+	"task-manager/pkg"
+	"task-manager/pkg/dblib"
+	"task-manager/pkg/httplib"
+)
+
+type ConfirmSprintTaskAttachmentEndpoint struct{}
+
+func (ConfirmSprintTaskAttachmentEndpoint) GetPath() string {
+	return "/api/v1/organizations/{orgId}/projects/{projectId}/sprints/{sprintId}/tasks/{taskId}/attachments/confirm/{fileId}"
+}
+func (ConfirmSprintTaskAttachmentEndpoint) GetMethod() string  { return http.MethodPost }
+func (ConfirmSprintTaskAttachmentEndpoint) GetSummary() string { return "Confirm a sprint task attachment upload" }
+
+func (ConfirmSprintTaskAttachmentEndpoint) Handle(
+	req httplib.Request[schemas.AttachmentFilePathParams, pkg.None, pkg.None, pkg.None],
+) httplib.Response[schemas.AttachmentResponse] {
+	taskID, err := dblib.ParseUUID(req.PathParams.TaskID)
+	if err != nil {
+		return httplib.ErrUnprocessable[schemas.AttachmentResponse]("Invalid task ID")
+	}
+	fileID, err := dblib.ParseUUID(req.PathParams.FileID)
+	if err != nil {
+		return httplib.ErrUnprocessable[schemas.AttachmentResponse]("Invalid file ID")
+	}
+
+	attachment, err := dblib.Queries().ConfirmAttachment(req.Ctx, db.ConfirmAttachmentParams{
+		ID:     fileID,
+		TaskID: taskID,
+	})
+	if err != nil {
+		if dblib.NoRowsErr(err) {
+			return httplib.ErrNotFound[schemas.AttachmentResponse]("Attachment not found or already confirmed")
+		}
+		return httplib.ErrInternal[schemas.AttachmentResponse](err)
+	}
+
+	return httplib.Response[schemas.AttachmentResponse]{
+		StatusCode: http.StatusOK,
+		Message:    httplib.ResponseMessage{Code: "success", Text: "Attachment confirmed"},
+		Data: schemas.AttachmentResponse{
+			ID:          attachment.ID,
+			Filename:    attachment.Filename,
+			ContentType: attachment.ContentType,
+			CreatedAt:   attachment.CreatedAt,
+		},
+	}
+}

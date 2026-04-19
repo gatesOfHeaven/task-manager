@@ -11,31 +11,33 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const createTask = `-- name: CreateTask :one
-insert into tasks (sprint, parent, created_by, title, status, description, pr)
-values ($1, $2, $3, $4, $5, $6, $7)
-returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at
+const createPersonalTask = `-- name: CreatePersonalTask :one
+insert into tasks (parent, created_by, title, status, description, tag_id, start_date, end_date)
+values ($1, $2, $3, $4, $5, $6, $7, $8)
+returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date
 `
 
-type CreateTaskParams struct {
-	Sprint      pgtype.UUID
+type CreatePersonalTaskParams struct {
 	Parent      pgtype.UUID
 	CreatedBy   pgtype.UUID
 	Title       string
 	Status      pgtype.UUID
 	Description pgtype.Text
-	Pr          pgtype.UUID
+	TagID       pgtype.UUID
+	StartDate   pgtype.Date
+	EndDate     pgtype.Date
 }
 
-func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error) {
-	row := q.db.QueryRow(ctx, createTask,
-		arg.Sprint,
+func (q *Queries) CreatePersonalTask(ctx context.Context, arg CreatePersonalTaskParams) (Task, error) {
+	row := q.db.QueryRow(ctx, createPersonalTask,
 		arg.Parent,
 		arg.CreatedBy,
 		arg.Title,
 		arg.Status,
 		arg.Description,
-		arg.Pr,
+		arg.TagID,
+		arg.StartDate,
+		arg.EndDate,
 	)
 	var i Task
 	err := row.Scan(
@@ -50,6 +52,61 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.TagID,
+		&i.StartDate,
+		&i.EndDate,
+	)
+	return i, err
+}
+
+const createTask = `-- name: CreateTask :one
+insert into tasks (sprint, parent, created_by, title, status, description, pr, tag_id, start_date, end_date)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date
+`
+
+type CreateTaskParams struct {
+	Sprint      pgtype.UUID
+	Parent      pgtype.UUID
+	CreatedBy   pgtype.UUID
+	Title       string
+	Status      pgtype.UUID
+	Description pgtype.Text
+	Pr          pgtype.UUID
+	TagID       pgtype.UUID
+	StartDate   pgtype.Date
+	EndDate     pgtype.Date
+}
+
+func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error) {
+	row := q.db.QueryRow(ctx, createTask,
+		arg.Sprint,
+		arg.Parent,
+		arg.CreatedBy,
+		arg.Title,
+		arg.Status,
+		arg.Description,
+		arg.Pr,
+		arg.TagID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var i Task
+	err := row.Scan(
+		&i.ID,
+		&i.Sprint,
+		&i.Parent,
+		&i.CreatedBy,
+		&i.Title,
+		&i.Status,
+		&i.Description,
+		&i.Pr,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.TagID,
+		&i.StartDate,
+		&i.EndDate,
 	)
 	return i, err
 }
@@ -59,7 +116,7 @@ update tasks
 set deleted_at = now()
 where id       = $1
   and deleted_at is null
-returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at
+returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date
 `
 
 func (q *Queries) DeleteTask(ctx context.Context, id pgtype.UUID) (Task, error) {
@@ -77,12 +134,15 @@ func (q *Queries) DeleteTask(ctx context.Context, id pgtype.UUID) (Task, error) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.TagID,
+		&i.StartDate,
+		&i.EndDate,
 	)
 	return i, err
 }
 
 const getTaskByID = `-- name: GetTaskByID :one
-select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at from tasks
+select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date from tasks
 where id         = $1
   and deleted_at is null
 `
@@ -102,28 +162,57 @@ func (q *Queries) GetTaskByID(ctx context.Context, id pgtype.UUID) (Task, error)
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.TagID,
+		&i.StartDate,
+		&i.EndDate,
 	)
 	return i, err
 }
 
 const listMyTasks = `-- name: ListMyTasks :many
-select distinct t.id, t.sprint, t.parent, t.created_by, t.title, t.status, t.description, t.pr, t.created_at, t.updated_at, t.deleted_at
+select t.id, t.sprint, t.parent, t.created_by, t.title, t.status, t.description, t.pr, t.created_at, t.updated_at, t.deleted_at, t.tag_id, t.start_date, t.end_date,
+  coalesce(
+    json_agg(json_build_object('id', u.id, 'name', u.name) order by ta2.created_at asc)
+    filter (where ta2.user_id is not null),
+    '[]'::json
+  ) as assignees
 from tasks t
 left join task_assignees ta on ta.task_id = t.id
+left join task_assignees ta2 on ta2.task_id = t.id
+left join users u on u.id = ta2.user_id
 where (t.created_by = $1 or ta.user_id = $1)
   and t.deleted_at is null
+group by t.id
 order by t.created_at desc
 `
 
-func (q *Queries) ListMyTasks(ctx context.Context, createdBy pgtype.UUID) ([]Task, error) {
+type ListMyTasksRow struct {
+	ID          pgtype.UUID
+	Sprint      pgtype.UUID
+	Parent      pgtype.UUID
+	CreatedBy   pgtype.UUID
+	Title       string
+	Status      pgtype.UUID
+	Description pgtype.Text
+	Pr          pgtype.UUID
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	DeletedAt   pgtype.Timestamptz
+	TagID       pgtype.UUID
+	StartDate   pgtype.Date
+	EndDate     pgtype.Date
+	Assignees   interface{}
+}
+
+func (q *Queries) ListMyTasks(ctx context.Context, createdBy pgtype.UUID) ([]ListMyTasksRow, error) {
 	rows, err := q.db.Query(ctx, listMyTasks, createdBy)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Task
+	var items []ListMyTasksRow
 	for rows.Next() {
-		var i Task
+		var i ListMyTasksRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Sprint,
@@ -136,6 +225,10 @@ func (q *Queries) ListMyTasks(ctx context.Context, createdBy pgtype.UUID) ([]Tas
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.TagID,
+			&i.StartDate,
+			&i.EndDate,
+			&i.Assignees,
 		); err != nil {
 			return nil, err
 		}
@@ -148,22 +241,49 @@ func (q *Queries) ListMyTasks(ctx context.Context, createdBy pgtype.UUID) ([]Tas
 }
 
 const listRootTasksBySprint = `-- name: ListRootTasksBySprint :many
-select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at from tasks
-where sprint     = $1
-  and parent     is null
-  and deleted_at is null
-order by created_at desc
+select t.id, t.sprint, t.parent, t.created_by, t.title, t.status, t.description, t.pr, t.created_at, t.updated_at, t.deleted_at, t.tag_id, t.start_date, t.end_date,
+  coalesce(
+    json_agg(json_build_object('id', u.id, 'name', u.name) order by ta.created_at asc)
+    filter (where ta.user_id is not null),
+    '[]'::json
+  ) as assignees
+from tasks t
+left join task_assignees ta on ta.task_id = t.id
+left join users u on u.id = ta.user_id
+where t.sprint     = $1
+  and t.parent     is null
+  and t.deleted_at is null
+group by t.id
+order by t.created_at desc
 `
 
-func (q *Queries) ListRootTasksBySprint(ctx context.Context, sprint pgtype.UUID) ([]Task, error) {
+type ListRootTasksBySprintRow struct {
+	ID          pgtype.UUID
+	Sprint      pgtype.UUID
+	Parent      pgtype.UUID
+	CreatedBy   pgtype.UUID
+	Title       string
+	Status      pgtype.UUID
+	Description pgtype.Text
+	Pr          pgtype.UUID
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	DeletedAt   pgtype.Timestamptz
+	TagID       pgtype.UUID
+	StartDate   pgtype.Date
+	EndDate     pgtype.Date
+	Assignees   interface{}
+}
+
+func (q *Queries) ListRootTasksBySprint(ctx context.Context, sprint pgtype.UUID) ([]ListRootTasksBySprintRow, error) {
 	rows, err := q.db.Query(ctx, listRootTasksBySprint, sprint)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Task
+	var items []ListRootTasksBySprintRow
 	for rows.Next() {
-		var i Task
+		var i ListRootTasksBySprintRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Sprint,
@@ -176,6 +296,10 @@ func (q *Queries) ListRootTasksBySprint(ctx context.Context, sprint pgtype.UUID)
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.TagID,
+			&i.StartDate,
+			&i.EndDate,
+			&i.Assignees,
 		); err != nil {
 			return nil, err
 		}
@@ -188,7 +312,7 @@ func (q *Queries) ListRootTasksBySprint(ctx context.Context, sprint pgtype.UUID)
 }
 
 const listSubtasks = `-- name: ListSubtasks :many
-select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at from tasks
+select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date from tasks
 where parent     = $1
   and deleted_at is null
 order by created_at asc
@@ -215,6 +339,9 @@ func (q *Queries) ListSubtasks(ctx context.Context, parent pgtype.UUID) ([]Task,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.TagID,
+			&i.StartDate,
+			&i.EndDate,
 		); err != nil {
 			return nil, err
 		}
@@ -227,7 +354,7 @@ func (q *Queries) ListSubtasks(ctx context.Context, parent pgtype.UUID) ([]Task,
 }
 
 const listTasksByCreator = `-- name: ListTasksByCreator :many
-select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at from tasks
+select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date from tasks
 where created_by = $1
   and deleted_at is null
 order by created_at desc
@@ -254,6 +381,9 @@ func (q *Queries) ListTasksByCreator(ctx context.Context, createdBy pgtype.UUID)
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.TagID,
+			&i.StartDate,
+			&i.EndDate,
 		); err != nil {
 			return nil, err
 		}
@@ -266,21 +396,48 @@ func (q *Queries) ListTasksByCreator(ctx context.Context, createdBy pgtype.UUID)
 }
 
 const listTasksBySprint = `-- name: ListTasksBySprint :many
-select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at from tasks
-where sprint     = $1
-  and deleted_at is null
-order by created_at desc
+select t.id, t.sprint, t.parent, t.created_by, t.title, t.status, t.description, t.pr, t.created_at, t.updated_at, t.deleted_at, t.tag_id, t.start_date, t.end_date,
+  coalesce(
+    json_agg(json_build_object('id', u.id, 'name', u.name) order by ta.created_at asc)
+    filter (where ta.user_id is not null),
+    '[]'::json
+  ) as assignees
+from tasks t
+left join task_assignees ta on ta.task_id = t.id
+left join users u on u.id = ta.user_id
+where t.sprint     = $1
+  and t.deleted_at is null
+group by t.id
+order by t.created_at desc
 `
 
-func (q *Queries) ListTasksBySprint(ctx context.Context, sprint pgtype.UUID) ([]Task, error) {
+type ListTasksBySprintRow struct {
+	ID          pgtype.UUID
+	Sprint      pgtype.UUID
+	Parent      pgtype.UUID
+	CreatedBy   pgtype.UUID
+	Title       string
+	Status      pgtype.UUID
+	Description pgtype.Text
+	Pr          pgtype.UUID
+	CreatedAt   pgtype.Timestamptz
+	UpdatedAt   pgtype.Timestamptz
+	DeletedAt   pgtype.Timestamptz
+	TagID       pgtype.UUID
+	StartDate   pgtype.Date
+	EndDate     pgtype.Date
+	Assignees   interface{}
+}
+
+func (q *Queries) ListTasksBySprint(ctx context.Context, sprint pgtype.UUID) ([]ListTasksBySprintRow, error) {
 	rows, err := q.db.Query(ctx, listTasksBySprint, sprint)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Task
+	var items []ListTasksBySprintRow
 	for rows.Next() {
-		var i Task
+		var i ListTasksBySprintRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Sprint,
@@ -293,6 +450,10 @@ func (q *Queries) ListTasksBySprint(ctx context.Context, sprint pgtype.UUID) ([]
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.TagID,
+			&i.StartDate,
+			&i.EndDate,
+			&i.Assignees,
 		); err != nil {
 			return nil, err
 		}
@@ -305,7 +466,7 @@ func (q *Queries) ListTasksBySprint(ctx context.Context, sprint pgtype.UUID) ([]
 }
 
 const listTasksByStatus = `-- name: ListTasksByStatus :many
-select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at from tasks
+select id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date from tasks
 where status     = $1
   and deleted_at is null
 order by created_at desc
@@ -332,6 +493,9 @@ func (q *Queries) ListTasksByStatus(ctx context.Context, status pgtype.UUID) ([]
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.TagID,
+			&i.StartDate,
+			&i.EndDate,
 		); err != nil {
 			return nil, err
 		}
@@ -343,36 +507,39 @@ func (q *Queries) ListTasksByStatus(ctx context.Context, status pgtype.UUID) ([]
 	return items, nil
 }
 
-const updateTask = `-- name: UpdateTask :one
+const updatePersonalTask = `-- name: UpdatePersonalTask :one
 update tasks
 set title       = $2,
     description = $3,
     status      = $4,
-    sprint      = $5,
-    pr          = $6,
+    tag_id      = $5,
+    start_date  = $6,
+    end_date    = $7,
     updated_at  = now()
 where id         = $1
   and deleted_at is null
-returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at
+returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date
 `
 
-type UpdateTaskParams struct {
+type UpdatePersonalTaskParams struct {
 	ID          pgtype.UUID
 	Title       string
 	Description pgtype.Text
 	Status      pgtype.UUID
-	Sprint      pgtype.UUID
-	Pr          pgtype.UUID
+	TagID       pgtype.UUID
+	StartDate   pgtype.Date
+	EndDate     pgtype.Date
 }
 
-func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, error) {
-	row := q.db.QueryRow(ctx, updateTask,
+func (q *Queries) UpdatePersonalTask(ctx context.Context, arg UpdatePersonalTaskParams) (Task, error) {
+	row := q.db.QueryRow(ctx, updatePersonalTask,
 		arg.ID,
 		arg.Title,
 		arg.Description,
 		arg.Status,
-		arg.Sprint,
-		arg.Pr,
+		arg.TagID,
+		arg.StartDate,
+		arg.EndDate,
 	)
 	var i Task
 	err := row.Scan(
@@ -387,6 +554,69 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.TagID,
+		&i.StartDate,
+		&i.EndDate,
+	)
+	return i, err
+}
+
+const updateTask = `-- name: UpdateTask :one
+update tasks
+set title       = $2,
+    description = $3,
+    status      = $4,
+    sprint      = $5,
+    pr          = $6,
+    tag_id      = $7,
+    start_date  = $8,
+    end_date    = $9,
+    updated_at  = now()
+where id         = $1
+  and deleted_at is null
+returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date
+`
+
+type UpdateTaskParams struct {
+	ID          pgtype.UUID
+	Title       string
+	Description pgtype.Text
+	Status      pgtype.UUID
+	Sprint      pgtype.UUID
+	Pr          pgtype.UUID
+	TagID       pgtype.UUID
+	StartDate   pgtype.Date
+	EndDate     pgtype.Date
+}
+
+func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, error) {
+	row := q.db.QueryRow(ctx, updateTask,
+		arg.ID,
+		arg.Title,
+		arg.Description,
+		arg.Status,
+		arg.Sprint,
+		arg.Pr,
+		arg.TagID,
+		arg.StartDate,
+		arg.EndDate,
+	)
+	var i Task
+	err := row.Scan(
+		&i.ID,
+		&i.Sprint,
+		&i.Parent,
+		&i.CreatedBy,
+		&i.Title,
+		&i.Status,
+		&i.Description,
+		&i.Pr,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.TagID,
+		&i.StartDate,
+		&i.EndDate,
 	)
 	return i, err
 }
@@ -397,7 +627,7 @@ set status     = $2,
     updated_at = now()
 where id         = $1
   and deleted_at is null
-returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at
+returning id, sprint, parent, created_by, title, status, description, pr, created_at, updated_at, deleted_at, tag_id, start_date, end_date
 `
 
 type UpdateTaskStatusParams struct {
@@ -420,6 +650,9 @@ func (q *Queries) UpdateTaskStatus(ctx context.Context, arg UpdateTaskStatusPara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.TagID,
+		&i.StartDate,
+		&i.EndDate,
 	)
 	return i, err
 }

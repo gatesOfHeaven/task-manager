@@ -47,16 +47,23 @@ func (CreateOrgEndpoint) Handle(
 				db.OrgPermissionOrgUpdate,
 				db.OrgPermissionOrgDelete,
 				db.OrgPermissionOrgStatistics,
+				db.OrgPermissionOrgManageIntegrations,
+				db.OrgPermissionOrgManageStatus,
+				db.OrgPermissionOrgManageTags,
 			},
 			MembersPermissions: []db.OrgMembersPermission{
+				db.OrgMembersPermissionMembersRead,
 				db.OrgMembersPermissionMembersInvite,
 				db.OrgMembersPermissionMembersUpdate,
 				db.OrgMembersPermissionMembersDelete,
+				db.OrgMembersPermissionMembersManageStatus,
 			},
 			RolesPermissions: []db.OrgRolesPermission{
+				db.OrgRolesPermissionRolesRead,
 				db.OrgRolesPermissionRolesCreate,
 				db.OrgRolesPermissionRolesUpdate,
 				db.OrgRolesPermissionRolesDelete,
+				db.OrgRolesPermissionRolesAssign,
 			},
 		})
 		if err != nil {
@@ -70,6 +77,11 @@ func (CreateOrgEndpoint) Handle(
 			Role:         adminRole.ID,
 			Status:       db.MemberStatusActive,
 		}); err != nil {
+			return org, err
+		}
+
+		// 4. Seed system status preferences for the new org.
+		if err = q.SeedOrgSystemPreferences(req.Ctx, org.ID); err != nil {
 			return org, err
 		}
 		return org, nil

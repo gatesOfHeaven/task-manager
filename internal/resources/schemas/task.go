@@ -2,21 +2,92 @@ package schemas
 
 import "github.com/jackc/pgx/v5/pgtype"
 
-// ── Request bodies ────────────────────────────────────────────────────────────
+// ── Assignee ──────────────────────────────────────────────────────────────────
 
-type CreateSprintTaskBody struct {
-	Title       string `json:"title"       validate:"required"`
-	StatusID    string `json:"status_id"   validate:"required,uuid"`
-	Description string `json:"description"`
-	ParentID    string `json:"parent_id"   validate:"omitempty,uuid"`
+type AssigneeResponse struct {
+	ID   pgtype.UUID `json:"id"`
+	Name string      `json:"name"`
 }
 
-// ── Path params ───────────────────────────────────────────────────────────────
+// ── Sprint task schemas ───────────────────────────────────────────────────────
+
+type CreateSprintTaskBody struct {
+	Title       string   `json:"title"       validate:"required"`
+	StatusID    string   `json:"statusId"    validate:"required,uuid"`
+	Description string   `json:"description"`
+	ParentID    string   `json:"parentId"    validate:"omitempty,uuid"`
+	TagID       string   `json:"tagId"       validate:"omitempty,uuid"`
+	StartDate   string   `json:"startDate"   validate:"omitempty"`
+	EndDate     string   `json:"endDate"     validate:"omitempty"`
+	AssigneeIDs []string `json:"assigneeIds"`
+}
 
 type SprintTaskPathParams struct {
 	OrgID     string `path:"orgId"     validate:"required,uuid"`
 	ProjectID string `path:"projectId" validate:"required,uuid"`
 	SprintID  string `path:"sprintId"  validate:"required,uuid"`
+	TaskID    string `path:"taskId"    validate:"required,uuid"`
+}
+
+type UpdateSprintTaskBody struct {
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	StatusID    string   `json:"statusId"    validate:"omitempty,uuid"`
+	TagID       string   `json:"tagId"       validate:"omitempty,uuid"`
+	StartDate   string   `json:"startDate"   validate:"omitempty"`
+	EndDate     string   `json:"endDate"     validate:"omitempty"`
+	AssigneeIDs []string `json:"assigneeIds"`
+}
+
+// ── Personal task schemas ─────────────────────────────────────────────────────
+
+type CreatePersonalTaskBody struct {
+	Title       string   `json:"title"       validate:"required"`
+	StatusID    string   `json:"statusId"    validate:"required,uuid"`
+	Description string   `json:"description"`
+	ParentID    string   `json:"parentId"    validate:"omitempty,uuid"`
+	TagID       string   `json:"tagId"       validate:"omitempty,uuid"`
+	StartDate   string   `json:"startDate"   validate:"omitempty"`
+	EndDate     string   `json:"endDate"     validate:"omitempty"`
+	AssigneeIDs []string `json:"assigneeIds"`
+}
+
+type UpdatePersonalTaskBody struct {
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	StatusID    string   `json:"statusId"    validate:"omitempty,uuid"`
+	TagID       string   `json:"tagId"       validate:"omitempty,uuid"`
+	StartDate   string   `json:"startDate"   validate:"omitempty"`
+	EndDate     string   `json:"endDate"     validate:"omitempty"`
+	AssigneeIDs []string `json:"assigneeIds"`
+}
+
+type PersonalTaskPathParams struct {
+	TaskID string `path:"taskId" validate:"required,uuid"`
+}
+
+// ── Attachment schemas ────────────────────────────────────────────────────────
+
+type PresignAttachmentBody struct {
+	Filename    string `json:"filename"    validate:"required"`
+	ContentType string `json:"contentType" validate:"required"`
+}
+
+type AttachmentFilePathParams struct {
+	TaskID string `path:"taskId"  validate:"required,uuid"`
+	FileID string `path:"fileId"  validate:"required,uuid"`
+}
+
+type AttachmentResponse struct {
+	ID          pgtype.UUID        `json:"id"`
+	Filename    string             `json:"filename"`
+	ContentType string             `json:"contentType"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+}
+
+type PresignResponse struct {
+	FileID    pgtype.UUID `json:"fileId"`
+	UploadURL string      `json:"uploadUrl"`
 }
 
 // ── Response bodies ───────────────────────────────────────────────────────────
@@ -28,7 +99,11 @@ type TaskResponse struct {
 	Title       string             `json:"title"`
 	Status      pgtype.UUID        `json:"status"`
 	Description pgtype.Text        `json:"description"`
-	CreatedBy   pgtype.UUID        `json:"created_by"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	CreatedBy   pgtype.UUID        `json:"createdBy"`
+	TagID       pgtype.UUID        `json:"tagId"`
+	StartDate   pgtype.Date        `json:"startDate"`
+	EndDate     pgtype.Date        `json:"endDate"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
+	Assignees   []AssigneeResponse `json:"assignees"`
 }

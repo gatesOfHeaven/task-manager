@@ -9,3 +9,8 @@ sql:
         package: "db"
         out: "./internal/db"
         sql_package: "pgx/v5"
+        overrides:
+          - db_type: "json"
+            go_type:
+              import: "encoding/json"
+              type: "RawMessage"

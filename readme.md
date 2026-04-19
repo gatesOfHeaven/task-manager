@@ -143,6 +143,13 @@ docker-compose -f app-compose.yml run --rm sqlc
 
 Run this whenever you change SQL files under `.sql/queries` (or schema/migration changes that affect query types). It regenerates strongly typed DB access code in `internal/db` and keeps compile-time safety aligned with SQL.
 
+## API Conventions
+
+- All `json:"..."` tags on schema structs use **camelCase** (e.g. `statusId`, `startDate`, `createdAt`, `isDefault`). Never use `snake_case` for API-facing JSON fields.
+- Exception: `gitlab.go` webhook structs keep `snake_case` to match GitLab's payload format.
+- Path params use `camelCase` (e.g. `orgId`, `projectId`).
+- Query params use `kebab-case` (e.g. `created-after`).
+
 ## Key Rules (For Developers and IDE Agents)
 
 - Keep endpoints thin: parse input, resolve context, call query/service, return response.

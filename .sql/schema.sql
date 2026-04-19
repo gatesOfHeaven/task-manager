@@ -7,7 +7,9 @@ create type org_permission as enum (
     'org:update',
     'org:delete',
     'org:statistics',
-    'org:manage_integrations'
+    'org:manage_integrations',
+    'org:manage_tags',
+    'org:manage_status'
 );
 
 create type org_members_permission as enum (
@@ -306,13 +308,20 @@ create table pr_comments (
 
 create table statuses (
     id           uuid        primary key default gen_random_uuid(),
-    created_by   uuid        not null references users(id) on delete restrict,
-    organization uuid        not null references organizations(id) on delete cascade,
+    created_by   uuid        references users(id) on delete restrict,
+    organization uuid        references organizations(id) on delete cascade,
+    is_default   boolean     not null default false,
     name         text        not null,
     description  text,
     created_at   timestamptz not null default now(),
     updated_at   timestamptz not null default now(),
-    deleted_at   timestamptz
+    deleted_at   timestamptz,
+
+    constraint chk_status_owner check (
+        (is_default = true  AND organization IS NULL     AND created_by IS NULL) OR
+        (is_default = false AND organization IS NOT NULL AND created_by IS NULL) OR
+        (is_default = false AND organization IS NULL     AND created_by IS NOT NULL)
+    )
 );
 
 -- ============================================================
@@ -330,7 +339,10 @@ create table tasks (
     pr          uuid        references pull_requests(id) on delete set null,
     created_at  timestamptz not null default now(),
     updated_at  timestamptz,
-    deleted_at  timestamptz
+    deleted_at  timestamptz,
+    tag_id      uuid        references tags(id) on delete set null,
+    start_date  date,
+    end_date    date
 );
 
 -- ============================================================
@@ -351,11 +363,17 @@ create table task_assignees (
 
 create table tags (
     id              uuid        primary key default gen_random_uuid(),
-    organization_id uuid        not null references organizations(id) on delete cascade,
+    organization_id uuid        references organizations(id) on delete cascade,
+    user_id         uuid        references users(id) on delete cascade,
     name            text        not null,
     color           text        not null,
     created_at      timestamptz not null default now(),
-    deleted_at      timestamptz
+    deleted_at      timestamptz,
+
+    constraint chk_tag_owner check (
+        (organization_id IS NOT NULL AND user_id IS NULL) OR
+        (organization_id IS NULL     AND user_id IS NOT NULL)
+    )
 );
 
 -- ============================================================
@@ -416,3 +434,39 @@ create table org_invites (
 create unique index org_invites_pending_unique
     on org_invites(org_id, user_id)
     where status = 'pending';
+
+-- ============================================================
+-- STATUS_PREFERENCES
+-- ============================================================
+
+create table status_preferences (
+    id        uuid primary key default gen_random_uuid(),
+    status_id uuid not null references statuses(id) on delete cascade,
+    org_id    uuid references organizations(id) on delete cascade,
+    user_id   uuid references users(id) on delete cascade,
+    position  int  not null,
+
+    constraint chk_status_preference_owner check (
+        (org_id is not null and user_id is null) or
+        (org_id is null     and user_id is not null)
+    )
+);
+
+create unique index status_preferences_status_org_idx
+    on status_preferences (status_id, org_id)
+    where org_id is not null;
+
+create unique index status_preferences_status_user_idx
+    on status_preferences (status_id, user_id)
+    where user_id is not null;
+
+CREATE TABLE task_attachments (
+    id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    task_id      uuid        NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+    uploaded_by  uuid        NOT NULL REFERENCES users(id),
+    filename     text        NOT NULL,
+    content_type text        NOT NULL,
+    minio_key    text        NOT NULL UNIQUE,
+    status       text        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed')),
+    created_at   timestamptz NOT NULL DEFAULT now()
+);

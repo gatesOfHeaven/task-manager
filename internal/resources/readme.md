@@ -26,6 +26,7 @@ In this codebase, handlers in `internal/endpoints` depend on this package for st
 	- Body fields: use `camelCase` and JSON aliases via `json:"..."` tags.
 	- Query params: use `kebab-case` (for example `created-after`).
 	- Header params: use `kebab-case` (for example `x-request-id`).
+- Exception: `gitlab.go` webhook structs use `snake_case` because they must match GitLab's payload format exactly — do not change those.
 - Validation rules are colocated in `validate:"..."` tags (for example `required`, `uuid`, `email`).
 - Schemas intentionally use API field names (mostly camelCase) even when DB or external systems use a different shape.	
 
