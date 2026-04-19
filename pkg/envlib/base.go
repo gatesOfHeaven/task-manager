@@ -61,12 +61,17 @@ func Init() {
 		fromName:  os.Getenv("MAIL_FROM_NAME"),
 	}
 
+	region := os.Getenv("MINIO_REGION")
+	if region == "" {
+		region = "us-east-1"
+	}
 	MinioConfig = minioConfigType{
 		endpoint:       os.Getenv("MINIO_ENDPOINT"),
 		publicEndpoint: os.Getenv("MINIO_PUBLIC_ENDPOINT"),
 		accessKey:      os.Getenv("MINIO_ACCESS_KEY"),
 		secretKey:      os.Getenv("MINIO_SECRET_KEY"),
 		bucket:         os.Getenv("MINIO_BUCKET"),
+		region:         region,
 		useSSL:         os.Getenv("MINIO_USE_SSL") == "true",
 	}
 

@@ -17,7 +17,7 @@ type personalAttachmentPathParam struct {
 type ConfirmPersonalTaskAttachmentEndpoint struct{}
 
 func (ConfirmPersonalTaskAttachmentEndpoint) GetPath() string {
-	return "/api/v1/users/me/tasks/{taskId}/attachments/{fileId}/confirm"
+	return "/api/v1/users/me/tasks/{taskId}/attachments/confirm/{fileId}"
 }
 func (ConfirmPersonalTaskAttachmentEndpoint) GetMethod() string  { return http.MethodPost }
 func (ConfirmPersonalTaskAttachmentEndpoint) GetSummary() string { return "Confirm a personal task attachment upload" }
