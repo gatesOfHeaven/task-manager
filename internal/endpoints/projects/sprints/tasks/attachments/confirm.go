@@ -12,7 +12,7 @@ import (
 type ConfirmSprintTaskAttachmentEndpoint struct{}
 
 func (ConfirmSprintTaskAttachmentEndpoint) GetPath() string {
-	return "/api/v1/organizations/{orgId}/projects/{projectId}/sprints/{sprintId}/tasks/{taskId}/attachments/{fileId}/confirm"
+	return "/api/v1/organizations/{orgId}/projects/{projectId}/sprints/{sprintId}/tasks/{taskId}/attachments/confirm/{fileId}"
 }
 func (ConfirmSprintTaskAttachmentEndpoint) GetMethod() string  { return http.MethodPost }
 func (ConfirmSprintTaskAttachmentEndpoint) GetSummary() string { return "Confirm a sprint task attachment upload" }

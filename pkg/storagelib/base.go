@@ -35,6 +35,7 @@ func Init() {
 	presignClient, err := minio.New(presignEndpoint, &minio.Options{
 		Creds:  credentials.NewStaticV4(cfg.AccessKey(), cfg.SecretKey(), ""),
 		Secure: cfg.UseSSL(),
+		Region: cfg.Region(),
 	})
 	if err != nil {
 		loglib.Logger.Fatal().Err(err).Msg("failed to init minio presign client")
