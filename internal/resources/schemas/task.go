@@ -16,6 +16,9 @@ type CreateSprintTaskBody struct {
 	StatusID    string   `json:"statusId"    validate:"required,uuid"`
 	Description string   `json:"description"`
 	ParentID    string   `json:"parentId"    validate:"omitempty,uuid"`
+	TagID       string   `json:"tagId"       validate:"omitempty,uuid"`
+	StartDate   string   `json:"startDate"   validate:"omitempty"`
+	EndDate     string   `json:"endDate"     validate:"omitempty"`
 	AssigneeIDs []string `json:"assigneeIds"`
 }
 
@@ -30,6 +33,9 @@ type UpdateSprintTaskBody struct {
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
 	StatusID    string   `json:"statusId"    validate:"omitempty,uuid"`
+	TagID       string   `json:"tagId"       validate:"omitempty,uuid"`
+	StartDate   string   `json:"startDate"   validate:"omitempty"`
+	EndDate     string   `json:"endDate"     validate:"omitempty"`
 	AssigneeIDs []string `json:"assigneeIds"`
 }
 
@@ -40,6 +46,9 @@ type CreatePersonalTaskBody struct {
 	StatusID    string   `json:"statusId"    validate:"required,uuid"`
 	Description string   `json:"description"`
 	ParentID    string   `json:"parentId"    validate:"omitempty,uuid"`
+	TagID       string   `json:"tagId"       validate:"omitempty,uuid"`
+	StartDate   string   `json:"startDate"   validate:"omitempty"`
+	EndDate     string   `json:"endDate"     validate:"omitempty"`
 	AssigneeIDs []string `json:"assigneeIds"`
 }
 
@@ -47,6 +56,9 @@ type UpdatePersonalTaskBody struct {
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
 	StatusID    string   `json:"statusId"    validate:"omitempty,uuid"`
+	TagID       string   `json:"tagId"       validate:"omitempty,uuid"`
+	StartDate   string   `json:"startDate"   validate:"omitempty"`
+	EndDate     string   `json:"endDate"     validate:"omitempty"`
 	AssigneeIDs []string `json:"assigneeIds"`
 }
 
@@ -88,6 +100,9 @@ type TaskResponse struct {
 	Status      pgtype.UUID        `json:"status"`
 	Description pgtype.Text        `json:"description"`
 	CreatedBy   pgtype.UUID        `json:"createdBy"`
+	TagID       pgtype.UUID        `json:"tagId"`
+	StartDate   pgtype.Date        `json:"startDate"`
+	EndDate     pgtype.Date        `json:"endDate"`
 	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
 	Assignees   []AssigneeResponse `json:"assignees"`

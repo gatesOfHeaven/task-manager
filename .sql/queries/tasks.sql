@@ -1,11 +1,11 @@
 -- name: CreateTask :one
-insert into tasks (sprint, parent, created_by, title, status, description, pr)
-values ($1, $2, $3, $4, $5, $6, $7)
+insert into tasks (sprint, parent, created_by, title, status, description, pr, tag_id, start_date, end_date)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 returning *;
 
 -- name: CreatePersonalTask :one
-insert into tasks (parent, created_by, title, status, description)
-values ($1, $2, $3, $4, $5)
+insert into tasks (parent, created_by, title, status, description, tag_id, start_date, end_date)
+values ($1, $2, $3, $4, $5, $6, $7, $8)
 returning *;
 
 -- name: GetTaskByID :one
@@ -85,6 +85,9 @@ set title       = $2,
     status      = $4,
     sprint      = $5,
     pr          = $6,
+    tag_id      = $7,
+    start_date  = $8,
+    end_date    = $9,
     updated_at  = now()
 where id         = $1
   and deleted_at is null
@@ -95,6 +98,9 @@ update tasks
 set title       = $2,
     description = $3,
     status      = $4,
+    tag_id      = $5,
+    start_date  = $6,
+    end_date    = $7,
     updated_at  = now()
 where id         = $1
   and deleted_at is null

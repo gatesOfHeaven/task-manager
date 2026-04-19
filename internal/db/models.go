@@ -715,6 +715,9 @@ type Task struct {
 	CreatedAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
 	DeletedAt   pgtype.Timestamptz
+	TagID       pgtype.UUID
+	StartDate   pgtype.Date
+	EndDate     pgtype.Date
 }
 
 type TaskAssignee struct {

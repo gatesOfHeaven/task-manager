@@ -73,6 +73,22 @@ func (CreateSprintTaskEndpoint) Handle(
 		}
 	}
 
+	var tagID pgtype.UUID
+	if req.Body.TagID != "" {
+		if tagID, err = dblib.ParseUUID(req.Body.TagID); err != nil {
+			return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid tag ID")
+		}
+	}
+
+	startDate, err := dblib.ParseDate(req.Body.StartDate)
+	if err != nil {
+		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid start date, expected YYYY-MM-DD")
+	}
+	endDate, err := dblib.ParseDate(req.Body.EndDate)
+	if err != nil {
+		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid end date, expected YYYY-MM-DD")
+	}
+
 	task, err := q.CreateTask(req.Ctx, db.CreateTaskParams{
 		Sprint:      sprintID,
 		Parent:      parentID,
@@ -80,6 +96,9 @@ func (CreateSprintTaskEndpoint) Handle(
 		Title:       req.Body.Title,
 		Status:      statusID,
 		Description: dblib.NullText(req.Body.Description),
+		TagID:       tagID,
+		StartDate:   startDate,
+		EndDate:     endDate,
 	})
 	if err != nil {
 		return httplib.ErrInternal[schemas.TaskResponse](err)
@@ -120,6 +139,9 @@ func (CreateSprintTaskEndpoint) Handle(
 			Status:      task.Status,
 			Description: task.Description,
 			CreatedBy:   task.CreatedBy,
+			TagID:       task.TagID,
+			StartDate:   task.StartDate,
+			EndDate:     task.EndDate,
 			CreatedAt:   task.CreatedAt,
 			UpdatedAt:   task.UpdatedAt,
 			Assignees:   assignees,

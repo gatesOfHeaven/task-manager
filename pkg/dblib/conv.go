@@ -8,6 +8,19 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// ParseDate parses a "YYYY-MM-DD" string into pgtype.Date (empty string → null).
+func ParseDate(s string) (pgtype.Date, error) {
+	if s == "" {
+		return pgtype.Date{}, nil
+	}
+	t, err := time.Parse("2006-01-02", s)
+	if err != nil {
+		return pgtype.Date{}, err
+	}
+	var d pgtype.Date
+	return d, d.Scan(t)
+}
+
 // ParseUUID scans a UUID string into pgtype.UUID.
 func ParseUUID(s string) (pgtype.UUID, error) {
 	var id pgtype.UUID

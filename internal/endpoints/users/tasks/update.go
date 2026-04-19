@@ -44,6 +44,9 @@ func (UpdatePersonalTaskEndpoint) Handle(
 		Title:       existing.Title,
 		Description: existing.Description,
 		Status:      existing.Status,
+		TagID:       existing.TagID,
+		StartDate:   existing.StartDate,
+		EndDate:     existing.EndDate,
 	}
 	if req.Body.Title != "" {
 		params.Title = req.Body.Title
@@ -67,6 +70,27 @@ func (UpdatePersonalTaskEndpoint) Handle(
 			return httplib.ErrUnprocessable[schemas.TaskResponse]("Status must be a system default or owned by you")
 		}
 		params.Status = statusID
+	}
+	if req.Body.TagID != "" {
+		tagID, err := dblib.ParseUUID(req.Body.TagID)
+		if err != nil {
+			return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid tag ID")
+		}
+		params.TagID = tagID
+	}
+	if req.Body.StartDate != "" {
+		startDate, err := dblib.ParseDate(req.Body.StartDate)
+		if err != nil {
+			return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid start date, expected YYYY-MM-DD")
+		}
+		params.StartDate = startDate
+	}
+	if req.Body.EndDate != "" {
+		endDate, err := dblib.ParseDate(req.Body.EndDate)
+		if err != nil {
+			return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid end date, expected YYYY-MM-DD")
+		}
+		params.EndDate = endDate
 	}
 
 	task, err := q.UpdatePersonalTask(req.Ctx, params)

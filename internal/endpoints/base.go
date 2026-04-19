@@ -106,6 +106,7 @@ func Init(r *router.Router) {
 	// ── Sprint Tasks ──────────────────────────────────────────────────────────
 	set(r, sprinttasks.CreateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskCreate))
 	set(r, sprinttasks.ListSprintTasksEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+	set(r, sprinttasks.GetSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttasks.UpdateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
 
 	// ── Sprint Task Attachments ────────────────────────────────────────────────
@@ -145,6 +146,7 @@ func Init(r *router.Router) {
 	// ── Personal Tasks ────────────────────────────────────────────────────────────
 	set(r, usertasks.ListPersonalTasksEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, usertasks.CreatePersonalTaskEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, usertasks.GetPersonalTaskEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, usertasks.UpdatePersonalTaskEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, usertasks.DeletePersonalTaskEndpoint{}, middlewares.AuthInDBMiddleware)
 

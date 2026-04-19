@@ -67,6 +67,9 @@ func (UpdateSprintTaskEndpoint) Handle(
 		Status:      existing.Status,
 		Sprint:      existing.Sprint,
 		Pr:          existing.Pr,
+		TagID:       existing.TagID,
+		StartDate:   existing.StartDate,
+		EndDate:     existing.EndDate,
 	}
 	if req.Body.Title != "" {
 		params.Title = req.Body.Title
@@ -90,6 +93,27 @@ func (UpdateSprintTaskEndpoint) Handle(
 			return httplib.ErrUnprocessable[schemas.TaskResponse]("Status must be a system default or belong to this organization")
 		}
 		params.Status = statusID
+	}
+	if req.Body.TagID != "" {
+		tagID, err := dblib.ParseUUID(req.Body.TagID)
+		if err != nil {
+			return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid tag ID")
+		}
+		params.TagID = tagID
+	}
+	if req.Body.StartDate != "" {
+		startDate, err := dblib.ParseDate(req.Body.StartDate)
+		if err != nil {
+			return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid start date, expected YYYY-MM-DD")
+		}
+		params.StartDate = startDate
+	}
+	if req.Body.EndDate != "" {
+		endDate, err := dblib.ParseDate(req.Body.EndDate)
+		if err != nil {
+			return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid end date, expected YYYY-MM-DD")
+		}
+		params.EndDate = endDate
 	}
 
 	task, err := q.UpdateTask(req.Ctx, params)
@@ -132,6 +156,9 @@ func (UpdateSprintTaskEndpoint) Handle(
 			Status:      task.Status,
 			Description: task.Description,
 			CreatedBy:   task.CreatedBy,
+			TagID:       task.TagID,
+			StartDate:   task.StartDate,
+			EndDate:     task.EndDate,
 			CreatedAt:   task.CreatedAt,
 			UpdatedAt:   task.UpdatedAt,
 			Assignees:   assignees,

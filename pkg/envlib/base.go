@@ -62,11 +62,12 @@ func Init() {
 	}
 
 	MinioConfig = minioConfigType{
-		endpoint:  os.Getenv("MINIO_ENDPOINT"),
-		accessKey: os.Getenv("MINIO_ACCESS_KEY"),
-		secretKey: os.Getenv("MINIO_SECRET_KEY"),
-		bucket:    os.Getenv("MINIO_BUCKET"),
-		useSSL:    os.Getenv("MINIO_USE_SSL") == "true",
+		endpoint:       os.Getenv("MINIO_ENDPOINT"),
+		publicEndpoint: os.Getenv("MINIO_PUBLIC_ENDPOINT"),
+		accessKey:      os.Getenv("MINIO_ACCESS_KEY"),
+		secretKey:      os.Getenv("MINIO_SECRET_KEY"),
+		bucket:         os.Getenv("MINIO_BUCKET"),
+		useSSL:         os.Getenv("MINIO_USE_SSL") == "true",
 	}
 
 	AppURL = os.Getenv("APP_URL")

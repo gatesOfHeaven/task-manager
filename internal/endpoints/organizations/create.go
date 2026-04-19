@@ -47,16 +47,23 @@ func (CreateOrgEndpoint) Handle(
 				db.OrgPermissionOrgUpdate,
 				db.OrgPermissionOrgDelete,
 				db.OrgPermissionOrgStatistics,
+				db.OrgPermissionOrgManageIntegrations,
+				db.OrgPermissionOrgManageStatus,
+				db.OrgPermissionOrgManageTags,
 			},
 			MembersPermissions: []db.OrgMembersPermission{
+				db.OrgMembersPermissionMembersRead,
 				db.OrgMembersPermissionMembersInvite,
 				db.OrgMembersPermissionMembersUpdate,
 				db.OrgMembersPermissionMembersDelete,
+				db.OrgMembersPermissionMembersManageStatus,
 			},
 			RolesPermissions: []db.OrgRolesPermission{
+				db.OrgRolesPermissionRolesRead,
 				db.OrgRolesPermissionRolesCreate,
 				db.OrgRolesPermissionRolesUpdate,
 				db.OrgRolesPermissionRolesDelete,
+				db.OrgRolesPermissionRolesAssign,
 			},
 		})
 		if err != nil {

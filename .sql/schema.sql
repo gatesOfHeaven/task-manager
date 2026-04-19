@@ -339,7 +339,10 @@ create table tasks (
     pr          uuid        references pull_requests(id) on delete set null,
     created_at  timestamptz not null default now(),
     updated_at  timestamptz,
-    deleted_at  timestamptz
+    deleted_at  timestamptz,
+    tag_id      uuid        references tags(id) on delete set null,
+    start_date  date,
+    end_date    date
 );
 
 -- ============================================================

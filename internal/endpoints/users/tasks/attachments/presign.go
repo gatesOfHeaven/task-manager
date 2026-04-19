@@ -54,7 +54,7 @@ func (PresignPersonalTaskAttachmentEndpoint) Handle(
 	bucket := envlib.MinioConfig.Bucket()
 	minioKey := fmt.Sprintf("tasks/%s/%s/%s", req.PathParams.TaskID, uuid.New().String(), req.Body.Filename)
 
-	url, err := storagelib.Client.PresignedPutObject(context.Background(), bucket, minioKey, 15*time.Minute)
+	url, err := storagelib.PresignClient.PresignedPutObject(context.Background(), bucket, minioKey, 15*time.Minute)
 	if err != nil {
 		return httplib.ErrInternal[schemas.PresignResponse](err)
 	}
