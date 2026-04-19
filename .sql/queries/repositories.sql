@@ -17,6 +17,20 @@ where id         = $1
   and project    = $2
   and deleted_at is null;
 
+-- name: RepositoryEventContext :one
+select
+  sqlc.embed(r),
+  sqlc.embed(p)
+from repositories r
+join projects p
+  on p.id = r.project
+where r.internal_id  = $1
+  and r.githost_type = $2
+  and r.githost_url  = $3
+  and r.secret_key   = $4
+  and r.secret_expires_at > now()
+  and r.deleted_at is null;
+
 -- name: ListRepositoriesByProject :many
 select * from repositories
 where project    = $1

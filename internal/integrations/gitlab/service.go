@@ -8,6 +8,7 @@ import (
 )
 
 const WEBHOOK_SECRET_HEADER = "X-GitLab-Secret"
+const WEBHOOK_HOST_HEADER = "X-GitLab-Host"
 const WEBHOOK_NAME_PREFIX = "StackView Integration"
 const WEBHOOK_DESCRIPTION = "Webhook for StackView integration - automatically created, do not delete or modify"
 
@@ -63,7 +64,10 @@ func (s GitLabService) createWebhook(reqBody createProjectHookReqBody) (projectH
 		reqBody.Name = fmt.Sprintf("%s - %s", WEBHOOK_NAME_PREFIX, strings.Trim(reqBody.Name, " "))
 	}
 	reqBody.Description = WEBHOOK_DESCRIPTION
-	reqBody.CustomHeaders = []keyValuePair{{Key: WEBHOOK_SECRET_HEADER, Value: s.PrivateToken}}
+	reqBody.CustomHeaders = []keyValuePair{
+		{Key: WEBHOOK_SECRET_HEADER, Value: s.PrivateToken},
+		{Key: WEBHOOK_HOST_HEADER,   Value: s.BaseUrl},
+	}
 	return gitLabClient[projectHookSchema]{
 		URI:    fmt.Sprintf("projects/%d/hooks", s.RepoId),
 		Method: http.MethodPost,

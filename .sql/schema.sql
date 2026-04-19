@@ -88,6 +88,26 @@ create type plugin_event_type as enum (
     'pr_reviewed'
 );
 
+create type task_event_type as enum (
+    'comment',
+    'git:push',
+    'pr:opened',
+    'pr:closed',
+    'pr:review'
+);
+
+create type task_event_comment_change_field as enum (
+    'sprint',
+    'title',
+    'description',
+    'status',
+    'assignee',
+    'parent',
+    'tag',
+    'start_date',
+    'end_date'
+);
+
 -- ============================================================
 -- USERS
 -- ============================================================
@@ -249,60 +269,6 @@ create table repositories (
 );
 
 -- ============================================================
--- PULL_REQUESTS
--- ============================================================
-
-create table pull_requests (
-    id                  uuid        primary key default gen_random_uuid(),
-    repository          uuid        not null references repositories(id) on delete cascade,
-    external_pr_number  int         not null,
-    author              text        not null,
-    name                text        not null,
-    state               text        not null,
-    created_at          timestamptz not null default now(),
-    updated_at          timestamptz,
-    deleted_at          timestamptz,
-
-    unique (repository, external_pr_number)
-);
-
--- ============================================================
--- PR_REVIEWS
--- ============================================================
-
-create table pr_reviews (
-    id          uuid                  primary key default gen_random_uuid(),
-    pr          uuid                  not null references pull_requests(id) on delete cascade,
-    author      uuid                  references users(id) on delete set null,
-    author_type pr_review_author_type not null,
-    state       pr_review_state       not null,
-    summary     text,
-    created_at  timestamptz           not null default now(),
-    updated_at  timestamptz,
-    deleted_at  timestamptz,
-
-    constraint chk_author_nullable check (
-        (author_type = 'ai' and author is null) or
-        (author_type = 'human' and author is not null)
-    )
-);
-
--- ============================================================
--- PR_COMMENTS
--- ============================================================
-
-create table pr_comments (
-    id         uuid        primary key default gen_random_uuid(),
-    pr_review  uuid        not null references pr_reviews(id) on delete cascade,
-    file_path  text        not null,
-    line       int         not null,
-    comment    text        not null,
-    created_at timestamptz not null default now(),
-    updated_at timestamptz,
-    deleted_at timestamptz
-);
-
--- ============================================================
 -- STATUSES
 -- ============================================================
 
@@ -336,13 +302,143 @@ create table tasks (
     title       text        not null,
     status      uuid        not null references statuses(id) on delete restrict,
     description text,
-    pr          uuid        references pull_requests(id) on delete set null,
     created_at  timestamptz not null default now(),
     updated_at  timestamptz,
     deleted_at  timestamptz,
     tag_id      uuid        references tags(id) on delete set null,
     start_date  date,
     end_date    date
+);
+
+-- ============================================================
+-- PULL_REQUESTS
+-- ============================================================
+
+create table pull_requests (
+    id                  uuid        primary key default gen_random_uuid(),
+    repository          uuid        not null references repositories(id) on delete cascade,
+    external_pr_number  int         not null,
+    author              uuid        not null references users(id) on delete restrict,
+    task                uuid        not null references tasks(id) on delete cascade,
+    name                text        not null,
+    state               text        not null,
+    created_at          timestamptz not null default now(),
+    updated_at          timestamptz,
+    deleted_at          timestamptz,
+
+    unique (repository, external_pr_number)
+);
+
+-- ============================================================
+-- TASK_EVENTS
+-- ============================================================
+
+create table task_events (
+    id         uuid             primary key default gen_random_uuid(),
+    task       uuid             not null references tasks(id) on delete cascade,
+    type       task_event_type  not null,
+    created_at timestamptz      not null default now(),
+    updated_at timestamptz,
+    deleted_at timestamptz
+);
+
+-- ============================================================
+-- TASK_EVENT_COMMENTS
+-- ============================================================
+
+create table task_event_comments (
+    id         uuid        primary key default gen_random_uuid(),
+    event      uuid        not null references task_events(id) on delete cascade,
+    "user"     uuid        not null references users(id) on delete restrict,
+    content    text,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz,
+    deleted_at timestamptz
+);
+
+-- ============================================================
+-- TASK_EVENT_COMMENT_CHANGES
+-- ============================================================
+
+create table task_event_comment_changes (
+    id         uuid                             primary key default gen_random_uuid(),
+    comment    uuid                             not null references task_event_comments(id) on delete cascade,
+    field      task_event_comment_change_field  not null,
+    old_value  text,
+    new_value  text,
+    created_at timestamptz                      not null default now(),
+    updated_at timestamptz,
+    deleted_at timestamptz
+);
+
+-- ============================================================
+-- TASK_EVENT_GIT_PUSHES
+-- ============================================================
+
+create table task_event_git_pushes (
+    id                  uuid          primary key default gen_random_uuid(),
+    event               uuid          not null references task_events(id) on delete cascade,
+    repository          uuid          references repositories(id) on delete cascade,
+    last_commit         character(40) not null,
+    last_commit_message text          not null,
+    total_commits_count int,
+    git_user_id         int           not null,
+    git_user_name       text,
+    git_user_username   text          not null,
+    git_user_email      text,
+    git_user_avatar_url text,
+    created_at          timestamptz   not null default now(),
+    updated_at          timestamptz,
+    deleted_at          timestamptz
+);
+
+-- ============================================================
+-- TASK_EVENT_PRS
+-- ============================================================
+
+create table task_event_prs (
+    id         uuid        primary key default gen_random_uuid(),
+    event      uuid        not null references task_events(id) on delete cascade,
+    pr         uuid        not null references pull_requests(id) on delete cascade,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz,
+    deleted_at timestamptz
+);
+
+-- ============================================================
+-- PR_REVIEWS
+-- ============================================================
+
+create table pr_reviews (
+    id          uuid                  primary key default gen_random_uuid(),
+    event       uuid                  not null references task_events(id) on delete cascade,
+    author      uuid                  references users(id) on delete set null,
+    author_type pr_review_author_type not null,
+    state       pr_review_state       not null,
+    summary     text,
+    created_at  timestamptz           not null default now(),
+    updated_at  timestamptz,
+    deleted_at  timestamptz,
+
+    constraint chk_author_nullable check (
+        (author_type = 'ai' and author is null) or
+        (author_type = 'human' and author is not null)
+    )
+);
+
+-- ============================================================
+-- PR_COMMENTS
+-- ============================================================
+
+create table pr_comments (
+    id         uuid        primary key default gen_random_uuid(),
+    pr_review  uuid        not null references pr_reviews(id) on delete cascade,
+    file_path  text        not null,
+    line       int         not null,
+    comment    text        not null,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz,
+    deleted_at timestamptz
 );
 
 -- ============================================================

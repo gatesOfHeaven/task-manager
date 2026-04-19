@@ -18,10 +18,11 @@ func (WebhooksMergeRequestEndpoint) GetSummary() string {
 }
 
 func (WebhooksMergeRequestEndpoint) Handle(
-	req httplib.Request[pkg.None, pkg.None, schemas.MergeRequestEventReqBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.MergeRequestEventReqBody, schemas.GitlabEventReqHeaders],
 ) httplib.Response[pkg.None] {
-	fmt.Printf("req.Body: %v\n", req.Body)
 	loglib.Logger.Info().
+		Str("secret", req.Headers.Secret).
+		Str("host", req.Headers.Host).
 		RawJSON("body", []byte(fmt.Sprintf("%v", req.Body))).
 		Msg("Received merge request webhook")
 	return httplib.Response[pkg.None]{

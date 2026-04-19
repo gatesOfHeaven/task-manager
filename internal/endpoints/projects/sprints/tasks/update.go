@@ -66,7 +66,6 @@ func (UpdateSprintTaskEndpoint) Handle(
 		Description: existing.Description,
 		Status:      existing.Status,
 		Sprint:      existing.Sprint,
-		Pr:          existing.Pr,
 		TagID:       existing.TagID,
 		StartDate:   existing.StartDate,
 		EndDate:     existing.EndDate,
