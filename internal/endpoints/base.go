@@ -10,6 +10,7 @@ import (
 	"task-manager/internal/endpoints/permissions"
 	"task-manager/internal/endpoints/projects"
 	projmembers "task-manager/internal/endpoints/projects/members"
+	projrepos "task-manager/internal/endpoints/projects/repositories"
 	projroles "task-manager/internal/endpoints/projects/roles"
 	"task-manager/internal/endpoints/projects/sprints"
 	sprinttasks "task-manager/internal/endpoints/projects/sprints/tasks"
@@ -71,18 +72,23 @@ func Init(r *router.Router) {
 	// ── Projects ──────────────────────────────────────────────────────────────
 	set(r, projects.CreateProjectEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
 	set(r, projects.ListProjectsEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
-	set(r, projects.GetProjectEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
-	set(r, projects.GetProjectMeEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, projects.GetProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
+	set(r, projects.GetProjectMeEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
 	set(r, projects.UpdateProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectUpdate))
 	set(r, projects.DeleteProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectDelete))
 
+	// ── Project Repositories ──────────────────────────────────────────────────
+	set(r, projrepos.CreateRepositoryEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRepositories))
+	set(r, projrepos.ListRepositoriesEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectReadRepositories))
+	set(r, projrepos.GetRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
+	set(r, projrepos.UpdateRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryUpdate))
+	set(r, projrepos.DeleteRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryDelete))
 
 	// ── Project Members ───────────────────────────────────────────────────────
 	set(r, projmembers.CreateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
 	set(r, projmembers.ListProjectMembersEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
 	set(r, projmembers.UpdateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
 	set(r, projmembers.DeleteProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
-
 
 	// ── Project Roles ─────────────────────────────────────────────────────────
 	set(r, projroles.CreateProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))

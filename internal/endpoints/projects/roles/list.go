@@ -28,11 +28,13 @@ func (ListProjectRolesEndpoint) Handle(
 	result := make([]schemas.ProjectRoleResponse, len(roleList))
 	for i, r := range roleList {
 		result[i] = schemas.ProjectRoleResponse{
-			ID:          r.ID,
-			Project:     r.Project,
-			Name:        r.Name,
-			Permissions: r.Permissions,
-			CreatedAt:   r.CreatedAt,
+			ID:                    r.ID,
+			Project:               r.Project,
+			Name:                  r.Name,
+			Permissions:           r.Permissions,
+			TaskPermissions:       r.TaskPermissions,
+			RepositoryPermissions: r.RepositoryPermissions,
+			CreatedAt:             r.CreatedAt,
 		}
 	}
 

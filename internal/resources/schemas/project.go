@@ -29,15 +29,17 @@ type UpdateProjectMemberBody struct {
 }
 
 type CreateProjectRoleBody struct {
-	Name            string   `json:"name"             validate:"required"`
-	Permissions     []string `json:"permissions"      validate:"required,min=1"`
-	TaskPermissions []string `json:"task_permissions"`
+	Name                  string   `json:"name"                   validate:"required"`
+	Permissions           []string `json:"permissions"            validate:"required,min=1"`
+	TaskPermissions       []string `json:"task_permissions"`
+	RepositoryPermissions []string `json:"repository_permissions"`
 }
 
 type UpdateProjectRoleBody struct {
-	Name            string   `json:"name"`
-	Permissions     []string `json:"permissions"`
-	TaskPermissions []string `json:"task_permissions"`
+	Name                  string   `json:"name"`
+	Permissions           []string `json:"permissions"`
+	TaskPermissions       []string `json:"task_permissions"`
+	RepositoryPermissions []string `json:"repository_permissions"`
 }
 
 // ── Path params ───────────────────────────────────────────────────────────────
@@ -57,6 +59,31 @@ type ProjectRolePathParams struct {
 	OrgID     string `path:"orgId"     validate:"required"`
 	ProjectID string `path:"projectId" validate:"required"`
 	RoleID    string `path:"roleId"    validate:"required"`
+}
+
+type RepositoryPathParams struct {
+	OrgID     string `path:"orgId"     validate:"required,uuid"`
+	ProjectID string `path:"projectId" validate:"required,uuid"`
+	RepoID    string `path:"repoId"    validate:"required,uuid"`
+}
+
+// ── Repository request bodies ───────────────────────────────────────────────
+
+type CreateRepositoryBody struct {
+	GitHostType    string `json:"gitHostType"     validate:"required,oneof=gitlab github"`
+	GitHostURL     string `json:"gitHostUrl"      validate:"required,url"`
+	SecretKey      string `json:"secretKey"       validate:"required"`
+	ExpirationDate string `json:"expirationDate"  validate:"required"`
+}
+
+type UpdateRepositoryBody struct {
+	Name           string `json:"name"`
+	SecretKey      string `json:"secretKey"`
+	ExpirationDate string `json:"expirationDate"`
+}
+
+type ListRepositoriesQuery struct {
+	Actives string `query:"actives" validate:"omitempty,oneof=true false"`
 }
 
 // ── Response bodies ───────────────────────────────────────────────────────────
@@ -80,11 +107,13 @@ type ProjectMemberResponse struct {
 }
 
 type ProjectRoleResponse struct {
-	ID          pgtype.UUID           `json:"id"`
-	Project     pgtype.UUID           `json:"project"`
-	Name        string                `json:"name"`
-	Permissions []db.ProjectPermission `json:"permissions"`
-	CreatedAt   pgtype.Timestamptz    `json:"createdAt"`
+	ID                    pgtype.UUID               `json:"id"`
+	Project               pgtype.UUID               `json:"project"`
+	Name                  string                    `json:"name"`
+	Permissions           []db.ProjectPermission    `json:"permissions"`
+	TaskPermissions       []db.TaskPermission       `json:"task_permissions"`
+	RepositoryPermissions []db.RepositoryPermission `json:"repository_permissions"`
+	CreatedAt             pgtype.Timestamptz        `json:"createdAt"`
 }
 
 type ProjectMemberUserInfo struct {
@@ -101,16 +130,30 @@ type ProjectMemberRoleInfo struct {
 }
 
 type ProjectMemberDetailResponse struct {
-	ID        pgtype.UUID            `json:"id"`
-	Project   pgtype.UUID            `json:"project"`
-	User      ProjectMemberUserInfo  `json:"user"`
-	Role      ProjectMemberRoleInfo  `json:"role"`
-	Status    db.MemberStatus        `json:"status"`
-	CreatedAt pgtype.Timestamptz     `json:"created_at"`
+	ID        pgtype.UUID           `json:"id"`
+	Project   pgtype.UUID           `json:"project"`
+	User      ProjectMemberUserInfo `json:"user"`
+	Role      ProjectMemberRoleInfo `json:"role"`
+	Status    db.MemberStatus       `json:"status"`
+	CreatedAt pgtype.Timestamptz    `json:"created_at"`
 }
 
 type ProjectMemberMeResponse struct {
 	Role            string                 `json:"role"`
 	Permissions     []db.ProjectPermission `json:"permissions"`
 	TaskPermissions []db.TaskPermission    `json:"task_permissions"`
+}
+
+type RepositoryResponse struct {
+	ID              pgtype.UUID        `json:"id"`
+	Name 		    string             `json:"name"`
+	URL 		    string             `json:"url"`
+	Project         pgtype.UUID        `json:"project"`
+	GitHostType     db.GithostType     `json:"gitHostType"`
+	GitHostURL      string             `json:"gitHostUrl"`
+	InternalID      int32              `json:"internalId"`
+	IsActive        bool               `json:"isActive"`
+	SecretExpiresAt pgtype.Timestamptz `json:"secretExpiresAt"`
+	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt       pgtype.Timestamptz `json:"updatedAt"`
 }

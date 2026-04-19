@@ -2,16 +2,18 @@ package httplib
 
 import (
 	"net/http"
+	"sync"
 
 	"github.com/fasthttp/router"
 	"github.com/valyala/fasthttp"
 )
 
+var registeredOptionsPaths sync.Map
+
 type Endpoint[P, Q, B, H, R any] interface {
 	GetPath() string
 	GetMethod() string
 	GetSummary() string
-	// GetMiddlewares() []Middleware
 	Handle(req Request[P, Q, B, H]) Response[R]
 }
 
@@ -21,8 +23,6 @@ type AnyEndpoint interface {
 	GetSummary() string
 	Handle(req Request[any, any, any, any]) Response[any]
 }
-
-var registeredOptionsPaths = map[string]bool{}
 
 func RegisterEndpoint[P, Q, B, H, R any](r *router.Router, endpoint Endpoint[P, Q, B, H, R], middlewares []Middleware) {
 	resolvedMiddlewares := resolveMiddlewares(middlewares)
@@ -45,21 +45,7 @@ func RegisterEndpoint[P, Q, B, H, R any](r *router.Router, endpoint Endpoint[P, 
 		panic("unsupported HTTP method: " + method)
 	}
 
-	if !registeredOptionsPaths[path] {
-		registeredOptionsPaths[path] = true
-		r.OPTIONS(path, func(ctx *fasthttp.RequestCtx) {
-			origin := string(ctx.Request.Header.Peek("Origin"))
-			if origin == "" {
-				origin = "*"
-			}
-			ctx.Response.Header.Set("Access-Control-Allow-Origin", origin)
-			ctx.Response.Header.Set("Access-Control-Allow-Credentials", "true")
-			ctx.Response.Header.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			ctx.Response.Header.Set("Access-Control-Allow-Headers", "Content-Type, Authorization")
-			ctx.SetStatusCode(fasthttp.StatusNoContent)
-		})
-	}
-
+	registerOptionsOnce(r, path)
 	op := GenerateSwaggerEndpoint[P, Q, B, H, R](path, method, endpoint.GetSummary())
 	for _, m := range resolvedMiddlewares {
 		if m.OpenApi != nil {
@@ -77,10 +63,19 @@ func buildChain[P, Q, B, H, R any](endpoint Endpoint[P, Q, B, H, R], middlewares
 	return handler
 }
 
+func registerOptionsOnce(r *router.Router, path string) {
+	if _, loaded := registeredOptionsPaths.LoadOrStore(path, struct{}{}); loaded {
+		return
+	}
+	r.OPTIONS(path, OptionsHandler)
+}
+
 func endpointWrapper[P, Q, B, H, R any](endpoint Endpoint[P, Q, B, H, R]) fasthttp.RequestHandler {
 	return func(ctx *fasthttp.RequestCtx) {
 		req, valid := NewRequest[P, Q, B, H](ctx)
-		if !valid { return }
+		if !valid {
+			return
+		}
 		endpoint.Handle(*req).Send(ctx)
 	}
 }

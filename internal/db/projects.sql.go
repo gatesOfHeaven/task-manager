@@ -131,7 +131,7 @@ const projectContext = `-- name: ProjectContext :one
 SELECT
   p.id, p.organization, p.owner, p.name, p.description, p.created_at, p.updated_at, p.deleted_at,
   m.id, m.project, m."user", m.role, m.status, m.created_at, m.updated_at, m.deleted_at,
-  r.id, r.project, r.name, r.permissions, r.task_permissions, r.created_at, r.updated_at, r.deleted_at,
+  r.id, r.project, r.name, r.permissions, r.task_permissions, r.repository_permissions, r.created_at, r.updated_at, r.deleted_at,
   o.id, o.owner, o.name, o.description, o.created_at, o.updated_at, o.deleted_at,
   u.id, u.name, u.email, u.hashed_password, u.email_verified, u.created_at
 FROM projects p
@@ -187,6 +187,7 @@ func (q *Queries) ProjectContext(ctx context.Context, arg ProjectContextParams) 
 		&i.ProjectRole.Name,
 		&i.ProjectRole.Permissions,
 		&i.ProjectRole.TaskPermissions,
+		&i.ProjectRole.RepositoryPermissions,
 		&i.ProjectRole.CreatedAt,
 		&i.ProjectRole.UpdatedAt,
 		&i.ProjectRole.DeletedAt,

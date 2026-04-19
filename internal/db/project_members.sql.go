@@ -123,7 +123,7 @@ const listProjectMembersWithDetails = `-- name: ListProjectMembersWithDetails :m
 select
     pm.id, pm.project, pm."user", pm.role, pm.status, pm.created_at, pm.updated_at, pm.deleted_at,
     u.id, u.name, u.email, u.hashed_password, u.email_verified, u.created_at,
-    r.id, r.project, r.name, r.permissions, r.task_permissions, r.created_at, r.updated_at, r.deleted_at
+    r.id, r.project, r.name, r.permissions, r.task_permissions, r.repository_permissions, r.created_at, r.updated_at, r.deleted_at
 from project_members pm
 join users         u on u.id = pm."user"
 join project_roles r on r.id = pm.role
@@ -167,6 +167,7 @@ func (q *Queries) ListProjectMembersWithDetails(ctx context.Context, project pgt
 			&i.ProjectRole.Name,
 			&i.ProjectRole.Permissions,
 			&i.ProjectRole.TaskPermissions,
+			&i.ProjectRole.RepositoryPermissions,
 			&i.ProjectRole.CreatedAt,
 			&i.ProjectRole.UpdatedAt,
 			&i.ProjectRole.DeletedAt,

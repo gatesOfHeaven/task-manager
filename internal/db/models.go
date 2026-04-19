@@ -11,6 +11,48 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type GithostType string
+
+const (
+	GithostTypeGitlab GithostType = "gitlab"
+	GithostTypeGithub GithostType = "github"
+)
+
+func (e *GithostType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = GithostType(s)
+	case string:
+		*e = GithostType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for GithostType: %T", src)
+	}
+	return nil
+}
+
+type NullGithostType struct {
+	GithostType GithostType
+	Valid       bool // Valid is true if GithostType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullGithostType) Scan(value interface{}) error {
+	if value == nil {
+		ns.GithostType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.GithostType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullGithostType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.GithostType), nil
+}
+
 type MemberStatus string
 
 const (
@@ -329,6 +371,7 @@ const (
 	ProjectPermissionProjectRead               ProjectPermission = "project:read"
 	ProjectPermissionProjectUpdate             ProjectPermission = "project:update"
 	ProjectPermissionProjectDelete             ProjectPermission = "project:delete"
+	ProjectPermissionProjectReadRepositories   ProjectPermission = "project:read_repositories"
 	ProjectPermissionProjectManageMembers      ProjectPermission = "project:manage_members"
 	ProjectPermissionProjectManageRoles        ProjectPermission = "project:manage_roles"
 	ProjectPermissionProjectManageSprints      ProjectPermission = "project:manage_sprints"
@@ -369,6 +412,50 @@ func (ns NullProjectPermission) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.ProjectPermission), nil
+}
+
+type RepositoryPermission string
+
+const (
+	RepositoryPermissionRepositoryRead         RepositoryPermission = "repository:read"
+	RepositoryPermissionRepositoryUpdate       RepositoryPermission = "repository:update"
+	RepositoryPermissionRepositoryDelete       RepositoryPermission = "repository:delete"
+	RepositoryPermissionRepositoryRotateSecret RepositoryPermission = "repository:rotate_secret"
+)
+
+func (e *RepositoryPermission) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = RepositoryPermission(s)
+	case string:
+		*e = RepositoryPermission(s)
+	default:
+		return fmt.Errorf("unsupported scan type for RepositoryPermission: %T", src)
+	}
+	return nil
+}
+
+type NullRepositoryPermission struct {
+	RepositoryPermission RepositoryPermission
+	Valid                bool // Valid is true if RepositoryPermission is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullRepositoryPermission) Scan(value interface{}) error {
+	if value == nil {
+		ns.RepositoryPermission, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.RepositoryPermission.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullRepositoryPermission) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.RepositoryPermission), nil
 }
 
 type TaskPermission string
@@ -537,14 +624,15 @@ type ProjectMember struct {
 }
 
 type ProjectRole struct {
-	ID              pgtype.UUID
-	Project         pgtype.UUID
-	Name            string
-	Permissions     []ProjectPermission
-	TaskPermissions []TaskPermission
-	CreatedAt       pgtype.Timestamptz
-	UpdatedAt       pgtype.Timestamptz
-	DeletedAt       pgtype.Timestamptz
+	ID                    pgtype.UUID
+	Project               pgtype.UUID
+	Name                  string
+	Permissions           []ProjectPermission
+	TaskPermissions       []TaskPermission
+	RepositoryPermissions []RepositoryPermission
+	CreatedAt             pgtype.Timestamptz
+	UpdatedAt             pgtype.Timestamptz
+	DeletedAt             pgtype.Timestamptz
 }
 
 type PullRequest struct {
@@ -560,13 +648,17 @@ type PullRequest struct {
 }
 
 type Repository struct {
-	ID         pgtype.UUID
-	Owner      pgtype.UUID
-	Project    pgtype.UUID
-	ExternalID pgtype.UUID
-	Name       string
-	CreatedAt  pgtype.Timestamptz
-	DeletedAt  pgtype.Timestamptz
+	ID              pgtype.UUID
+	Project         pgtype.UUID
+	GithostType     GithostType
+	GithostUrl      string
+	InternalID      int32
+	Name            string
+	SecretKey       string
+	SecretExpiresAt pgtype.Timestamptz
+	CreatedAt       pgtype.Timestamptz
+	UpdatedAt       pgtype.Timestamptz
+	DeletedAt       pgtype.Timestamptz
 }
 
 type Sprint struct {

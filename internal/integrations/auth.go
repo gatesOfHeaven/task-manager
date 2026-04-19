@@ -107,15 +107,10 @@ func (s *authServiceType) verifyAccessToken(token string) (*KeycloakClaims, erro
 		keys[kid] = key
 	}
 
-	claims, err := cryptolib.VerifyJWT[*KeycloakClaims](
-		token,
-		&KeycloakClaims{},
-		keys,
-		cryptolib.VerifyConfig{
-			IssuerSuffix: envlib.AuthConfig.GetRealmRelativePath(),
-			// Audience:     envlib.AuthConfig.GetClientID(),
-		},
-	)
+	claims, err := cryptolib.VerifyJWT(token, &KeycloakClaims{}, keys, cryptolib.VerifyConfig{
+		IssuerSuffix: envlib.AuthConfig.GetRealmRelativePath(),
+		// Audience:     envlib.AuthConfig.GetClientID(),
+	})
 	if err != nil {
 		return nil, err
 	}
