@@ -11,6 +11,34 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const checkSprintOverlap = `-- name: CheckSprintOverlap :one
+select count(*) from sprints
+where project    = $1
+  and id        != $2
+  and start_date < $4
+  and end_date   > $3
+  and deleted_at is null
+`
+
+type CheckSprintOverlapParams struct {
+	Project   pgtype.UUID
+	ID        pgtype.UUID
+	EndDate   pgtype.Timestamptz
+	StartDate pgtype.Timestamptz
+}
+
+func (q *Queries) CheckSprintOverlap(ctx context.Context, arg CheckSprintOverlapParams) (int64, error) {
+	row := q.db.QueryRow(ctx, checkSprintOverlap,
+		arg.Project,
+		arg.ID,
+		arg.EndDate,
+		arg.StartDate,
+	)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createSprint = `-- name: CreateSprint :one
 insert into sprints (project, name, description, start_date, end_date)
 values ($1, $2, $3, $4, $5)

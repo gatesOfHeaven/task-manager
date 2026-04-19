@@ -12,8 +12,14 @@ import (
 	projmembers "task-manager/internal/endpoints/projects/members"
 	projrepos "task-manager/internal/endpoints/projects/repositories"
 	projroles "task-manager/internal/endpoints/projects/roles"
+	"task-manager/internal/endpoints/projects/sprints"
 	sprinttasks "task-manager/internal/endpoints/projects/sprints/tasks"
+	sprinttaskattachments "task-manager/internal/endpoints/projects/sprints/tasks/attachments"
+	"task-manager/internal/endpoints/statuses"
+	"task-manager/internal/endpoints/tags"
 	"task-manager/internal/endpoints/users"
+	usertasks "task-manager/internal/endpoints/users/tasks"
+	usertaskattachments "task-manager/internal/endpoints/users/tasks/attachments"
 	"task-manager/internal/middlewares"
 	"task-manager/pkg/httplib"
 
@@ -90,8 +96,64 @@ func Init(r *router.Router) {
 	set(r, projroles.UpdateProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
 	set(r, projroles.DeleteProjectRoleEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageRoles))
 
+	// ── Sprints ───────────────────────────────────────────────────────────────
+	set(r, sprints.CreateSprintEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageSprints))
+	set(r, sprints.ListSprintsEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
+	set(r, sprints.GetSprintEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
+	set(r, sprints.UpdateSprintEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageSprints))
+	set(r, sprints.DeleteSprintEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageSprints))
+
 	// ── Sprint Tasks ──────────────────────────────────────────────────────────
 	set(r, sprinttasks.CreateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskCreate))
+	set(r, sprinttasks.ListSprintTasksEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+	set(r, sprinttasks.GetSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+	set(r, sprinttasks.UpdateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
+
+	// ── Sprint Task Attachments ────────────────────────────────────────────────
+	set(r, sprinttaskattachments.PresignSprintTaskAttachmentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
+	set(r, sprinttaskattachments.ConfirmSprintTaskAttachmentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
+	set(r, sprinttaskattachments.ListSprintTaskAttachmentsEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+
+	// ── Org Tags ──────────────────────────────────────────────────────────────────
+	set(r, tags.OrgListTagsEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, tags.OrgCreateTagEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+	set(r, tags.OrgUpdateTagEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+	set(r, tags.OrgDeleteTagEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+
+	// ── User Tags ─────────────────────────────────────────────────────────────────
+	set(r, tags.UserListTagsEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, tags.UserCreateTagEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, tags.UserUpdateTagEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, tags.UserDeleteTagEndpoint{}, middlewares.AuthInDBMiddleware)
+
+	// ── System Statuses ───────────────────────────────────────────────────────────
+	set(r, statuses.SystemListStatusesEndpoint{})
+
+	// ── Org Statuses ──────────────────────────────────────────────────────────────
+	set(r, statuses.OrgListStatusesEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, statuses.OrgCreateStatusEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+	set(r, statuses.OrgUpdateStatusEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+	set(r, statuses.OrgDeleteStatusEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
+	set(r, statuses.OrgReorderStatusesEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgManageStatus))
+
+	// ── User Statuses ─────────────────────────────────────────────────────────────
+	set(r, statuses.UserListStatusesEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, statuses.UserCreateStatusEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, statuses.UserUpdateStatusEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, statuses.UserDeleteStatusEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, statuses.UserReorderStatusesEndpoint{}, middlewares.AuthInDBMiddleware)
+
+	// ── Personal Tasks ────────────────────────────────────────────────────────────
+	set(r, usertasks.ListPersonalTasksEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, usertasks.CreatePersonalTaskEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, usertasks.GetPersonalTaskEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, usertasks.UpdatePersonalTaskEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, usertasks.DeletePersonalTaskEndpoint{}, middlewares.AuthInDBMiddleware)
+
+	// ── Personal Task Attachments ─────────────────────────────────────────────────
+	set(r, usertaskattachments.PresignPersonalTaskAttachmentEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, usertaskattachments.ConfirmPersonalTaskAttachmentEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, usertaskattachments.ListPersonalTaskAttachmentsEndpoint{}, middlewares.AuthInDBMiddleware)
 }
 
 func set[P, Q, B, H, R any](r *router.Router, endpoint httplib.Endpoint[P, Q, B, H, R], mws ...httplib.Middleware) {

@@ -23,6 +23,15 @@ func InitOpenAPI() {
 			Description: "REST API for a project management platform with GitLab integration",
 			Version:     "1.0.0",
 		},
+		Tags: openapi3.Tags{
+			{Name: "Auth", Description: "Authentication & session management"},
+			{Name: "Users", Description: "User profile, personal tasks, tags & statuses"},
+			{Name: "Permissions", Description: "Available permissions catalog"},
+			{Name: "Organizations", Description: "Organization CRUD, members, roles, invites, tags & statuses"},
+			{Name: "Projects", Description: "Project CRUD, members, roles, repositories, sprints & tasks"},
+			{Name: "Statuses", Description: "System-level statuses"},
+			{Name: "GitLab", Description: "GitLab webhook receivers"},
+		},
 		Paths: &openapi3.Paths{},
 		Components: &openapi3.Components{
 			SecuritySchemes: openapi3.SecuritySchemes{
@@ -43,6 +52,7 @@ func GenerateSwaggerEndpoint[P, Q, B, H, R any](path, method, summary string) *o
 	op := &openapi3.Operation{
 		OperationID: operationID(method, path),
 		Summary:     summary,
+		Tags:        []string{tagFromPath(path)},
 		Parameters:  openapi3.NewParameters(),
 		Responses:   openapi3.NewResponses(),
 	}
@@ -55,6 +65,38 @@ func GenerateSwaggerEndpoint[P, Q, B, H, R any](path, method, summary string) *o
 
 	OpenAPI.AddOperation(path, method, op)
 	return op
+}
+
+// tagFromPath derives a swagger tag from the first meaningful path segment.
+// /api/v1/organizations/... → "Organizations", /api/v1/gitlab/... → "GitLab"
+func tagFromPath(path string) string {
+	segments := strings.Split(strings.Trim(path, "/"), "/")
+	// skip "api" and version segment (e.g. "v1")
+	for i, seg := range segments {
+		if len(seg) >= 2 && seg[0] == 'v' && seg[1] >= '0' && seg[1] <= '9' {
+			if i+1 < len(segments) {
+				return tagName(segments[i+1])
+			}
+		}
+	}
+	if len(segments) > 0 {
+		return tagName(segments[0])
+	}
+	return "General"
+}
+
+var tagAliases = map[string]string{
+	"gitlab": "GitLab",
+}
+
+func tagName(segment string) string {
+	if alias, ok := tagAliases[strings.ToLower(segment)]; ok {
+		return alias
+	}
+	if len(segment) == 0 {
+		return "General"
+	}
+	return strings.ToUpper(segment[:1]) + segment[1:]
 }
 
 func operationID(method, path string) string {

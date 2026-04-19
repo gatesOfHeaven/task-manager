@@ -1,0 +1,3 @@
+-- PostgreSQL does not support removing enum values directly.
+-- To roll back, recreate the enum without 'org:manage_status' and update all columns.
+-- Typically this requires: create new enum, alter columns, drop old enum.

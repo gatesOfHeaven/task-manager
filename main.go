@@ -9,6 +9,7 @@ import (
 	"task-manager/pkg/loglib"
 	"task-manager/pkg/mailerlib"
 	"task-manager/pkg/redislib"
+	"task-manager/pkg/storagelib"
 	"task-manager/pkg/workerlib"
 
 	"github.com/fasthttp/router"
@@ -23,7 +24,9 @@ func main() {
 	httplib.InitOpenAPI()
 	redislib.Init()
 	mailerlib.Init()
+	storagelib.Init()
 	go workerlib.Start()
+	go workerlib.StartAttachmentCleanup()
 
 	r.NotFound = httplib.NotFoundHandler
 	r.MethodNotAllowed = httplib.NotFoundHandler
