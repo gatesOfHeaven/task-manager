@@ -26,7 +26,7 @@ func (WebhooksPushEndpoint) Handle(
 	loglib.Logger.Info().
 		Str("secret", req.Headers.Secret).
 		Str("host", req.Headers.Host).
-		RawJSON("body", []byte(fmt.Sprintf("%v", req.Body))).
+		RawJSON("body", fmt.Appendf(nil, "%v", req.Body)).
 		Msg("Received push webhook")
 
 	taskID := strings.TrimPrefix(strings.Split(strings.TrimPrefix(req.Body.Ref, "refs/heads/"), "]")[0], "[")
@@ -41,7 +41,7 @@ func (WebhooksPushEndpoint) Handle(
 
 	repoCtx, err := dblib.Queries().RepositoryEventContext(req.Ctx, db.RepositoryEventContextParams{
 		InternalID:  int32(req.Body.ProjectID),
-		GithostType: "gitlab",
+		GithostType: db.GithostTypeGitlab,
 		GithostUrl:  req.Headers.Host,
 		SecretKey:   req.Headers.Secret,
 	})
