@@ -57,7 +57,7 @@ func NewRequest[P any, Q any, B any, H any](ctx *fasthttp.RequestCtx) (*Request[
 
 func (r *Request[P, Q, B, H]) bindBody() []FieldError {
 	var errs []FieldError
-	if reflect.TypeOf(r.Body) == reflect.TypeOf(pkg.None{}) {
+	if reflect.TypeOf(r.Body) == reflect.TypeFor[pkg.None]() {
 		return nil
 	}
 
