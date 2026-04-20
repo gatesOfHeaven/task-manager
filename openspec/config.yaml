@@ -1,0 +1,87 @@
+schema: spec-driven
+
+context: |
+  ## Project
+  Task Manager — a modular Go backend for multi-tenant project and task management.
+
+  ## Tech Stack
+  - Language: Go
+  - HTTP framework: custom `pkg/httplib` (fasthttp-based)
+  - Database: PostgreSQL with sqlc-generated queries
+  - Cache: Redis
+  - Auth: external auth service via `internal/integrations`
+  - Containerization: Docker Compose
+
+  ## Architecture Layers (top → bottom)
+  1. HTTP framework: `pkg/httplib`
+  2. API layer: `internal/endpoints`
+  3. Middleware and policy layer: `internal/middlewares`
+  4. Resource contracts: `internal/resources` (schemas + DTOs)
+  5. Integration adapters: `internal/integrations`
+  6. Data access layer: `.sql/queries` → generated `internal/db`
+
+  ## Request Flow
+  1. Request enters endpoint registered through `httplib`
+  2. Middleware chain runs (auth → context loading → permission checks → logging → CORS)
+  3. Middleware injects typed values via `httplib.Provide`
+  4. Endpoint resolves context with `httplib.Resolve`, orchestrates logic
+  5. Data is fetched/updated through sqlc-generated queries
+  6. Typed response returned via `httplib.Response`
+
+  ## Dependency Direction
+  - `internal/endpoints` → `internal/middlewares`, `internal/resources`, `internal/db`, `pkg/httplib`
+  - `internal/middlewares` → `internal/integrations`, `internal/resources`, `internal/db`, `pkg/httplib`
+  - `internal/db` is generated from `.sql` and consumed by middleware/endpoints
+  - `.sql` is the source of truth for query shape and performance
+
+  ## Domain Model
+  - **Organizations** — multi-tenant root entity, soft-deleted via `deleted_at`
+  - **Projects** — belong to organization, have independent roles/members
+  - **Users** — global identity, linked via memberships
+  - **Roles** — organization roles and project roles, permissions stored as PostgreSQL arrays
+  - **Members** — org/project membership with status tracking (active, inactive, invited)
+  - **Tasks** — project-scoped, with assignments, tags, statuses
+  - **Integrations** — PRs, reviews, plugins
+
+  ## Permission Model
+  Permissions are stored as PostgreSQL enum arrays on role tables.
+  Checked using the `@>` (contains) operator.
+  Three permission scopes on org roles: `org_permissions`, `members_permissions`, `roles_permissions`.
+  Project roles have `permissions` and `task_permissions`.
+
+  ## Key Conventions
+  - Endpoints are thin: parse input → resolve context → call query → return response
+  - One optimized SQL query per use case (prefer JOIN/CTE/aggregation over sequential calls)
+  - Use `sqlc.embed(...)` when returning multiple related entities
+  - Reusable auth/permission/context logic belongs in middleware, not endpoints
+  - Use `httplib.Provide` / `httplib.Resolve` for DI across the middleware-endpoint chain
+  - Do not re-fetch in endpoints what middleware already resolved
+  - Use `http.Method*` constants, not raw strings
+  - All entities use soft deletes: filter with `WHERE deleted_at IS NULL`, delete by setting `deleted_at = now()`
+  - Migrations follow `NNNNNN_description.up/down.sql` naming
+  - Run `make sqlc` after any `.sql/queries` changes to regenerate `internal/db`
+
+rules:
+  proposal:
+    - Align every proposed change to the endpoint-first delivery workflow: endpoint → schema → SQL → middleware → registration
+    - Identify which layer(s) are affected (endpoint, middleware, schema, SQL, integration) and state it explicitly
+    - If a new query is needed, describe the JOIN/CTE shape; never propose multiple sequential queries where one will do
+    - If context data is reusable across endpoints, propose a middleware with a context query instead of per-endpoint fetches
+    - Include a non-goals section for scope clarity
+    - Keep proposals concise; focus on design decisions, not implementation details
+
+  design:
+    - Define the SQL query shape before designing the Go structs — SQL drives the data shape
+    - Specify which middleware provides context and what it injects via `httplib.Provide`
+    - Specify what the endpoint resolves via `httplib.Resolve` and what it must query itself
+    - Use `sqlc.embed` for any query returning more than one entity
+    - Document permission checks: which middleware guard is used and which permission constant is checked
+
+  tasks:
+    - Each task must map to exactly one layer: SQL, middleware, endpoint, schema, or integration
+    - SQL tasks: write the query name, return type (`:one` / `:many`), and the entities joined
+    - Middleware tasks: name the middleware function, the context query it calls, and what it injects
+    - Endpoint tasks: name the handler, the middleware it depends on, and the single query (or context resolve) it uses
+    - Schema tasks: name the request/response struct and which endpoint it serves
+    - Do not create tasks for generated code (`internal/db`) — that is always a result of SQL tasks via `make sqlc`
+    - Break work so that SQL and schema tasks come before the endpoint task that depends on them

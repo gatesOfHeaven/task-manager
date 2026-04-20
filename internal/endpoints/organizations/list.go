@@ -3,7 +3,6 @@ package organizations
 import (
 	"net/http"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
@@ -19,10 +18,7 @@ func (ListOrgsEndpoint) GetSummary() string { return "List organizations for the
 func (e ListOrgsEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.OrgResponse] {
-	userID, err := dblib.ParseUUID(httplib.Resolve[dtos.UserDTO](req.Ctx).ID)
-	if err != nil {
-		return httplib.ErrInternal[[]schemas.OrgResponse](err)
-	}
+	userID := httplib.Resolve[db.User](req.Ctx).ID
 
 	orgs, err := dblib.Queries().ListOrganizationsByMemberWithRole(req.Ctx, userID)
 	if err != nil {

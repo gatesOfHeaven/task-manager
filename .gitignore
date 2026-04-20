@@ -4,6 +4,5 @@
 /internal/db/*
 /tmp
 .claude
-openspec
 .idea
 bin/*

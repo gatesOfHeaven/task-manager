@@ -1,6 +1,6 @@
 -- name: CreateTask :one
-insert into tasks (sprint, parent, created_by, title, status, description, tag_id, start_date, end_date)
-values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+insert into tasks (sprint, parent, created_by, title, status, description, tag_id, start_date, end_date, task_number)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 returning *;
 
 -- name: CreatePersonalTask :one

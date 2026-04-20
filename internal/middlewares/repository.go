@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
@@ -16,7 +15,7 @@ import (
 func RepositoryPermissionMiddleware(permission db.RepositoryPermission) httplib.Middleware {
 	return httplib.Middleware{
 		ID:            fmt.Sprintf("repository-%s", permission),
-		PreRequisites: []httplib.Middleware{authMiddleware},
+		PreRequisites: []httplib.Middleware{AuthInDBMiddleware},
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 			req, valid := httplib.NewRequest[RepositoryPathParams, pkg.None, pkg.None, pkg.None](ctx)
 			if !valid {
@@ -44,7 +43,7 @@ func RepositoryPermissionMiddleware(permission db.RepositoryPermission) httplib.
 				ID:           repoID,
 				Project:      projectID,
 				Organization: orgID,
-				User:         httplib.Resolve[dtos.UserDTO](ctx).GetUUID(),
+				User:         httplib.Resolve[db.User](ctx).ID,
 			})
 			if err != nil {
 				httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)

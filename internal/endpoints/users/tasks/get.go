@@ -17,12 +17,12 @@ func (GetPersonalTaskEndpoint) GetSummary() string { return "Get a personal task
 
 func (GetPersonalTaskEndpoint) Handle(
 	req httplib.Request[schemas.PersonalTaskPathParams, pkg.None, pkg.None, pkg.None],
-) httplib.Response[schemas.TaskResponse] {
+) httplib.Response[schemas.TaskDetailResponse] {
 	me := httplib.Resolve[db.User](req.Ctx)
 
 	taskID, err := dblib.ParseUUID(req.PathParams.TaskID)
 	if err != nil {
-		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid task ID")
+		return httplib.ErrUnprocessable[schemas.TaskDetailResponse]("Invalid task ID")
 	}
 
 	q := dblib.Queries()
@@ -30,12 +30,12 @@ func (GetPersonalTaskEndpoint) Handle(
 	task, err := q.GetTaskByID(req.Ctx, taskID)
 	if err != nil {
 		if dblib.NoRowsErr(err) {
-			return httplib.ErrNotFound[schemas.TaskResponse]("Task not found")
+			return httplib.ErrNotFound[schemas.TaskDetailResponse]("Task not found")
 		}
-		return httplib.ErrInternal[schemas.TaskResponse](err)
+		return httplib.ErrInternal[schemas.TaskDetailResponse](err)
 	}
 	if task.CreatedBy != me.ID {
-		return httplib.ErrForbidden[schemas.TaskResponse]("You do not own this task")
+		return httplib.ErrForbidden[schemas.TaskDetailResponse]("You do not own this task")
 	}
 
 	assignees := []schemas.AssigneeResponse{}
@@ -47,11 +47,23 @@ func (GetPersonalTaskEndpoint) Handle(
 		}
 	}
 
-	resp := taskResponse(task)
-	resp.Assignees = assignees
-	return httplib.Response[schemas.TaskResponse]{
+	return httplib.Response[schemas.TaskDetailResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Task retrieved"},
-		Data:       resp,
+		Data: schemas.TaskDetailResponse{
+			ID:          task.ID,
+			Sprint:      task.Sprint,
+			Parent:      task.Parent,
+			Title:       task.Title,
+			Status:      task.Status,
+			Description: task.Description.String,
+			CreatedBy:   task.CreatedBy,
+			TagID:       task.TagID,
+			StartDate:   task.StartDate,
+			EndDate:     task.EndDate,
+			CreatedAt:   task.CreatedAt,
+			UpdatedAt:   task.UpdatedAt,
+			Assignees:   assignees,
+		},
 	}
 }

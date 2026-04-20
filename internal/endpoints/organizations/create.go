@@ -3,7 +3,6 @@ package organizations
 import (
 	"net/http"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
@@ -20,12 +19,8 @@ func (CreateOrgEndpoint) GetSummary() string { return "Create an organization" }
 func (CreateOrgEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.CreateOrgBody, pkg.None],
 ) httplib.Response[schemas.OrgResponse] {
-	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
-
-	ownerID, err := dblib.ParseUUID(me.ID)
-	if err != nil {
-		return httplib.ErrInternal[schemas.OrgResponse](err)
-	}
+	me := httplib.Resolve[db.User](req.Ctx)
+	ownerID := me.ID
 
 	org, err := dblib.Transaction(req.Ctx, "create org", func(q *db.Queries) (db.Organization, error) {
 		// 1. Create organization.

@@ -1,7 +1,13 @@
 -- name: CreateProject :one
-insert into projects (organization, owner, name, description)
-values ($1, $2, $3, $4)
+insert into projects (organization, owner, name, description, code)
+values ($1, $2, $3, $4, $5)
 returning *;
+
+-- name: IncrementProjectTaskCounter :one
+update projects
+set task_counter = task_counter + 1
+where id = $1
+returning task_counter;
 
 -- name: GetProjectByID :one
 select * from projects
@@ -46,6 +52,8 @@ JOIN project_roles r
   ON r.id = m.role
 JOIN users u
   ON u.id = m.user
-WHERE p.id           = $1
-  AND p.organization = $2
-  AND m.user         = $3;
+WHERE p.id             = $1
+  AND p.organization   = $2
+  AND m.user           = $3
+  AND p.deleted_at IS NULL
+  AND m.deleted_at IS NULL;

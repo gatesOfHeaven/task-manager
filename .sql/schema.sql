@@ -193,9 +193,13 @@ create table projects (
     owner        uuid        not null references organization_members(id) on delete restrict,
     name         text        not null,
     description  text,
+    code         varchar(10) not null default '',
+    task_counter int         not null default 0,
     created_at   timestamptz not null default now(),
     updated_at   timestamptz,
-    deleted_at   timestamptz
+    deleted_at   timestamptz,
+
+    unique (organization, code)
 );
 
 -- ============================================================
@@ -307,7 +311,8 @@ create table tasks (
     deleted_at  timestamptz,
     tag_id      uuid        references tags(id) on delete set null,
     start_date  date,
-    end_date    date
+    end_date    date,
+    task_number int
 );
 
 -- ============================================================

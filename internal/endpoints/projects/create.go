@@ -1,13 +1,17 @@
 package projects
 
 import (
+	"errors"
 	"net/http"
+	"strings"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/loglib"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type CreateProjectEndpoint struct{}
@@ -23,6 +27,11 @@ func (CreateProjectEndpoint) Handle(
 	orgID := httplib.Resolve[db.Organization](req.Ctx).ID
 	userID := orgMember.User
 
+	code := req.Body.Code
+	if code != strings.ToUpper(code) {
+		return httplib.ErrUnprocessable[schemas.ProjectResponse]("Code must be uppercase letters only")
+	}
+
 	project, err := dblib.Transaction(req.Ctx, "create project", func(q *db.Queries) (db.Project, error) {
 		// 1. Create project.
 		project, err := q.CreateProject(req.Ctx, db.CreateProjectParams{
@@ -30,6 +39,7 @@ func (CreateProjectEndpoint) Handle(
 			Owner:        orgMember.ID,
 			Name:         req.Body.Name,
 			Description:  dblib.NullText(req.Body.Description),
+			Code:         code,
 		})
 		if err != nil {
 			return project, err
@@ -83,6 +93,10 @@ func (CreateProjectEndpoint) Handle(
 		return project, nil
 	})
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return httplib.ErrConflict[schemas.ProjectResponse]("A project with this code already exists in this organization")
+		}
 		loglib.Logger.Error().Err(err).Msg("Error to create project")
 		return httplib.ErrInternal[schemas.ProjectResponse](err)
 	}
@@ -95,6 +109,7 @@ func (CreateProjectEndpoint) Handle(
 			Name:         project.Name,
 			Description:  project.Description,
 			Organization: project.Organization,
+			Code:         project.Code,
 			CreatedAt:    project.CreatedAt,
 		},
 	}

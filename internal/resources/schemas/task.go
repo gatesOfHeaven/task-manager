@@ -1,6 +1,16 @@
 package schemas
 
-import "github.com/jackc/pgx/v5/pgtype"
+import (
+	"github.com/jackc/pgx/v5/pgtype"
+)
+
+func TruncateDesc(t pgtype.Text) string {
+	r := []rune(t.String)
+	if len(r) > 25 {
+		return string(r[:25])
+	}
+	return t.String
+}
 
 // ── Assignee ──────────────────────────────────────────────────────────────────
 
@@ -83,6 +93,7 @@ type AttachmentResponse struct {
 	Filename    string             `json:"filename"`
 	ContentType string             `json:"contentType"`
 	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	URL         string             `json:"url"`
 }
 
 type PresignResponse struct {
@@ -95,10 +106,23 @@ type PresignResponse struct {
 type TaskResponse struct {
 	ID          pgtype.UUID        `json:"id"`
 	Sprint      pgtype.UUID        `json:"sprint"`
+	ShortId     string             `json:"shortId"`
+	Title       string             `json:"title"`
+	Status      pgtype.UUID        `json:"status"`
+	Description string             `json:"description"`
+	CreatedBy   pgtype.UUID        `json:"createdBy"`
+	TagID       pgtype.UUID        `json:"tagId"`
+	Assignees   []AssigneeResponse `json:"assignees"`
+}
+
+type TaskDetailResponse struct {
+	ID          pgtype.UUID        `json:"id"`
+	Sprint      pgtype.UUID        `json:"sprint"`
+	ShortId     string             `json:"shortId"`
 	Parent      pgtype.UUID        `json:"parent"`
 	Title       string             `json:"title"`
 	Status      pgtype.UUID        `json:"status"`
-	Description pgtype.Text        `json:"description"`
+	Description string             `json:"description"`
 	CreatedBy   pgtype.UUID        `json:"createdBy"`
 	TagID       pgtype.UUID        `json:"tagId"`
 	StartDate   pgtype.Date        `json:"startDate"`
@@ -106,4 +130,8 @@ type TaskResponse struct {
 	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
 	Assignees   []AssigneeResponse `json:"assignees"`
+}
+
+type UpdateSprintTaskStatusBody struct {
+	StatusID string `json:"statusId" validate:"required,uuid"`
 }
