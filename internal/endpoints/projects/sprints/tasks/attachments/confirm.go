@@ -1,12 +1,17 @@
 package attachments
 
 import (
+	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
+	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
+	"task-manager/pkg/storagelib"
+
+	"github.com/minio/minio-go/v7"
 )
 
 type ConfirmSprintTaskAttachmentEndpoint struct{}
@@ -29,7 +34,9 @@ func (ConfirmSprintTaskAttachmentEndpoint) Handle(
 		return httplib.ErrUnprocessable[schemas.AttachmentResponse]("Invalid file ID")
 	}
 
-	attachment, err := dblib.Queries().ConfirmAttachment(req.Ctx, db.ConfirmAttachmentParams{
+	q := dblib.Queries()
+
+	pending, err := q.GetPendingAttachment(req.Ctx, db.GetPendingAttachmentParams{
 		ID:     fileID,
 		TaskID: taskID,
 	})
@@ -37,6 +44,19 @@ func (ConfirmSprintTaskAttachmentEndpoint) Handle(
 		if dblib.NoRowsErr(err) {
 			return httplib.ErrNotFound[schemas.AttachmentResponse]("Attachment not found or already confirmed")
 		}
+		return httplib.ErrInternal[schemas.AttachmentResponse](err)
+	}
+
+	_, err = storagelib.Client.StatObject(context.Background(), envlib.MinioConfig.Bucket(), pending.MinioKey, minio.StatObjectOptions{})
+	if err != nil {
+		return httplib.ErrBadRequest[schemas.AttachmentResponse]("File has not been uploaded yet")
+	}
+
+	attachment, err := q.ConfirmAttachment(req.Ctx, db.ConfirmAttachmentParams{
+		ID:     fileID,
+		TaskID: taskID,
+	})
+	if err != nil {
 		return httplib.ErrInternal[schemas.AttachmentResponse](err)
 	}
 
