@@ -187,7 +187,8 @@ left join task_assignees ta on ta.task_id = t.id
 left join task_assignees ta2 on ta2.task_id = t.id
 left join users u on u.id = ta2.user_id
 where (t.created_by = $1 or ta.user_id = $1)
-  and t.deleted_at is null
+  and t.sprint      is null
+  and t.deleted_at  is null
 group by t.id
 order by t.created_at desc
 `
