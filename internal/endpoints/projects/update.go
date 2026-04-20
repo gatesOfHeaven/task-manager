@@ -48,6 +48,7 @@ func (UpdateProjectEndpoint) Handle(
 			Description:  project.Description,
 			Organization: project.Organization,
 			Owner:        project.Owner,
+			Code:         project.Code,
 			CreatedAt:    project.CreatedAt,
 		},
 	}

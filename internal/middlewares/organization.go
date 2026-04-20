@@ -67,3 +67,9 @@ func OrganizationPermissionMiddleware(permission db.OrgPermission) httplib.Middl
 type OrganizationPathParams struct {
 	OrgID string `path:"orgId" validate:"required,uuid"`
 }
+
+// OrganizationMembershipMiddleware returns the organization membership middleware
+// that verifies the user is an organization member without checking specific permissions
+func OrganizationMembershipMiddleware() httplib.Middleware {
+	return organizationMembershipMiddleware
+}

@@ -49,7 +49,7 @@ func Init(r *router.Router) {
 	set(r, organizations.ListOrgsEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, organizations.CreateOrgEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, organizations.GetOrgEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
-	set(r, organizations.GetOrgMeEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, organizations.GetOrgMeEndpoint{}, middlewares.OrganizationMembershipMiddleware())
 	set(r, organizations.UpdateOrgEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
 	set(r, organizations.DeleteOrgEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgDelete))
 
@@ -59,12 +59,12 @@ func Init(r *router.Router) {
 
 	// ── Organization Members ──────────────────────────────────────────────────
 	set(r, orgmembers.CreateMemberEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
-	set(r, orgmembers.ListMembersEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, orgmembers.ListMembersEndpoint{}, middlewares.OrganizationMemberInvitationPermissionMiddleware(db.OrgMembersPermissionMembersRead))
 	set(r, orgmembers.UpdateMemberEndpoint{}, middlewares.OrganizationMemberPermissionMiddleware(db.OrgMembersPermissionMembersUpdate))
 	set(r, orgmembers.DeleteMemberEndpoint{}, middlewares.OrganizationMemberPermissionMiddleware(db.OrgMembersPermissionMembersDelete))
 
 	// ── Organization Roles ────────────────────────────────────────────────────
-	set(r, orgroles.ListRolesEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
+	set(r, orgroles.ListRolesEndpoint{}, middlewares.OrganizationRolesReadPermissionMiddleware())
 	set(r, orgroles.CreateRoleEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
 	set(r, orgroles.UpdateRoleEndpoint{}, middlewares.OrganizationRolePermissionMiddleware(db.OrgRolesPermissionRolesUpdate))
 	set(r, orgroles.DeleteRoleEndpoint{}, middlewares.OrganizationRolePermissionMiddleware(db.OrgRolesPermissionRolesDelete))
@@ -73,7 +73,7 @@ func Init(r *router.Router) {
 	set(r, projects.CreateProjectEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgUpdate))
 	set(r, projects.ListProjectsEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgRead))
 	set(r, projects.GetProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
-	set(r, projects.GetProjectMeEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
+	set(r, projects.GetProjectMeEndpoint{}, middlewares.ProjectMembershipMiddleware())
 	set(r, projects.UpdateProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectUpdate))
 	set(r, projects.DeleteProjectEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectDelete))
 
@@ -108,6 +108,7 @@ func Init(r *router.Router) {
 	set(r, sprinttasks.ListSprintTasksEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttasks.GetSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttasks.UpdateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
+	set(r, sprinttasks.UpdateSprintTaskStatusEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
 
 	// ── Sprint Task Attachments ────────────────────────────────────────────────
 	set(r, sprinttaskattachments.PresignSprintTaskAttachmentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))

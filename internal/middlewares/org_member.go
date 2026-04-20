@@ -67,3 +67,19 @@ type OrganizationMemberSubjectPathParams struct {
 	OrgID    string `path:"orgId" validate:"required,uuid"`
 	MemberID string `path:"memberId" validate:"required,uuid"`
 }
+
+// OrganizationRolesReadPermissionMiddleware checks for organization roles:read permission
+func OrganizationRolesReadPermissionMiddleware() httplib.Middleware {
+	return httplib.Middleware{
+		ID:            fmt.Sprintf("organization-roles-%s", db.OrgRolesPermissionRolesRead),
+		PreRequisites: []httplib.Middleware{organizationMembershipMiddleware},
+
+		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
+			if slices.Contains(httplib.Resolve[db.OrganizationRole](ctx).RolesPermissions, db.OrgRolesPermissionRolesRead) {
+				next(ctx)
+				return
+			}
+			httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
+		},
+	}
+}

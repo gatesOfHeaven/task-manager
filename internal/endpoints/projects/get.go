@@ -28,6 +28,7 @@ func (GetProjectEndpoint) Handle(
 			Name:         project.Name,
 			Description:  project.Description,
 			Organization: project.Organization,
+			Code:         project.Code,
 			CreatedAt:    project.CreatedAt,
 		},
 	}
