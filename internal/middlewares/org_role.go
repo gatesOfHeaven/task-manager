@@ -4,7 +4,6 @@ import (
 	"slices"
 	"fmt"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
@@ -16,7 +15,7 @@ import (
 func OrganizationRolePermissionMiddleware(permission db.OrgRolesPermission) httplib.Middleware {
 	return httplib.Middleware{
 		ID:            fmt.Sprintf("organization-role-%s", permission),
-		PreRequisites: []httplib.Middleware{authMiddleware},
+		PreRequisites: []httplib.Middleware{AuthInDBMiddleware},
 
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 			req, valid := httplib.NewRequest[OrganizationRolePathParams, pkg.None, pkg.None, pkg.None](ctx)
@@ -27,7 +26,7 @@ func OrganizationRolePermissionMiddleware(permission db.OrgRolesPermission) http
 
 			orgID, _ := dblib.ParseUUID(req.PathParams.OrgID)
 			roleID, _ := dblib.ParseUUID(req.PathParams.RoleID)
-			userID := httplib.Resolve[dtos.UserDTO](ctx).GetUUID()
+			userID := httplib.Resolve[db.User](ctx).ID
 
 			ctxData, err := dblib.Queries().OrganizationRoleContext(ctx, db.OrganizationRoleContextParams{
 				ID:   orgID,
