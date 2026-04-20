@@ -1,0 +1,14 @@
+-- name: PullRequestEventContext :one
+select
+    sqlc.embed(pr),
+    sqlc.embed(r),
+    sqlc.embed(p),
+    sqlc.embed(t)
+from pull_requests pr
+join repositories r
+  on r.id = pr.repository
+join projects p
+  on p.id = r.project
+join tasks t
+  on t.id = pr.task and t.project = p.id
+where pr.id = $1;

@@ -35,6 +35,14 @@ func NullText(s string) pgtype.Text {
 	return pgtype.Text{String: s, Valid: true}
 }
 
+// NullInt4 returns a pgtype.Int4 from an int32 (0 → invalid/null).
+func NullInt4(i int32) pgtype.Int4 {
+	if i == 0 {
+		return pgtype.Int4{}
+	}
+	return pgtype.Int4{Int32: i, Valid: true}
+}
+
 // ParseTimestamp scans a timestamp string into pgtype.Timestamptz.
 func ParseTimestamp(s string) (pgtype.Timestamptz, error) {
 	var t pgtype.Timestamptz
