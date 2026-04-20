@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
+
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
@@ -34,7 +34,7 @@ func (PresignSprintTaskAttachmentEndpoint) Handle(
 	req httplib.Request[sprintTaskPathParam, pkg.None, schemas.PresignAttachmentBody, pkg.None],
 ) httplib.Response[schemas.PresignResponse] {
 	project := httplib.Resolve[db.Project](req.Ctx)
-	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
+	me := httplib.Resolve[db.User](req.Ctx)
 
 	sprintID, err := dblib.ParseUUID(req.PathParams.SprintID)
 	if err != nil {
@@ -79,7 +79,7 @@ func (PresignSprintTaskAttachmentEndpoint) Handle(
 
 	attachment, err := q.InsertAttachment(req.Ctx, db.InsertAttachmentParams{
 		TaskID:      taskID,
-		UploadedBy:  me.GetUUID(),
+		UploadedBy:  me.ID,
 		Filename:    req.Body.Filename,
 		ContentType: req.Body.ContentType,
 		MinioKey:    minioKey,

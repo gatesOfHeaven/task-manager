@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
@@ -57,7 +56,7 @@ func (GetProjectMeEndpoint) Handle(
 
 	member, err := q.GetProjectMember(context.Background(), db.GetProjectMemberParams{
 		Project: projectID,
-		User:    httplib.Resolve[dtos.UserDTO](req.Ctx).GetUUID(),
+		User:    httplib.Resolve[db.User](req.Ctx).ID,
 	})
 	if err != nil {
 		return httplib.Response[schemas.ProjectMemberMeResponse]{
