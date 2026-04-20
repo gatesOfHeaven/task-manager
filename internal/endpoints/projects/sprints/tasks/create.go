@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
+
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
@@ -30,7 +30,7 @@ func (CreateSprintTaskEndpoint) Handle(
 	req httplib.Request[sprintPathParam, pkg.None, schemas.CreateSprintTaskBody, pkg.None],
 ) httplib.Response[schemas.TaskResponse] {
 	project := httplib.Resolve[db.Project](req.Ctx)
-	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
+	me := httplib.Resolve[db.User](req.Ctx)
 
 	sprintID, err := dblib.ParseUUID(req.PathParams.SprintID)
 	if err != nil {
@@ -104,7 +104,7 @@ func (CreateSprintTaskEndpoint) Handle(
 		task, err := tq.CreateTask(req.Ctx, db.CreateTaskParams{
 			Sprint:      sprintID,
 			Parent:      parentID,
-			CreatedBy:   me.GetUUID(),
+			CreatedBy:   me.ID,
 			Title:       req.Body.Title,
 			Status:      statusID,
 			Description: dblib.NullText(req.Body.Description),

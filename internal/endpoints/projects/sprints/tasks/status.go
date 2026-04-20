@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
+
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
@@ -23,7 +23,7 @@ func (UpdateSprintTaskStatusEndpoint) Handle(
 	req httplib.Request[sprintTaskPathParam, pkg.None, schemas.UpdateSprintTaskStatusBody, pkg.None],
 ) httplib.Response[schemas.TaskResponse] {
 	project := httplib.Resolve[db.Project](req.Ctx)
-	me := httplib.Resolve[dtos.UserDTO](req.Ctx)
+	me := httplib.Resolve[db.User](req.Ctx)
 	role := httplib.Resolve[db.ProjectRole](req.Ctx)
 
 	sprintID, err := dblib.ParseUUID(req.PathParams.SprintID)
@@ -59,7 +59,7 @@ func (UpdateSprintTaskStatusEndpoint) Handle(
 		return httplib.ErrNotFound[schemas.TaskResponse]("Task not found")
 	}
 
-	meUUID := me.GetUUID()
+	meUUID := me.ID
 	hasRolePermission := slices.Contains(role.TaskPermissions, db.TaskPermissionTaskUpdate)
 
 	if !hasRolePermission {
