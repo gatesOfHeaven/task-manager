@@ -8,7 +8,6 @@ import (
 var DbConfig dbConfigType
 var RedisConfig redisConfigType
 var AuthConfig authConfigType
-var JWTConfig jwtConfigType
 var SMTPConfig smtpConfigType
 var MinioConfig minioConfigType
 var AppURL string
@@ -38,18 +37,6 @@ func Init() {
 		clientSecret: os.Getenv("KEYCLOAK_APP_CLIENT_SECRET"),
 		realm:        os.Getenv("KEYCLOAK_REALM"),
 		redirectURL:  os.Getenv("APP_URL"),
-	}
-
-	JWTConfig = jwtConfigType{
-		secret:            os.Getenv("JWT_SECRET"),
-		accessExpiryMin:   toInt(os.Getenv("JWT_ACCESS_EXPIRY_MIN")),
-		refreshExpiryDays: toInt(os.Getenv("JWT_REFRESH_EXPIRY_DAYS")),
-	}
-	if JWTConfig.accessExpiryMin == 0 {
-		JWTConfig.accessExpiryMin = 15
-	}
-	if JWTConfig.refreshExpiryDays == 0 {
-		JWTConfig.refreshExpiryDays = 7
 	}
 
 	SMTPConfig = smtpConfigType{

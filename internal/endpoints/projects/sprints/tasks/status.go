@@ -98,8 +98,9 @@ func (UpdateSprintTaskStatusEndpoint) Handle(
 		return httplib.ErrUnprocessable[schemas.TaskResponse]("Status must be a system default or belong to this organization")
 	}
 
-	updated, err := q.UpdateTaskStatus(req.Ctx, db.UpdateTaskStatusParams{
+	err = q.UpdateTaskStatus(req.Ctx, db.UpdateTaskStatusParams{
 		ID:     task.ID,
+		User:   httplib.Resolve[db.User](req.Ctx).ID,
 		Status: statusID,
 	})
 	if err != nil {
@@ -107,7 +108,7 @@ func (UpdateSprintTaskStatusEndpoint) Handle(
 	}
 
 	assignees := []schemas.AssigneeResponse{}
-	dbAssignees, err := q.ListTaskAssignees(req.Ctx, updated.ID)
+	dbAssignees, err := q.ListTaskAssignees(req.Ctx, task.ID)
 	if err == nil {
 		assignees = make([]schemas.AssigneeResponse, len(dbAssignees))
 		for i, u := range dbAssignees {
@@ -119,14 +120,14 @@ func (UpdateSprintTaskStatusEndpoint) Handle(
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Task status updated"},
 		Data: schemas.TaskResponse{
-			ID:          updated.ID,
-			Sprint:      updated.Sprint,
-			ShortId:     buildShortId(project.Code, updated.TaskNumber),
-			Title:       updated.Title,
-			Status:      updated.Status,
-			Description: schemas.TruncateDesc(updated.Description),
-			CreatedBy:   updated.CreatedBy,
-			TagID:       updated.TagID,
+			ID:          task.ID,
+			Sprint:      task.Sprint,
+			ShortId:     buildShortId(project.Code, task.TaskNumber),
+			Title:       task.Title,
+			Status:      statusID,
+			Description: schemas.TruncateDesc(task.Description),
+			CreatedBy:   task.CreatedBy,
+			TagID:       task.TagID,
 			Assignees:   assignees,
 		},
 	}

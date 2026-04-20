@@ -1,22 +1,27 @@
 package schemas
 
+type GitlabEventReqHeaders struct {
+	Secret string `header:"X-GitLab-Secret" validate:"required"`
+	Host   string `header:"X-GitLab-Host" validate:"required"`
+}
+
 type PushEventReqBody struct {
-	ObjectKind        string                 `json:"object_kind" validate:"required"`
-	EventName         string                 `json:"event_name" validate:"required"`
-	Before            string                 `json:"before" validate:"required"`
-	After             string                 `json:"after" validate:"required"`
-	Ref               string                 `json:"ref" validate:"required"`
-	RefProtected      bool                   `json:"ref_protected"`
-	CheckoutSha       string                 `json:"checkout_sha"`
-	Message           string                 `json:"message"`
-	UserID            int                    `json:"user_id"`
-	UserName          string                 `json:"user_name"`
-	UserUsername      string                 `json:"user_username"`
-	UserEmail         string                 `json:"user_email"`
-	UserAvatar        string                 `json:"user_avatar"`
-	ProjectID         int                    `json:"project_id"`
-	TotalCommitsCount int                    `json:"total_commits_count"`
-	PushOptions       map[string]interface{} `json:"push_options"`
+	ObjectKind        string         `json:"object_kind" validate:"required"`
+	EventName         string         `json:"event_name" validate:"required"`
+	Before            string         `json:"before" validate:"required"`
+	After             string         `json:"after" validate:"required"`
+	Ref               string         `json:"ref" validate:"required"`
+	RefProtected      bool           `json:"ref_protected"`
+	CheckoutSha       string         `json:"checkout_sha"`
+	Message           string         `json:"message"`
+	UserID            int            `json:"user_id"`
+	UserName          string         `json:"user_name"`
+	UserUsername      string         `json:"user_username"`
+	UserEmail         string         `json:"user_email"`
+	UserAvatar        string         `json:"user_avatar"`
+	ProjectID         int            `json:"project_id"`
+	TotalCommitsCount int            `json:"total_commits_count"`
+	PushOptions       map[string]any `json:"push_options"`
 	Project           struct {
 		ID                int     `json:"id"`
 		Name              string  `json:"name"`
@@ -85,41 +90,41 @@ type MergeRequestEventReqBody struct {
 		CIConfigPath      *string `json:"ci_config_path"`
 	} `json:"project"`
 	ObjectAttributes struct {
-		AuthorID                    int                    `json:"author_id"`
-		CreatedAt                   string                 `json:"created_at"`
-		Description                 string                 `json:"description"`
-		Draft                       bool                   `json:"draft"`
-		HeadPipelineID              *int                   `json:"head_pipeline_id"`
-		ID                          int                    `json:"id"`
-		IID                         int                    `json:"iid"`
-		LastEditedAt                *string                `json:"last_edited_at"`
-		LastEditedByID              *int                   `json:"last_edited_by_id"`
-		MergeCommitSha              *string                `json:"merge_commit_sha"`
-		MergeError                  *string                `json:"merge_error"`
-		MergeParams                 map[string]interface{} `json:"merge_params"`
-		MergeStatus                 string                 `json:"merge_status"`
-		MergeUserID                 *int                   `json:"merge_user_id"`
-		MergeWhenPipelineSucceeds   bool                   `json:"merge_when_pipeline_succeeds"`
-		MilestoneID                 *int                   `json:"milestone_id"`
-		SourceBranch                string                 `json:"source_branch"`
-		SourceProjectID             int                    `json:"source_project_id"`
-		StateID                     int                    `json:"state_id"`
-		TargetBranch                string                 `json:"target_branch"`
-		TargetProjectID             int                    `json:"target_project_id"`
-		TimeEstimate                int                    `json:"time_estimate"`
-		Title                       string                 `json:"title"`
-		UpdatedAt                   string                 `json:"updated_at"`
-		UpdatedByID                 *int                   `json:"updated_by_id"`
-		PreparedAt                  *string                `json:"prepared_at"`
-		AssigneeIDs                 []int                  `json:"assignee_ids"`
-		BlockingDiscussionsResolved bool                   `json:"blocking_discussions_resolved"`
-		DetailedMergeStatus         string                 `json:"detailed_merge_status"`
-		FirstContribution           bool                   `json:"first_contribution"`
-		State                       string                 `json:"state"`
-		System                      bool                   `json:"system"`
-		URL                         string                 `json:"url"`
-		Action                      string                 `json:"action"`
-		ReviewerIDs                 []int                  `json:"reviewer_ids"`
+		AuthorID                    int            `json:"author_id"`
+		CreatedAt                   string         `json:"created_at"`
+		Description                 string         `json:"description"`
+		Draft                       bool           `json:"draft"`
+		HeadPipelineID              *int           `json:"head_pipeline_id"`
+		ID                          int            `json:"id"`
+		IID                         int            `json:"iid"`
+		LastEditedAt                *string        `json:"last_edited_at"`
+		LastEditedByID              *int           `json:"last_edited_by_id"`
+		MergeCommitSha              *string        `json:"merge_commit_sha"`
+		MergeError                  *string        `json:"merge_error"`
+		MergeParams                 map[string]any `json:"merge_params"`
+		MergeStatus                 string         `json:"merge_status"`
+		MergeUserID                 *int           `json:"merge_user_id"`
+		MergeWhenPipelineSucceeds   bool           `json:"merge_when_pipeline_succeeds"`
+		MilestoneID                 *int           `json:"milestone_id"`
+		SourceBranch                string         `json:"source_branch"`
+		SourceProjectID             int            `json:"source_project_id"`
+		StateID                     int            `json:"state_id"`
+		TargetBranch                string         `json:"target_branch"`
+		TargetProjectID             int            `json:"target_project_id"`
+		TimeEstimate                int            `json:"time_estimate"`
+		Title                       string         `json:"title"`
+		UpdatedAt                   string         `json:"updated_at"`
+		UpdatedByID                 *int           `json:"updated_by_id"`
+		PreparedAt                  *string        `json:"prepared_at"`
+		AssigneeIDs                 []int          `json:"assignee_ids"`
+		BlockingDiscussionsResolved bool           `json:"blocking_discussions_resolved"`
+		DetailedMergeStatus         string         `json:"detailed_merge_status"`
+		FirstContribution           bool           `json:"first_contribution"`
+		State                       string         `json:"state"`
+		System                      bool           `json:"system"`
+		URL                         string         `json:"url"`
+		Action                      string         `json:"action"`
+		ReviewerIDs                 []int          `json:"reviewer_ids"`
 		Labels                      []struct {
 			ID          int     `json:"id"`
 			Title       string  `json:"title"`
