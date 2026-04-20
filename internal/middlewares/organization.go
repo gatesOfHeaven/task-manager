@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
@@ -17,7 +16,7 @@ import (
 // without checking any specific permission.
 var organizationMembershipMiddleware = httplib.Middleware{
 	ID:            "organization-membership",
-	PreRequisites: []httplib.Middleware{authMiddleware},
+	PreRequisites: []httplib.Middleware{AuthInDBMiddleware},
 	Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 		req, valid := httplib.NewRequest[OrganizationPathParams, pkg.None, pkg.None, pkg.None](ctx)
 		if !valid {
@@ -32,7 +31,7 @@ var organizationMembershipMiddleware = httplib.Middleware{
 
 		orgCtx, err := dblib.Queries().OrganizationContext(ctx, db.OrganizationContextParams{
 			ID:   orgID,
-			User: httplib.Resolve[dtos.UserDTO](ctx).GetUUID(),
+			User: httplib.Resolve[db.User](ctx).ID,
 		})
 		if err != nil {
 			httplib.ErrForbidden[pkg.None]("No access").Send(ctx)

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"slices"
 	"task-manager/internal/db"
-	"task-manager/internal/resources/dtos"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
@@ -15,7 +14,7 @@ import (
 
 var projectMembershipMiddleware = httplib.Middleware{
 	ID:            "project-membership",
-	PreRequisites: []httplib.Middleware{authMiddleware},
+	PreRequisites: []httplib.Middleware{AuthInDBMiddleware},
 	Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 		req, valid := httplib.NewRequest[ProjectPathParams, pkg.None, pkg.None, pkg.None](ctx)
 		if !valid {
@@ -37,7 +36,7 @@ var projectMembershipMiddleware = httplib.Middleware{
 		projectCtx, err := dblib.Queries().ProjectContext(ctx, db.ProjectContextParams{
 			ID:           projectID,
 			Organization: orgID,
-			User:         httplib.Resolve[dtos.UserDTO](ctx).GetUUID(),
+			User:         httplib.Resolve[db.User](ctx).ID,
 		})
 		if err != nil {
 			forbiddenErrResponse.Send(ctx)
@@ -63,7 +62,7 @@ func ProjectMembershipMiddleware() httplib.Middleware {
 func ProjectPermissionMiddleware(permission db.ProjectPermission) httplib.Middleware {
 	return httplib.Middleware{
 		ID:            fmt.Sprintf("project-%s", permission),
-		PreRequisites: []httplib.Middleware{authMiddleware},
+		PreRequisites: []httplib.Middleware{AuthInDBMiddleware},
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 			req, valid := httplib.NewRequest[ProjectPathParams, pkg.None, pkg.None, pkg.None](ctx)
 			unprocessableEntityRes := httplib.ErrUnprocessable[pkg.None]("Invalid project ID")
@@ -86,7 +85,7 @@ func ProjectPermissionMiddleware(permission db.ProjectPermission) httplib.Middle
 			projectCtx, err := dblib.Queries().ProjectContext(ctx, db.ProjectContextParams{
 				ID:   projectID,
 				Organization: orgID,
-				User: httplib.Resolve[dtos.UserDTO](ctx).GetUUID(),
+				User: httplib.Resolve[db.User](ctx).ID,
 			})
 			if err != nil {
 				forbiddenErrResponse.Send(ctx)
