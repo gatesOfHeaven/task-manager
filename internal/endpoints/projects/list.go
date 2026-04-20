@@ -38,6 +38,7 @@ func (ListProjectsEndpoint) successResponse(projects []db.Project) httplib.Respo
 			Description:  p.Description,
 			Organization: p.Organization,
 			Owner:        p.Owner,
+			Code:         p.Code,
 			CreatedAt:    p.CreatedAt,
 		})
 	}

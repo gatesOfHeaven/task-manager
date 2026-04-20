@@ -19,16 +19,16 @@ func (GetSprintTaskEndpoint) GetSummary() string { return "Get a task in a sprin
 
 func (GetSprintTaskEndpoint) Handle(
 	req httplib.Request[sprintTaskPathParam, pkg.None, pkg.None, pkg.None],
-) httplib.Response[schemas.TaskResponse] {
+) httplib.Response[schemas.TaskDetailResponse] {
 	project := httplib.Resolve[db.Project](req.Ctx)
 
 	sprintID, err := dblib.ParseUUID(req.PathParams.SprintID)
 	if err != nil {
-		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid sprint ID")
+		return httplib.ErrUnprocessable[schemas.TaskDetailResponse]("Invalid sprint ID")
 	}
 	taskID, err := dblib.ParseUUID(req.PathParams.TaskID)
 	if err != nil {
-		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid task ID")
+		return httplib.ErrUnprocessable[schemas.TaskDetailResponse]("Invalid task ID")
 	}
 
 	q := dblib.Queries()
@@ -36,23 +36,23 @@ func (GetSprintTaskEndpoint) Handle(
 	sprint, err := q.GetSprintByID(req.Ctx, sprintID)
 	if err != nil {
 		if dblib.NoRowsErr(err) {
-			return httplib.ErrNotFound[schemas.TaskResponse]("Sprint not found")
+			return httplib.ErrNotFound[schemas.TaskDetailResponse]("Sprint not found")
 		}
-		return httplib.ErrInternal[schemas.TaskResponse](err)
+		return httplib.ErrInternal[schemas.TaskDetailResponse](err)
 	}
 	if sprint.Project != project.ID {
-		return httplib.ErrNotFound[schemas.TaskResponse]("Sprint not found")
+		return httplib.ErrNotFound[schemas.TaskDetailResponse]("Sprint not found")
 	}
 
 	task, err := q.GetTaskByID(req.Ctx, taskID)
 	if err != nil {
 		if dblib.NoRowsErr(err) {
-			return httplib.ErrNotFound[schemas.TaskResponse]("Task not found")
+			return httplib.ErrNotFound[schemas.TaskDetailResponse]("Task not found")
 		}
-		return httplib.ErrInternal[schemas.TaskResponse](err)
+		return httplib.ErrInternal[schemas.TaskDetailResponse](err)
 	}
 	if task.Sprint != sprintID {
-		return httplib.ErrNotFound[schemas.TaskResponse]("Task not found")
+		return httplib.ErrNotFound[schemas.TaskDetailResponse]("Task not found")
 	}
 
 	assignees := []schemas.AssigneeResponse{}
@@ -64,16 +64,17 @@ func (GetSprintTaskEndpoint) Handle(
 		}
 	}
 
-	return httplib.Response[schemas.TaskResponse]{
+	return httplib.Response[schemas.TaskDetailResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Task retrieved"},
-		Data: schemas.TaskResponse{
+		Data: schemas.TaskDetailResponse{
 			ID:          task.ID,
 			Sprint:      task.Sprint,
+			ShortId:     buildShortId(project.Code, task.TaskNumber),
 			Parent:      task.Parent,
 			Title:       task.Title,
 			Status:      task.Status,
-			Description: task.Description,
+			Description: task.Description.String,
 			CreatedBy:   task.CreatedBy,
 			TagID:       task.TagID,
 			StartDate:   task.StartDate,

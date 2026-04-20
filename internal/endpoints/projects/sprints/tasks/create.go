@@ -2,6 +2,7 @@ package tasks
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/dtos"
@@ -89,20 +90,40 @@ func (CreateSprintTaskEndpoint) Handle(
 		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid end date, expected YYYY-MM-DD")
 	}
 
-	task, err := q.CreateTask(req.Ctx, db.CreateTaskParams{
-		Sprint:      sprintID,
-		Parent:      parentID,
-		CreatedBy:   me.GetUUID(),
-		Title:       req.Body.Title,
-		Status:      statusID,
-		Description: dblib.NullText(req.Body.Description),
-		TagID:       tagID,
-		StartDate:   startDate,
-		EndDate:     endDate,
+	type taskResult struct {
+		task   db.Task
+		number int32
+	}
+
+	result, err := dblib.Transaction(req.Ctx, "create sprint task", func(tq *db.Queries) (taskResult, error) {
+		taskNum, err := tq.IncrementProjectTaskCounter(req.Ctx, project.ID)
+		if err != nil {
+			return taskResult{}, err
+		}
+
+		task, err := tq.CreateTask(req.Ctx, db.CreateTaskParams{
+			Sprint:      sprintID,
+			Parent:      parentID,
+			CreatedBy:   me.GetUUID(),
+			Title:       req.Body.Title,
+			Status:      statusID,
+			Description: dblib.NullText(req.Body.Description),
+			TagID:       tagID,
+			StartDate:   startDate,
+			EndDate:     endDate,
+			TaskNumber:  pgtype.Int4{Int32: taskNum, Valid: true},
+		})
+		if err != nil {
+			return taskResult{}, err
+		}
+		return taskResult{task: task, number: taskNum}, nil
 	})
 	if err != nil {
 		return httplib.ErrInternal[schemas.TaskResponse](err)
 	}
+
+	task := result.task
+	shortId := fmt.Sprintf("%s-%d", project.Code, result.number)
 
 	// Assign users if provided.
 	assignees := make([]schemas.AssigneeResponse, 0, len(req.Body.AssigneeIDs))
@@ -134,16 +155,12 @@ func (CreateSprintTaskEndpoint) Handle(
 		Data: schemas.TaskResponse{
 			ID:          task.ID,
 			Sprint:      task.Sprint,
-			Parent:      task.Parent,
+			ShortId:     shortId,
 			Title:       task.Title,
 			Status:      task.Status,
-			Description: task.Description,
+			Description: schemas.TruncateDesc(task.Description),
 			CreatedBy:   task.CreatedBy,
 			TagID:       task.TagID,
-			StartDate:   task.StartDate,
-			EndDate:     task.EndDate,
-			CreatedAt:   task.CreatedAt,
-			UpdatedAt:   task.UpdatedAt,
 			Assignees:   assignees,
 		},
 	}
@@ -153,13 +170,27 @@ func unmarshalSprintAssignees(raw interface{}) []schemas.AssigneeResponse {
 	if raw == nil {
 		return []schemas.AssigneeResponse{}
 	}
-	b, ok := raw.([]byte)
-	if !ok {
-		return []schemas.AssigneeResponse{}
+	var b []byte
+	switch v := raw.(type) {
+	case []byte:
+		b = v
+	default:
+		var err error
+		b, err = json.Marshal(v)
+		if err != nil {
+			return []schemas.AssigneeResponse{}
+		}
 	}
 	var out []schemas.AssigneeResponse
 	if err := json.Unmarshal(b, &out); err != nil {
 		return []schemas.AssigneeResponse{}
 	}
 	return out
+}
+
+func buildShortId(code string, taskNumber pgtype.Int4) string {
+	if !taskNumber.Valid {
+		return ""
+	}
+	return fmt.Sprintf("%s-%d", code, taskNumber.Int32)
 }

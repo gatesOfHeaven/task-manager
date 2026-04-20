@@ -1,11 +1,15 @@
 package attachments
 
 import (
+	"context"
 	"net/http"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
+	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
+	"task-manager/pkg/storagelib"
+	"time"
 )
 
 type ListPersonalTaskAttachmentsEndpoint struct{}
@@ -31,11 +35,16 @@ func (ListPersonalTaskAttachmentsEndpoint) Handle(
 
 	response := make([]schemas.AttachmentResponse, len(items))
 	for i, a := range items {
+		presignedURL, err := storagelib.PresignClient.PresignedGetObject(context.Background(), envlib.MinioConfig.Bucket(), a.MinioKey, time.Hour, nil)
+		if err != nil {
+			return httplib.ErrInternal[[]schemas.AttachmentResponse](err)
+		}
 		response[i] = schemas.AttachmentResponse{
 			ID:          a.ID,
 			Filename:    a.Filename,
 			ContentType: a.ContentType,
 			CreatedAt:   a.CreatedAt,
+			URL:         presignedURL.String(),
 		}
 	}
 

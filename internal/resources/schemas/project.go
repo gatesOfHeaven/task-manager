@@ -11,6 +11,7 @@ import (
 type CreateProjectBody struct {
 	Name        string `json:"name"        validate:"required"`
 	Description string `json:"description"`
+	Code        string `json:"code"        validate:"required,min=2,max=10,alpha"`
 }
 
 type UpdateProjectBody struct {
@@ -94,6 +95,7 @@ type ProjectResponse struct {
 	Description  pgtype.Text        `json:"description"`
 	Organization pgtype.UUID        `json:"organization"`
 	Owner        pgtype.UUID        `json:"owner"`
+	Code         string             `json:"code"`
 	CreatedAt    pgtype.Timestamptz `json:"createdAt"`
 }
 

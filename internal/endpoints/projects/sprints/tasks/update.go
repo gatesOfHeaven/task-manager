@@ -151,16 +151,12 @@ func (UpdateSprintTaskEndpoint) Handle(
 		Data: schemas.TaskResponse{
 			ID:          task.ID,
 			Sprint:      task.Sprint,
-			Parent:      task.Parent,
+			ShortId:     buildShortId(project.Code, task.TaskNumber),
 			Title:       task.Title,
 			Status:      task.Status,
-			Description: task.Description,
+			Description: schemas.TruncateDesc(task.Description),
 			CreatedBy:   task.CreatedBy,
 			TagID:       task.TagID,
-			StartDate:   task.StartDate,
-			EndDate:     task.EndDate,
-			CreatedAt:   task.CreatedAt,
-			UpdatedAt:   task.UpdatedAt,
 			Assignees:   assignees,
 		},
 	}
