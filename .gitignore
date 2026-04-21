@@ -1,7 +1,7 @@
 .env
 /.secrets
 /.volumes
-/internal/db/*
+/internal/db
 /tmp
 .claude
 .idea
