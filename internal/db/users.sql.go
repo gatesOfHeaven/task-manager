@@ -75,6 +75,64 @@ func (q *Queries) GetUserByID(ctx context.Context, id pgtype.UUID) (User, error)
 	return i, err
 }
 
+const getUserWithProjectMembershipByEmail = `-- name: GetUserWithProjectMembershipByEmail :one
+select
+    u.id, u.name, u.email, u.hashed_password, u.email_verified, u.created_at,
+    p.id, p.organization, p.owner, p.name, p.description, p.code, p.task_counter, p.created_at, p.updated_at, p.deleted_at,
+    m.id, m.project, m."user", m.role, m.status, m.created_at, m.updated_at, m.deleted_at
+from users u
+join project_members m
+  on m.user = u.id and m.deleted_at is null
+join projects p
+  on p.id = m.project and p.deleted_at is null
+where
+  u.email = $1 and
+  p.id = $2
+`
+
+type GetUserWithProjectMembershipByEmailParams struct {
+	Email string
+	ID    pgtype.UUID
+}
+
+type GetUserWithProjectMembershipByEmailRow struct {
+	User          User
+	Project       Project
+	ProjectMember ProjectMember
+}
+
+func (q *Queries) GetUserWithProjectMembershipByEmail(ctx context.Context, arg GetUserWithProjectMembershipByEmailParams) (GetUserWithProjectMembershipByEmailRow, error) {
+	row := q.db.QueryRow(ctx, getUserWithProjectMembershipByEmail, arg.Email, arg.ID)
+	var i GetUserWithProjectMembershipByEmailRow
+	err := row.Scan(
+		&i.User.ID,
+		&i.User.Name,
+		&i.User.Email,
+		&i.User.HashedPassword,
+		&i.User.EmailVerified,
+		&i.User.CreatedAt,
+		&i.Project.ID,
+		&i.Project.Organization,
+		&i.Project.Owner,
+		&i.Project.Name,
+		&i.Project.Description,
+		&i.Project.Code,
+		&i.Project.TaskCounter,
+		&i.Project.CreatedAt,
+		&i.Project.UpdatedAt,
+		&i.Project.DeletedAt,
+		&i.ProjectMember.ID,
+		&i.ProjectMember.Project,
+		&i.ProjectMember.User,
+		&i.ProjectMember.Role,
+		&i.ProjectMember.Status,
+		&i.ProjectMember.CreatedAt,
+		&i.ProjectMember.UpdatedAt,
+		&i.ProjectMember.DeletedAt,
+	)
+	return i, err
+}
+
 const searchUsersByEmail = `-- name: SearchUsersByEmail :many
 select id, name, email from users
 where email ilike $1 || '%'

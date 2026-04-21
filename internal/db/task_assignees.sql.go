@@ -65,7 +65,7 @@ func (q *Queries) ListTaskAssignees(ctx context.Context, taskID pgtype.UUID) ([]
 }
 
 const listTasksAssignedToUser = `-- name: ListTasksAssignedToUser :many
-select t.id, t.sprint, t.parent, t.created_by, t.title, t.status, t.description, t.pr, t.created_at, t.updated_at, t.deleted_at, t.tag_id, t.start_date, t.end_date, t.task_number
+select t.id, t.sprint, t.parent, t.created_by, t.title, t.status, t.description, t.created_at, t.updated_at, t.deleted_at, t.tag_id, t.start_date, t.end_date, t.task_number
 from task_assignees ta
 join tasks t on t.id = ta.task_id
 where ta.user_id   = $1
@@ -90,7 +90,6 @@ func (q *Queries) ListTasksAssignedToUser(ctx context.Context, userID pgtype.UUI
 			&i.Title,
 			&i.Status,
 			&i.Description,
-			&i.Pr,
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,

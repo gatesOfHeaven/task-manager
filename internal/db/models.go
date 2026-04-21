@@ -458,6 +458,100 @@ func (ns NullRepositoryPermission) Value() (driver.Value, error) {
 	return string(ns.RepositoryPermission), nil
 }
 
+type TaskEventCommentChangeField string
+
+const (
+	TaskEventCommentChangeFieldSprint      TaskEventCommentChangeField = "sprint"
+	TaskEventCommentChangeFieldTitle       TaskEventCommentChangeField = "title"
+	TaskEventCommentChangeFieldDescription TaskEventCommentChangeField = "description"
+	TaskEventCommentChangeFieldStatus      TaskEventCommentChangeField = "status"
+	TaskEventCommentChangeFieldAssignee    TaskEventCommentChangeField = "assignee"
+	TaskEventCommentChangeFieldParent      TaskEventCommentChangeField = "parent"
+	TaskEventCommentChangeFieldTag         TaskEventCommentChangeField = "tag"
+	TaskEventCommentChangeFieldStartDate   TaskEventCommentChangeField = "start_date"
+	TaskEventCommentChangeFieldEndDate     TaskEventCommentChangeField = "end_date"
+)
+
+func (e *TaskEventCommentChangeField) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TaskEventCommentChangeField(s)
+	case string:
+		*e = TaskEventCommentChangeField(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TaskEventCommentChangeField: %T", src)
+	}
+	return nil
+}
+
+type NullTaskEventCommentChangeField struct {
+	TaskEventCommentChangeField TaskEventCommentChangeField
+	Valid                       bool // Valid is true if TaskEventCommentChangeField is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTaskEventCommentChangeField) Scan(value interface{}) error {
+	if value == nil {
+		ns.TaskEventCommentChangeField, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TaskEventCommentChangeField.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTaskEventCommentChangeField) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TaskEventCommentChangeField), nil
+}
+
+type TaskEventType string
+
+const (
+	TaskEventTypeComment  TaskEventType = "comment"
+	TaskEventTypeGitPush  TaskEventType = "git:push"
+	TaskEventTypePrOpened TaskEventType = "pr:opened"
+	TaskEventTypePrClosed TaskEventType = "pr:closed"
+	TaskEventTypePrReview TaskEventType = "pr:review"
+)
+
+func (e *TaskEventType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TaskEventType(s)
+	case string:
+		*e = TaskEventType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TaskEventType: %T", src)
+	}
+	return nil
+}
+
+type NullTaskEventType struct {
+	TaskEventType TaskEventType
+	Valid         bool // Valid is true if TaskEventType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTaskEventType) Scan(value interface{}) error {
+	if value == nil {
+		ns.TaskEventType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TaskEventType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTaskEventType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TaskEventType), nil
+}
+
 type TaskPermission string
 
 const (
@@ -591,7 +685,7 @@ type PrComment struct {
 
 type PrReview struct {
 	ID         pgtype.UUID
-	Pr         pgtype.UUID
+	Event      pgtype.UUID
 	Author     pgtype.UUID
 	AuthorType PrReviewAuthorType
 	State      PrReviewState
@@ -641,7 +735,8 @@ type PullRequest struct {
 	ID               pgtype.UUID
 	Repository       pgtype.UUID
 	ExternalPrNumber int32
-	Author           string
+	Author           pgtype.UUID
+	Task             pgtype.UUID
 	Name             string
 	State            string
 	CreatedAt        pgtype.Timestamptz
@@ -713,7 +808,6 @@ type Task struct {
 	Title       string
 	Status      pgtype.UUID
 	Description pgtype.Text
-	Pr          pgtype.UUID
 	CreatedAt   pgtype.Timestamptz
 	UpdatedAt   pgtype.Timestamptz
 	DeletedAt   pgtype.Timestamptz
@@ -736,8 +830,65 @@ type TaskAttachment struct {
 	Filename    string
 	ContentType string
 	MinioKey    string
+	FileSize    int64
 	Status      string
 	CreatedAt   pgtype.Timestamptz
+}
+
+type TaskEvent struct {
+	ID        pgtype.UUID
+	Task      pgtype.UUID
+	Type      TaskEventType
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	DeletedAt pgtype.Timestamptz
+}
+
+type TaskEventComment struct {
+	ID        pgtype.UUID
+	Event     pgtype.UUID
+	User      pgtype.UUID
+	Content   pgtype.Text
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	DeletedAt pgtype.Timestamptz
+}
+
+type TaskEventCommentChange struct {
+	ID        pgtype.UUID
+	Comment   pgtype.UUID
+	Field     TaskEventCommentChangeField
+	OldValue  pgtype.Text
+	NewValue  pgtype.Text
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	DeletedAt pgtype.Timestamptz
+}
+
+type TaskEventGitPush struct {
+	ID                pgtype.UUID
+	Event             pgtype.UUID
+	Repository        pgtype.UUID
+	LastCommit        string
+	LastCommitMessage string
+	TotalCommitsCount pgtype.Int4
+	GitUserID         int32
+	GitUserName       pgtype.Text
+	GitUserUsername   string
+	GitUserEmail      pgtype.Text
+	GitUserAvatarUrl  pgtype.Text
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+	DeletedAt         pgtype.Timestamptz
+}
+
+type TaskEventPr struct {
+	ID        pgtype.UUID
+	Event     pgtype.UUID
+	Pr        pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+	DeletedAt pgtype.Timestamptz
 }
 
 type TaskTag struct {

@@ -81,6 +81,7 @@ type PersonalTaskPathParams struct {
 type PresignAttachmentBody struct {
 	Filename    string `json:"filename"    validate:"required"`
 	ContentType string `json:"contentType" validate:"required"`
+	FileSize    int64  `json:"fileSize"    validate:"required,min=1,max=15728640"`
 }
 
 type AttachmentFilePathParams struct {
@@ -92,6 +93,7 @@ type AttachmentResponse struct {
 	ID          pgtype.UUID        `json:"id"`
 	Filename    string             `json:"filename"`
 	ContentType string             `json:"contentType"`
+	FileSize    int64              `json:"fileSize"`
 	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
 	URL         string             `json:"url"`
 }

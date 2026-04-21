@@ -349,6 +349,67 @@ func (q *Queries) RepositoryContext(ctx context.Context, arg RepositoryContextPa
 	return i, err
 }
 
+const repositoryEventContext = `-- name: RepositoryEventContext :one
+select
+  r.id, r.project, r.githost_type, r.githost_url, r.internal_id, r.name, r.secret_key, r.secret_expires_at, r.created_at, r.updated_at, r.deleted_at,
+  p.id, p.organization, p.owner, p.name, p.description, p.code, p.task_counter, p.created_at, p.updated_at, p.deleted_at
+from repositories r
+join projects p
+  on p.id = r.project
+where r.internal_id  = $1
+  and r.githost_type = $2
+  and r.githost_url  = $3
+  and r.secret_key   = $4
+  and r.secret_expires_at > now()
+  and r.deleted_at is null
+`
+
+type RepositoryEventContextParams struct {
+	InternalID  int32
+	GithostType GithostType
+	GithostUrl  string
+	SecretKey   string
+}
+
+type RepositoryEventContextRow struct {
+	Repository Repository
+	Project    Project
+}
+
+func (q *Queries) RepositoryEventContext(ctx context.Context, arg RepositoryEventContextParams) (RepositoryEventContextRow, error) {
+	row := q.db.QueryRow(ctx, repositoryEventContext,
+		arg.InternalID,
+		arg.GithostType,
+		arg.GithostUrl,
+		arg.SecretKey,
+	)
+	var i RepositoryEventContextRow
+	err := row.Scan(
+		&i.Repository.ID,
+		&i.Repository.Project,
+		&i.Repository.GithostType,
+		&i.Repository.GithostUrl,
+		&i.Repository.InternalID,
+		&i.Repository.Name,
+		&i.Repository.SecretKey,
+		&i.Repository.SecretExpiresAt,
+		&i.Repository.CreatedAt,
+		&i.Repository.UpdatedAt,
+		&i.Repository.DeletedAt,
+		&i.Project.ID,
+		&i.Project.Organization,
+		&i.Project.Owner,
+		&i.Project.Name,
+		&i.Project.Description,
+		&i.Project.Code,
+		&i.Project.TaskCounter,
+		&i.Project.CreatedAt,
+		&i.Project.UpdatedAt,
+		&i.Project.DeletedAt,
+	)
+	return i, err
+}
+
 const updateRepository = `-- name: UpdateRepository :one
 update repositories
 set githost_type      = $2,
