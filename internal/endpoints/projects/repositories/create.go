@@ -47,7 +47,7 @@ func (CreateRepositoryEndpoint) Handle(
 	}
 
 	repository, err := dblib.Transaction(req.Ctx, "Create Repository", func(q *db.Queries) (db.Repository, error) {
-		repository, err := dblib.Queries().CreateRepository(req.Ctx, db.CreateRepositoryParams{
+		repository, err := q.CreateRepository(req.Ctx, db.CreateRepositoryParams{
 			Project:         projectID,
 			GithostType:     db.GithostType(req.Body.GitHostType),
 			GithostUrl:      s.BaseUrl,
