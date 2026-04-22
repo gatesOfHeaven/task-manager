@@ -22,6 +22,7 @@ import (
 	usertaskattachments "task-manager/internal/endpoints/users/tasks/attachments"
 	"task-manager/internal/middlewares"
 	"task-manager/pkg/httplib"
+	"time"
 
 	"github.com/fasthttp/router"
 )
@@ -83,6 +84,7 @@ func Init(r *router.Router) {
 	set(r, projrepos.GetRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
 	set(r, projrepos.UpdateRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryUpdate))
 	set(r, projrepos.DeleteRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryDelete))
+	set(r, projrepos.SyncRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryUpdate), middlewares.RateLimiterMiddleware(1, time.Minute))
 
 	// ── Project Members ───────────────────────────────────────────────────────
 	set(r, projmembers.CreateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
@@ -109,6 +111,7 @@ func Init(r *router.Router) {
 	set(r, sprinttasks.GetSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttasks.UpdateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
 	set(r, sprinttasks.UpdateSprintTaskStatusEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
+	set(r, sprinttasks.CreateSprintTaskCommentEndpoint{}, middlewares.ProjectTaskCommentPermissionMiddleware())
 
 	// ── Sprint Task Attachments ────────────────────────────────────────────────
 	set(r, sprinttaskattachments.PresignSprintTaskAttachmentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
