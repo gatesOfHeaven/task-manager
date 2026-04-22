@@ -139,5 +139,5 @@ type UpdateSprintTaskStatusBody struct {
 // ── Comment schemas ───────────────────────────────────────────────────────────
 
 type CreateTaskCommentBody struct {
-	Content string `json:"content" validate:"required"`
+	Content string `json:"content" validate:"required,max=5000"`
 }
