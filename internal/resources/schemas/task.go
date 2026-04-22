@@ -137,3 +137,9 @@ type TaskDetailResponse struct {
 type UpdateSprintTaskStatusBody struct {
 	StatusID string `json:"statusId" validate:"required,uuid"`
 }
+
+// ── Comment schemas ───────────────────────────────────────────────────────────
+
+type CreateTaskCommentBody struct {
+	Content string `json:"content" validate:"required,max=5000"`
+}
