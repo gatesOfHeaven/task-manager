@@ -56,6 +56,23 @@ func (s GitLabService) FetchRepoInfo() (projectSchema, error) {
 	return repos[0], nil
 }
 
+func (s GitLabService) FetchRepoInfoByID(repoId int32) (projectSchema, error) {
+	repo, err := gitLabClient[projectSchema]{
+		URI:    fmt.Sprintf("projects/%d", repoId),
+		Method: http.MethodGet,
+		s:      s,
+	}.DoWithoutMetadata()
+	if err != nil {
+		logger(s).error(err).Int32("repoId", repoId).Msg("Failed to fetch GitLab repository details by ID")
+		return projectSchema{}, err
+	}
+	logger(s).info().
+		Int32("repoId", repo.ID).
+		Str("repoName", repo.Name).
+		Msg("Successfully fetched GitLab repository info by ID")
+	return repo, nil
+}
+
 func (s GitLabService) createWebhook(reqBody createProjectHookReqBody) (projectHookSchema, error) {
 	if !strings.HasPrefix(reqBody.URL, envlib.AppURL) {
 		reqBody.URL = fmt.Sprintf("%s/%s", envlib.AppURL, strings.TrimPrefix(reqBody.URL, "/"))

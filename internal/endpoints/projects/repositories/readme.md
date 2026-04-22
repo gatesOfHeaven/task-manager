@@ -9,6 +9,7 @@ This module implements repository management inside a project scope:
 - Get repository by ID
 - Update repository
 - Soft-delete repository
+- Sync repository info from git host
 
 The module is designed to stay thin and rely on:
 
@@ -39,6 +40,11 @@ Registered in [internal/endpoints/base.go](../../../base.go):
 - `DELETE /api/v1/organizations/{orgId}/projects/{projectId}/repositories/{repoId}`
 	- Endpoint: [delete.go](delete.go)
 	- Middleware: `RepositoryPermissionMiddleware(repository:delete)`
+
+- `POST /api/v1/organizations/{orgId}/projects/{projectId}/repositories/{repoId}/sync`
+	- Endpoint: [sync.go](sync.go)
+	- Middleware: `RepositoryPermissionMiddleware(repository:update)`, `RateLimiterMiddleware(1, 1 minute)`
+	- Rate limit: **1 request per minute** per IP + method + path
 
 ## Authorization Model
 
@@ -87,6 +93,10 @@ All fields optional:
 - `internalId`
 - `secretKey`
 - `expirationDate`
+
+### SyncRepository
+
+No request body. The endpoint uses the repository already loaded from middleware context.
 
 ### ListRepositoriesQuery
 
@@ -204,11 +214,49 @@ File: [delete.go](delete.go)
 - Soft-deletes repository
 - Returns `204 No Content`
 
+### Sync
+
+File: [sync.go](sync.go)
+
+- Requires `repository:update` permission
+- Rate limited: **1 request per minute** per IP address + method + path (via Redis)
+- Currently only supported for `gitHostType == 'gitlab'`; returns `501 Not Implemented` for other git host types
+- Fetches live repository metadata from the GitLab API:
+  - `GET /api/v4/projects/{internalId}` using the stored `gitHostUrl` and `secretKey` (GitLab private token)
+  - See [GitLab Projects API](https://docs.gitlab.com/ee/api/projects.html#get-single-project)
+- Updates `name` field in the database via `UpdateRepository` query (all other fields — `githost_type`, `githost_url`, `internal_id`, `secret_key`, `secret_expires_at` — remain unchanged)
+- Returns `200 OK` with the updated repository
+
+#### Frontend integration notes
+
+- **Method**: `POST`
+- **URL**: `/api/v1/organizations/{orgId}/projects/{projectId}/repositories/{repoId}/sync`
+- **Auth**: Bearer token required (same as all other authenticated endpoints)
+- **Request body**: none
+- **Success response** (`200 OK`):
+  ```json
+  {
+    "message": { "code": "success", "text": "Repository synced" },
+    "data": { /* RepositoryResponse */ }
+  }
+  ```
+- **Rate limit exceeded** (`429 Too Many Requests`):
+  ```json
+  {
+    "message": { "code": "too-many-requests", "text": "Rate limit exceeded. Maximum 1 request(s) per 1m0s allowed." },
+    "data": null
+  }
+  ```
+  The response also includes a `Retry-After` header with the number of seconds until the rate limit window resets.
+- **Not implemented** (`501 Not Implemented`): returned when the repository's `gitHostType` is not `gitlab`
+- **Forbidden** (`403 Forbidden`): returned when the caller lacks `repository:update` permission
+
 ## Related Files
 
 - Mapper and response shaping: [base.go](base.go)
 - Project permission middleware: [internal/middlewares/project.go](../../../middlewares/project.go)
 - Repository permission middleware: [internal/middlewares/repository.go](../../../middlewares/repository.go)
+- Rate limiter middleware: [internal/middlewares/rate_limiter.go](../../../middlewares/rate_limiter.go)
 - Route registration: [internal/endpoints/base.go](../../../base.go)
 - Repository schema/query contracts: [internal/resources/schemas/project.go](../../../resources/schemas/project.go), [.sql/queries/repositories.sql](../../../../.sql/queries/repositories.sql)
 - GitLab integration service: [internal/integrations/gitlab/service.go](../../../integrations/gitlab/service.go)
@@ -222,6 +270,13 @@ The Create endpoint integrates with GitLab to bind repositories and set up webho
 - Called by: `FetchRepoInfo()` in GitLab service
 - Purpose: Retrieve the authenticated user's GitLab projects
 - Used in: Create endpoint to fetch repository metadata (project ID, name, namespace)
+
+### `GET /api/v4/projects/{projectId}`
+
+- Called by: `FetchRepoInfoByID()` in GitLab service
+- Purpose: Retrieve a single GitLab project by its internal ID
+- Used in: Sync endpoint to fetch up-to-date repository metadata (name, namespace)
+- Authentication: Via `Private-Token` header (stored `secretKey`)
 
 ### `POST /api/v4/projects/{projectId}/hooks`
 
