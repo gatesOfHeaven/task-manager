@@ -1,3 +1,4 @@
+// internal/endpoints/projects/analytics/tasks.go
 package analytics
 
 import (
@@ -6,6 +7,7 @@ import (
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
+	"task-manager/pkg/constants"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 
@@ -18,10 +20,19 @@ type projectTasksQueryParams struct {
 	Interval  string `query:"interval"`
 }
 
-var validIntervals = map[string]string{
-	"day":   "1 day",
-	"week":  "1 week",
-	"month": "1 month",
+var validIntervals = map[string]pgtype.Interval{
+	"day": {
+		Days:  1,
+		Valid: true,
+	},
+	"week": {
+		Days:  7,
+		Valid: true,
+	},
+	"month": {
+		Months: 1,
+		Valid:  true,
+	},
 }
 
 type ProjectTaskTimeSeriesEndpoint struct{}
@@ -39,41 +50,36 @@ func (ProjectTaskTimeSeriesEndpoint) Handle(
 	q := req.QueryParams
 
 	if q.StartDate == "" || q.EndDate == "" {
-		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse]("MISSING_DATE_RANGE")
+		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse](constants.ErrorCodeMissingDateRange)
 	}
 
-	sd, err := dblib.ParseTimestamp(q.StartDate)
+	sd, err := dblib.ParseUTCTimestampToLocal(q.StartDate)
 	if err != nil {
-		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse]("INVALID_DATE_RANGE")
+		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse](constants.ErrorCodeInvalidDateRange)
 	}
-	ed, err := dblib.ParseTimestamp(q.EndDate)
+	ed, err := dblib.ParseUTCTimestampToLocal(q.EndDate)
 	if err != nil {
-		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse]("INVALID_DATE_RANGE")
+		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse](constants.ErrorCodeInvalidDateRange)
 	}
 	if sd.Time.After(ed.Time) {
-		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse]("INVALID_DATE_RANGE")
+		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse](constants.ErrorCodeInvalidDateRange)
 	}
 	if ed.Time.Sub(sd.Time) > 2*365*24*time.Hour {
-		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse]("DATE_RANGE_TOO_LARGE")
+		return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse](constants.ErrorCodeDateRangeTooLarge)
 	}
 
 	intervalStr := "week"
 	if q.Interval != "" {
 		if _, ok := validIntervals[q.Interval]; !ok {
-			return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse]("INVALID_INTERVAL")
+			return httplib.ErrBadRequest[schemas.ProjectTaskTimeSeriesResponse](constants.ErrorCodeInvalidInterval)
 		}
 		intervalStr = q.Interval
-	}
-
-	interval := pgtype.Interval{}
-	if err := interval.Scan(validIntervals[intervalStr]); err != nil {
-		return httplib.ErrInternal[schemas.ProjectTaskTimeSeriesResponse](err)
 	}
 
 	rows, err := dblib.Queries().GetProjectTaskTimeSeries(req.Ctx, db.GetProjectTaskTimeSeriesParams{
 		Column1: sd,
 		Column2: ed,
-		Column3: interval,
+		Column3: validIntervals[intervalStr],
 		Project: project.ID,
 	})
 	if err != nil {

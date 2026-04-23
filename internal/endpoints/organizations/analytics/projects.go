@@ -1,3 +1,4 @@
+// internal/endpoints/organizations/analytics/projects.go
 package analytics
 
 import (
@@ -6,6 +7,7 @@ import (
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
+	"task-manager/pkg/constants"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 
@@ -38,15 +40,15 @@ func (OrgProjectsSummaryEndpoint) Handle(
 	offset := int32(0)
 	if q.Limit != "" {
 		l, err := strconv.ParseInt(q.Limit, 10, 32)
-		if err != nil || l < 0 || l > 100 {
-			return httplib.ErrBadRequest[schemas.OrgProjectsSummaryResponse]("INVALID_PAGINATION")
+		if err != nil || l <= 0 || l > 100 {
+			return httplib.ErrBadRequest[schemas.OrgProjectsSummaryResponse](constants.ErrorCodeInvalidPagination)
 		}
 		limit = int32(l)
 	}
 	if q.Offset != "" {
 		o, err := strconv.ParseInt(q.Offset, 10, 32)
 		if err != nil || o < 0 {
-			return httplib.ErrBadRequest[schemas.OrgProjectsSummaryResponse]("INVALID_PAGINATION")
+			return httplib.ErrBadRequest[schemas.OrgProjectsSummaryResponse](constants.ErrorCodeInvalidPagination)
 		}
 		offset = int32(o)
 	}
@@ -56,10 +58,10 @@ func (OrgProjectsSummaryEndpoint) Handle(
 		sd, err1 := dblib.ParseTimestamp(q.StartDate)
 		ed, err2 := dblib.ParseTimestamp(q.EndDate)
 		if err1 != nil || err2 != nil {
-			return httplib.ErrBadRequest[schemas.OrgProjectsSummaryResponse]("INVALID_DATE_RANGE")
+			return httplib.ErrBadRequest[schemas.OrgProjectsSummaryResponse](constants.ErrorCodeInvalidDateRange)
 		}
 		if sd.Time.After(ed.Time) {
-			return httplib.ErrBadRequest[schemas.OrgProjectsSummaryResponse]("INVALID_DATE_RANGE")
+			return httplib.ErrBadRequest[schemas.OrgProjectsSummaryResponse](constants.ErrorCodeInvalidDateRange)
 		}
 	}
 

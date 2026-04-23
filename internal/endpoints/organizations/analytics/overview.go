@@ -1,3 +1,4 @@
+// internal/endpoints/organizations/analytics/overview.go
 package analytics
 
 import (
@@ -5,6 +6,7 @@ import (
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
+	"task-manager/pkg/constants"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
@@ -27,18 +29,21 @@ func (OrgOverviewEndpoint) Handle(
 ) httplib.Response[schemas.OrgOverviewResponse] {
 	org := httplib.Resolve[db.Organization](req.Ctx)
 
-	var startDate, endDate = req.QueryParams.StartDate, req.QueryParams.EndDate
+	startDate, endDate := req.QueryParams.StartDate, req.QueryParams.EndDate
+	
+	// Validate date range only if both are provided
 	if startDate != "" && endDate != "" {
 		sd, err1 := dblib.ParseTimestamp(startDate)
 		ed, err2 := dblib.ParseTimestamp(endDate)
 		if err1 != nil || err2 != nil {
-			return httplib.ErrBadRequest[schemas.OrgOverviewResponse]("INVALID_DATE_RANGE")
+			return httplib.ErrBadRequest[schemas.OrgOverviewResponse](constants.ErrorCodeInvalidDateRange)
 		}
 		if sd.Time.After(ed.Time) {
-			return httplib.ErrBadRequest[schemas.OrgOverviewResponse]("INVALID_DATE_RANGE")
+			return httplib.ErrBadRequest[schemas.OrgOverviewResponse](constants.ErrorCodeInvalidDateRange)
 		}
 	}
 
+	// Parse timestamps (will be zero values if empty strings)
 	sd, _ := dblib.ParseTimestamp(startDate)
 	ed, _ := dblib.ParseTimestamp(endDate)
 
