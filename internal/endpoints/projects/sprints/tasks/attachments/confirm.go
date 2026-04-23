@@ -1,7 +1,6 @@
 package attachments
 
 import (
-	"context"
 	"net/http"
 	"strings"
 	"task-manager/internal/db"
@@ -50,27 +49,27 @@ func (ConfirmSprintTaskAttachmentEndpoint) Handle(
 
 	const maxFileSize = 15_728_640
 
-	objInfo, err := storagelib.Client.StatObject(context.Background(), envlib.MinioConfig.Bucket(), pending.MinioKey, minio.StatObjectOptions{})
+	objInfo, err := storagelib.Client.StatObject(req.Ctx, envlib.MinioConfig.Bucket(), pending.MinioKey, minio.StatObjectOptions{})
 	if err != nil {
 		return httplib.ErrBadRequest[schemas.AttachmentResponse]("File has not been uploaded yet")
 	}
 
 	if objInfo.Size > maxFileSize {
-		_ = storagelib.Client.RemoveObject(context.Background(), envlib.MinioConfig.Bucket(), pending.MinioKey, minio.RemoveObjectOptions{})
+		_ = storagelib.Client.RemoveObject(req.Ctx, envlib.MinioConfig.Bucket(), pending.MinioKey, minio.RemoveObjectOptions{})
 		_ = q.DeleteAttachment(req.Ctx, fileID)
 		return httplib.ErrBadRequest[schemas.AttachmentResponse]("File exceeds the 15 MB size limit")
 	}
 
 	bucket := envlib.MinioConfig.Bucket()
 	confirmedKey := strings.Replace(pending.MinioKey, "/pending/", "/confirmed/", 1)
-	_, err = storagelib.Client.CopyObject(context.Background(),
+	_, err = storagelib.Client.CopyObject(req.Ctx,
 		minio.CopyDestOptions{Bucket: bucket, Object: confirmedKey},
 		minio.CopySrcOptions{Bucket: bucket, Object: pending.MinioKey},
 	)
 	if err != nil {
 		return httplib.ErrInternal[schemas.AttachmentResponse](err)
 	}
-	_ = storagelib.Client.RemoveObject(context.Background(), bucket, pending.MinioKey, minio.RemoveObjectOptions{})
+	_ = storagelib.Client.RemoveObject(req.Ctx, bucket, pending.MinioKey, minio.RemoveObjectOptions{})
 	_ = q.UpdateAttachmentKey(req.Ctx, db.UpdateAttachmentKeyParams{ID: fileID, MinioKey: confirmedKey})
 
 	attachment, err := q.ConfirmAttachment(req.Ctx, db.ConfirmAttachmentParams{

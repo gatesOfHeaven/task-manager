@@ -42,13 +42,11 @@ func (c gitLabClient[T]) DoWithoutMetadata() (T, error) {
 }
 
 type InvalidPrivateTokenError struct{}
-
 func (e InvalidPrivateTokenError) Error() string {
 	return "Invalid GitLab private token"
 }
 
 type ProjectNotFoundError struct{}
-
 func (e ProjectNotFoundError) Error() string {
 	return "GitLab project not found"
 }

@@ -1,7 +1,6 @@
 package roles
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
@@ -25,7 +24,7 @@ func (DeleteProjectRoleEndpoint) Handle(
 		return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusBadRequest, Message: httplib.ResponseMessage{Code: "bad-request", Text: "Invalid role ID"}}
 	}
 
-	role, err := dblib.Queries().DeleteProjectRole(context.Background(), roleID)
+	role, err := dblib.Queries().DeleteProjectRole(req.Ctx, roleID)
 	if err != nil {
 		if dblib.NoRowsErr(err) {
 			return httplib.Response[schemas.ProjectRoleResponse]{StatusCode: http.StatusNotFound, Message: httplib.ResponseMessage{Code: "not-found", Text: "Role not found"}}

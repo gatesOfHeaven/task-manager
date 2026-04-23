@@ -1,7 +1,6 @@
 package roles
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -41,7 +40,7 @@ func (UpdateProjectRoleEndpoint) Handle(
 		repositoryPerms = append(repositoryPerms, db.RepositoryPermission(p))
 	}
 
-	role, err := dblib.Queries().UpdateProjectRole(context.Background(), db.UpdateProjectRoleParams{
+	role, err := dblib.Queries().UpdateProjectRole(req.Ctx, db.UpdateProjectRoleParams{
 		ID:                    roleID,
 		Name:                  req.Body.Name,
 		Permissions:           perms,
