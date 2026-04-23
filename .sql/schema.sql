@@ -568,6 +568,7 @@ CREATE TABLE task_attachments (
     filename     text        NOT NULL,
     content_type text        NOT NULL,
     minio_key    text        NOT NULL UNIQUE,
+    file_size    bigint      NOT NULL,
     status       text        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed')),
     created_at   timestamptz NOT NULL DEFAULT now()
 );
