@@ -1,7 +1,6 @@
 package organizations
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -30,7 +29,7 @@ func (SendInviteEndpoint) GetSummary() string { return "Invite a registered user
 func (SendInviteEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.InviteBody, pkg.None],
 ) httplib.Response[pkg.None] {
-	ctx := context.Background()
+	ctx := req.Ctx
 	q := dblib.Queries()
 	org := httplib.Resolve[db.Organization](req.Ctx)
 

@@ -21,12 +21,8 @@ func (e ListRepositoriesEndpoint) Handle(
 	req httplib.Request[pkg.None, schemas.ListRepositoriesQuery, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.RepositoryResponse] {
 	projectID := httplib.Resolve[db.Project](req.Ctx).ID
-
-	var (
-		repositories []db.Repository
-		err          error
-	)
-
+	var repositories []db.Repository
+	var err          error
 	switch req.QueryParams.Actives {
 	case "true":
 		repositories, err = dblib.Queries().ListActiveRepositoriesByProject(req.Ctx, projectID)

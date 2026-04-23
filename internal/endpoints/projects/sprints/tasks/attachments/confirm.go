@@ -1,7 +1,6 @@
 package attachments
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -47,7 +46,7 @@ func (ConfirmSprintTaskAttachmentEndpoint) Handle(
 		return httplib.ErrInternal[schemas.AttachmentResponse](err)
 	}
 
-	_, err = storagelib.Client.StatObject(context.Background(), envlib.MinioConfig.Bucket(), pending.MinioKey, minio.StatObjectOptions{})
+	_, err = storagelib.Client.StatObject(req.Ctx, envlib.MinioConfig.Bucket(), pending.MinioKey, minio.StatObjectOptions{})
 	if err != nil {
 		return httplib.ErrBadRequest[schemas.AttachmentResponse]("File has not been uploaded yet")
 	}

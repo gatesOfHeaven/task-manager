@@ -1,7 +1,6 @@
 package organizations
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -21,7 +20,7 @@ func (GetOrgMeEndpoint) GetSummary() string {
 func (GetOrgMeEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[schemas.OrgMemberMeResponse] {
-	row, err := dblib.Queries().GetOrganizationMemberWithRole(context.Background(), db.GetOrganizationMemberWithRoleParams{
+	row, err := dblib.Queries().GetOrganizationMemberWithRole(req.Ctx, db.GetOrganizationMemberWithRoleParams{
 		Organization: httplib.Resolve[db.Organization](req.Ctx).ID,
 		User:         httplib.Resolve[db.User](req.Ctx).ID,
 	})

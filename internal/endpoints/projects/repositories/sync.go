@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"errors"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/integrations/gitlab"
@@ -8,6 +9,9 @@ import (
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type SyncRepositoryEndpoint struct{}
@@ -30,6 +34,15 @@ func (SyncRepositoryEndpoint) Handle(
 			Data:       pkg.Zero[schemas.RepositoryResponse](),
 		}
 	}
+	params := db.UpdateRepositoryParams{
+		ID:              existing.ID,
+		GithostType:     existing.GithostType,
+		GithostUrl:      existing.GithostUrl,
+		InternalID:      existing.InternalID,
+		Name:            existing.Name,
+		SecretKey:       existing.SecretKey,
+		SecretExpiresAt: existing.SecretExpiresAt,
+	}
 
 	s := gitlab.GitLabService{
 		BaseUrl:      existing.GithostUrl,
@@ -39,18 +52,19 @@ func (SyncRepositoryEndpoint) Handle(
 
 	repoInfo, err := s.FetchRepoInfoByID(existing.InternalID)
 	if err != nil {
+		if errors.As(err, &gitlab.InvalidPrivateTokenError{}) {
+			params.SecretExpiresAt = pgtype.Timestamptz{Time: time.Unix(0, 0), Valid: true}
+			_, _ = dblib.Queries().UpdateRepository(req.Ctx, params)
+			return httplib.ErrForbidden[schemas.RepositoryResponse](err.Error())
+		}
+		if errors.As(err, &gitlab.ProjectNotFoundError{}) {
+			return httplib.ErrNotFound[schemas.RepositoryResponse](err.Error())
+		}
 		return httplib.ErrInternal[schemas.RepositoryResponse](err)
 	}
 
-	repository, err := dblib.Queries().UpdateRepository(req.Ctx, db.UpdateRepositoryParams{
-		ID:              existing.ID,
-		GithostType:     existing.GithostType,
-		GithostUrl:      existing.GithostUrl,
-		InternalID:      existing.InternalID,
-		Name:            repoInfo.NameWithNamespace,
-		SecretKey:       existing.SecretKey,
-		SecretExpiresAt: existing.SecretExpiresAt,
-	})
+	params.Name = repoInfo.NameWithNamespace
+	repository, err := dblib.Queries().UpdateRepository(req.Ctx, params)
 	if err != nil {
 		return httplib.ErrInternal[schemas.RepositoryResponse](err)
 	}

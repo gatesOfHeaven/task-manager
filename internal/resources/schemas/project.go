@@ -141,9 +141,10 @@ type ProjectMemberDetailResponse struct {
 }
 
 type ProjectMemberMeResponse struct {
-	Role            string                 `json:"role"`
-	Permissions     []db.ProjectPermission `json:"permissions"`
-	TaskPermissions []db.TaskPermission    `json:"task_permissions"`
+	Role                  string                    `json:"role"`
+	Permissions           []db.ProjectPermission    `json:"permissions"`
+	TaskPermissions       []db.TaskPermission       `json:"task_permissions"`
+	RepositoryPermissions []db.RepositoryPermission `json:"repository_permissions"`
 }
 
 type RepositoryResponse struct {
