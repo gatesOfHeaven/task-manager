@@ -42,6 +42,7 @@ func (ListPersonalTaskAttachmentsEndpoint) Handle(
 			ID:          a.ID,
 			Filename:    a.Filename,
 			ContentType: a.ContentType,
+			FileSize:    a.FileSize,
 			CreatedAt:   a.CreatedAt,
 			URL:         presignedURL.String(),
 		}

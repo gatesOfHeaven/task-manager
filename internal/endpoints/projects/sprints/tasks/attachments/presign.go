@@ -69,7 +69,7 @@ func (PresignSprintTaskAttachmentEndpoint) Handle(
 	}
 
 	bucket := envlib.MinioConfig.Bucket()
-	minioKey := fmt.Sprintf("tasks/%s/%s/%s", req.PathParams.TaskID, uuid.New().String(), req.Body.Filename)
+	minioKey := fmt.Sprintf("tasks/%s/pending/%s/%s", req.PathParams.TaskID, uuid.New().String(), req.Body.Filename)
 
 	url, err := storagelib.PresignClient.PresignedPutObject(req.Ctx, bucket, minioKey, 15*time.Minute)
 	if err != nil {
@@ -82,6 +82,7 @@ func (PresignSprintTaskAttachmentEndpoint) Handle(
 		Filename:    req.Body.Filename,
 		ContentType: req.Body.ContentType,
 		MinioKey:    minioKey,
+		FileSize:    req.Body.FileSize,
 	})
 	if err != nil {
 		return httplib.ErrInternal[schemas.PresignResponse](err)
