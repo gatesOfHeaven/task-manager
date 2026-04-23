@@ -32,15 +32,15 @@ type UpdateProjectMemberBody struct {
 type CreateProjectRoleBody struct {
 	Name                  string   `json:"name"                   validate:"required"`
 	Permissions           []string `json:"permissions"            validate:"required,min=1"`
-	TaskPermissions       []string `json:"task_permissions"`
-	RepositoryPermissions []string `json:"repository_permissions"`
+	TaskPermissions       []string `json:"taskPermissions"`
+	RepositoryPermissions []string `json:"repositoryPermissions"`
 }
 
 type UpdateProjectRoleBody struct {
 	Name                  string   `json:"name"`
 	Permissions           []string `json:"permissions"`
-	TaskPermissions       []string `json:"task_permissions"`
-	RepositoryPermissions []string `json:"repository_permissions"`
+	TaskPermissions       []string `json:"taskPermissions"`
+	RepositoryPermissions []string `json:"repositoryPermissions"`
 }
 
 // ── Path params ───────────────────────────────────────────────────────────────
@@ -113,8 +113,8 @@ type ProjectRoleResponse struct {
 	Project               pgtype.UUID               `json:"project"`
 	Name                  string                    `json:"name"`
 	Permissions           []db.ProjectPermission    `json:"permissions"`
-	TaskPermissions       []db.TaskPermission       `json:"task_permissions"`
-	RepositoryPermissions []db.RepositoryPermission `json:"repository_permissions"`
+	TaskPermissions       []db.TaskPermission       `json:"taskPermissions"`
+	RepositoryPermissions []db.RepositoryPermission `json:"repositoryPermissions"`
 	CreatedAt             pgtype.Timestamptz        `json:"createdAt"`
 }
 
@@ -128,7 +128,7 @@ type ProjectMemberRoleInfo struct {
 	ID              pgtype.UUID            `json:"id"`
 	Name            string                 `json:"name"`
 	Permissions     []db.ProjectPermission `json:"permissions"`
-	TaskPermissions []db.TaskPermission    `json:"task_permissions"`
+	TaskPermissions []db.TaskPermission    `json:"taskPermissions"`
 }
 
 type ProjectMemberDetailResponse struct {
@@ -137,14 +137,14 @@ type ProjectMemberDetailResponse struct {
 	User      ProjectMemberUserInfo `json:"user"`
 	Role      ProjectMemberRoleInfo `json:"role"`
 	Status    db.MemberStatus       `json:"status"`
-	CreatedAt pgtype.Timestamptz    `json:"created_at"`
+	CreatedAt pgtype.Timestamptz    `json:"createdAt"`
 }
 
 type ProjectMemberMeResponse struct {
 	Role                  string                    `json:"role"`
 	Permissions           []db.ProjectPermission    `json:"permissions"`
-	TaskPermissions       []db.TaskPermission       `json:"task_permissions"`
-	RepositoryPermissions []db.RepositoryPermission `json:"repository_permissions"`
+	TaskPermissions       []db.TaskPermission       `json:"taskPermissions"`
+	RepositoryPermissions []db.RepositoryPermission `json:"repositoryPermissions"`
 }
 
 type RepositoryResponse struct {
