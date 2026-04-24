@@ -145,38 +145,6 @@ WHERE t.id           = $1
   AND p.deleted_at IS NULL
   AND m.deleted_at IS NULL;
 
--- name: TaskContext :one
-SELECT
-  sqlc.embed(t),
-  sqlc.embed(s),
-  sqlc.embed(p),
-  sqlc.embed(m),
-  sqlc.embed(r),
-  sqlc.embed(o),
-  sqlc.embed(u)
-FROM tasks t
-JOIN sprints s
-  ON s.id = t.sprint
-JOIN projects p
-  ON p.id = s.project
-JOIN project_members m
-  ON m.project = p.id
-JOIN project_roles r
-  ON r.id = m.role
-JOIN organizations o
-  ON o.id = p.organization
-JOIN users u
-  ON u.id = m.user
-WHERE t.id           = $1
-  AND t.sprint       = $2
-  AND s.project      = $3
-  AND p.organization = $4
-  AND m.user         = $5
-  AND t.deleted_at IS NULL
-  AND s.deleted_at IS NULL
-  AND p.deleted_at IS NULL
-  AND m.deleted_at IS NULL;
-
 
 -- name: GetTaskByPR :one
 select task
