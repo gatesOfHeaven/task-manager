@@ -21,35 +21,36 @@ type GitLabService struct {
 
 func (s GitLabService) BindWebhooks(repo projectSchema) error {
 	pushHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/webhooks/push", Name: "Push", PushEvents: true})
+	log := logger(s)
 	if err != nil {
-		logger(s).error(err).Msg("Failed to create GitLab Push webhook")
+		log.error(err).Msg("Failed to create GitLab Push webhook")
 		return err
 	}
-	logger(s).info().Int("hookId", pushHook.ID).Msg("GitLab Push webhook created")
+	log.info().Int("hookId", pushHook.ID).Msg("GitLab Push webhook created")
 
 	mrHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/webhooks/mr", Name: "MR", MergeRequestsEvents: true})
 	if err != nil {
-		logger(s).error(err).Msg("Failed to create GitLab MR webhook")
+		log.error(err).Msg("Failed to create GitLab MR webhook")
 		return err
 	}
 
-	logger(s).info().Int("hookId", mrHook.ID).Msg("GitLab MR webhook created")
+	log.info().Int("hookId", mrHook.ID).Msg("GitLab MR webhook created")
 	return nil
 }
 
-func (s GitLabService) FetchRepoInfo() (projectSchema, error) {
-	repos, err := gitLabClient[[]projectSchema]{URI: "projects?membership=true", Method: http.MethodGet, s: s}.DoWithoutMetadata()
+func (s *GitLabService) FetchRepoInfo() (projectSchema, error) {
+	repos, err := gitLabClient[[]projectSchema]{URI: "projects?membership=true", Method: http.MethodGet, s: *s}.DoWithoutMetadata()
 	if err != nil {
-		logger(s).error(err).Msg("Failed to fetch GitLab repository details")
+		logger(*s).error(err).Msg("Failed to fetch GitLab repository details")
 		return projectSchema{}, err
 	}
 	if len(repos) == 0 {
-		logger(s).error(err).Msg("GitLab repository not found for the provided credentials")
+		logger(*s).error(err).Msg("GitLab repository not found for the provided credentials")
 		return projectSchema{}, ProjectNotFoundError{}
 	}
 	repo := repos[0]
 	s.RepoId = repo.ID
-	logger(s).info().
+	logger(*s).info().
 		Int32("repoId", repo.ID).
 		Str("repoName", repo.Name).
 		Str("ownerUsername", repo.Owner.Username).
