@@ -8,6 +8,7 @@ import (
 )
 
 type Input struct {
+	PRID            string
 	RepositoryID    int32
 	MergeRequestIID int32
 }
@@ -25,19 +26,30 @@ type ReviewExecutor interface {
 }
 
 type ReviewPipeline struct {
-	GitLab   MRContextFetcher
-	Reviewer ReviewExecutor
+	Persister Persister
+	Reviewer  ReviewExecutor
 }
 
 func (p ReviewPipeline) Run(ctx context.Context, input Input) (Result, error) {
-	if p.GitLab == nil {
-		return Result{}, fmt.Errorf("gitlab context fetcher is nil")
+	if p.Persister == nil {
+		return Result{}, fmt.Errorf("persister is nil")
 	}
 	if p.Reviewer == nil {
 		return Result{}, fmt.Errorf("review executor is nil")
 	}
 
-	mrCtx, err := p.GitLab.FetchMergeRequestContext(input.RepositoryID, input.MergeRequestIID)
+	repoCtx, err := p.Persister.GetRepositoryContextByPRID(ctx, input.PRID)
+	if err != nil {
+		return Result{}, fmt.Errorf("get repository context: %w", err)
+	}
+
+	glService := gitlab.GitLabService{
+		BaseUrl:      repoCtx.Repository.GithostUrl,
+		PrivateToken: repoCtx.Repository.SecretKey,
+		RepoId:       repoCtx.Repository.InternalID,
+	}
+
+	mrCtx, err := glService.FetchMergeRequestContext(input.RepositoryID, input.MergeRequestIID)
 	if err != nil {
 		return Result{}, err
 	}

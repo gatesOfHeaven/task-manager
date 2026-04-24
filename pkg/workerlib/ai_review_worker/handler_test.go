@@ -29,6 +29,7 @@ type fakePersister struct {
 	getReviewEventIDFunc           func(ctx context.Context, reviewID string) (string, error)
 	getTaskIDFunc                  func(ctx context.Context, prID string) (string, error)
 	getPullRequestReviewTargetFunc func(ctx context.Context, prID string) (db.GetPullRequestReviewTargetRow, error)
+	getRepositoryContextByPRIDFunc func(ctx context.Context, prID string) (db.PullRequestEventContextRow, error)
 	getTaskEventIDFunc             func(ctx context.Context, taskID string) (string, error)
 	createTaskEventFunc            func(ctx context.Context, tx db.DBTX, taskID string, eventType string) (string, error)
 	attachEventFunc                func(ctx context.Context, tx db.DBTX, reviewID string, eventID string) error
@@ -36,6 +37,10 @@ type fakePersister struct {
 
 func (f fakePersister) GetPullRequestReviewTarget(ctx context.Context, prID string) (db.GetPullRequestReviewTargetRow, error) {
 	return f.getPullRequestReviewTargetFunc(ctx, prID)
+}
+
+func (f fakePersister) GetRepositoryContextByPRID(ctx context.Context, prID string) (db.PullRequestEventContextRow, error) {
+	return f.getRepositoryContextByPRIDFunc(ctx, prID)
 }
 
 func (f fakePersister) CreatePendingReview(ctx context.Context, prID string) (string, error) {
@@ -84,11 +89,11 @@ func TestHandler_validateJob(t *testing.T) {
 	}{
 		{
 			name: "valid",
-			job:  Job{Type: JobTypeAIReview, prID: "pr-1"},
+			job:  Job{Type: JobTypeAIReview, PRID: "pr-1"},
 		},
 		{
 			name:    "invalid type",
-			job:     Job{Type: "bad", prID: "pr-1"},
+			job:     Job{Type: "bad", PRID: "pr-1"},
 			wantErr: true,
 		},
 		{
@@ -167,10 +172,11 @@ func TestHandler_handleReviewJob(t *testing.T) {
 		},
 	}
 
-	err := h.handleReviewJob(ctx, Job{Type: JobTypeAIReview, prID: "pr-1"})
+	err := h.handleReviewJob(ctx, Job{Type: JobTypeAIReview, PRID: "pr-1"})
 	require.NoError(t, err)
 	require.Equal(t, "review-1", createdReviewID)
 	require.Equal(t, Input{
+		PRID:            "pr-1",
 		RepositoryID:    123,
 		MergeRequestIID: 1,
 	}, pipelineInput)
@@ -214,7 +220,7 @@ func TestHandler_handleEventBackfillJob(t *testing.T) {
 	err := h.handleEventBackfill(ctx, Job{
 		Type:     EventJobTypeBackfillPRReview,
 		ReviewID: "review-1",
-		prID:     "pr-1",
+		PRID:     "pr-1",
 	})
 	require.NoError(t, err)
 	require.Equal(t, "pr-1", taskRequested)
@@ -242,7 +248,7 @@ func TestHandler_handleEventBackfillJob_skipsWhenAlreadyLinked(t *testing.T) {
 	err := h.handleEventBackfill(ctx, Job{
 		Type:     EventJobTypeBackfillPRReview,
 		ReviewID: "review-1",
-		prID:     "pr-1",
+		PRID:     "pr-1",
 	})
 	require.NoError(t, err)
 	require.False(t, called)
@@ -253,7 +259,7 @@ func TestHandler_handleEventBackfillJob_validation(t *testing.T) {
 
 	err := h.validateEventBackfillJob(Job{
 		Type: EventJobTypeBackfillPRReview,
-		prID: "pr-1",
+		PRID: "pr-1",
 	})
 	require.Error(t, err)
 }

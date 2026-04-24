@@ -74,12 +74,12 @@ func TestAIReviewWorker_EndToEnd(t *testing.T) {
 	t.Log("executing review job")
 	err := handler.handleReviewJob(ctx, Job{
 		Type: JobTypeAIReview,
-		prID: fixture.prID,
+		PRID: fixture.PRID,
 	})
 	require.NoError(t, err)
 
 	t.Log("verifying generated review and comments")
-	review := mustGetPRReviewByPR(t, ctx, fixture.prID)
+	review := mustGetPRReviewByPR(t, ctx, fixture.PRID)
 	require.Equal(t, "mock summary", review.Summary.String)
 	require.Equal(t, db.PrReviewAuthorType("ai"), review.AuthorType)
 	require.True(t, review.Summary.Valid)
@@ -91,7 +91,7 @@ func TestAIReviewWorker_EndToEnd(t *testing.T) {
 	err = handler.handleEventBackfill(ctx, Job{
 		Type:     EventJobTypeBackfillPRReview,
 		ReviewID: review.ID.String(),
-		prID:     fixture.prID,
+		PRID:     fixture.PRID,
 		Attempt:  0,
 	})
 	require.NoError(t, err)
@@ -222,15 +222,15 @@ func seedAIReviewFixture(t *testing.T, ctx context.Context, pool *pgxpool.Pool) 
 	repoID := mustInsertRepository(t, ctx, q, projectID, userID)
 	statusID := mustInsertStatus(t, ctx, q, userID, orgID)
 	taskID := mustInsertTask(t, ctx, q, userID, statusID)
-	prID := mustInsertPullRequest(t, ctx, q, repoID, userID, taskID)
+	PRID := mustInsertPullRequest(t, ctx, q, repoID, userID, taskID)
 
 	_ = projectID
 
-	return seededFixture{prID: prID}
+	return seededFixture{PRID: PRID}
 }
 
 type seededFixture struct {
-	prID string
+	PRID string
 }
 
 func projectRootDir(t *testing.T) string {
@@ -269,11 +269,11 @@ func mustTimestamptz(t *testing.T, tm time.Time) pgtype.Timestamptz {
 	}
 }
 
-func mustGetPRReviewByPR(t *testing.T, ctx context.Context, prID string) db.PrReview {
+func mustGetPRReviewByPR(t *testing.T, ctx context.Context, PRID string) db.PrReview {
 	t.Helper()
 
 	q := db.New(dblib.DbCtx)
-	review, err := q.GetPRReviewByPR(ctx, mustUUID(t, prID))
+	review, err := q.GetPRReviewByPR(ctx, mustUUID(t, PRID))
 	require.NoError(t, err)
 	return review
 }

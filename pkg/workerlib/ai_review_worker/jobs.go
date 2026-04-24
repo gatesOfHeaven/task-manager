@@ -16,7 +16,7 @@ const (
 
 type Job struct {
 	Type     string `json:"type"`
-	prID     string `json:"pr_id"`
+	PRID     string `json:"pr_id"`
 	ReviewID string `json:"review_id"`
 	Attempt  int    `json:"attempt"`
 }

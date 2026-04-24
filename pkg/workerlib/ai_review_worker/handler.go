@@ -36,7 +36,7 @@ func (h Handler) handle(ctx context.Context, job Job) error {
 		return h.handleEventBackfillJob(ctx, Job{
 			Type:     job.Type,
 			ReviewID: job.ReviewID,
-			prID:     job.prID,
+			PRID:     job.PRID,
 			Attempt:  job.Attempt,
 		})
 	default:
@@ -70,17 +70,17 @@ func (h Handler) handleReviewJob(ctx context.Context, job Job) error {
 
 	loglib.Logger.Info().
 		Str("reviewId", reviewID).
-		Str("prId", job.prID).
+		Str("prId", job.PRID).
 		Msg("ai review persisted, enqueueing event backfill")
 
-	return h.enqueueEventBackfill(ctx, reviewID, job.prID)
+	return h.enqueueEventBackfill(ctx, reviewID, job.PRID)
 }
 
 func (h Handler) validateJob(job Job) error {
 	if job.Type != JobTypeAIReview {
 		return fmt.Errorf("%w: expected %q, got %q", ErrInvalidJob, JobTypeAIReview, job.Type)
 	}
-	if job.prID == "" {
+	if job.PRID == "" {
 		return fmt.Errorf("%w: missing pr_id", ErrInvalidJob)
 	}
 	return nil
@@ -90,16 +90,17 @@ func (h Handler) createPendingReview(ctx context.Context, job Job) (string, erro
 	if h.Persister == nil {
 		return "", ErrPipelineUnavailable
 	}
-	return h.Persister.CreatePendingReview(ctx, job.prID)
+	return h.Persister.CreatePendingReview(ctx, job.PRID)
 }
 
 func (h Handler) buildInput(ctx context.Context, job Job) (Input, error) {
-	target, err := h.Persister.GetPullRequestReviewTarget(ctx, job.prID)
+	target, err := h.Persister.GetPullRequestReviewTarget(ctx, job.PRID)
 	if err != nil {
 		return Input{}, err
 	}
 
 	return Input{
+		PRID:            job.PRID,
 		RepositoryID:    target.RepositoryID,
 		MergeRequestIID: target.MergeRequestIid,
 	}, nil
@@ -133,7 +134,7 @@ func (h Handler) enqueueEventBackfill(ctx context.Context, reviewID string, prID
 		payload, err := json.Marshal(Job{
 			Type:     EventJobTypeBackfillPRReview,
 			ReviewID: reviewID,
-			prID:     prID,
+			PRID:     prID,
 			Attempt:  0,
 		})
 		if err != nil {

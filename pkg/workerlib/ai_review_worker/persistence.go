@@ -21,6 +21,8 @@ type Persister interface {
 	GetPullRequestReviewTarget(ctx context.Context, prID string) (db.GetPullRequestReviewTargetRow, error)
 	CreateTaskEvent(ctx context.Context, tx db.DBTX, taskID string, eventType string) (string, error)
 	AttachEventToPRReview(ctx context.Context, tx db.DBTX, reviewID string, eventID string) error
+
+	GetRepositoryContextByPRID(ctx context.Context, prID string) (db.PullRequestEventContextRow, error)
 }
 
 type SQLCPersister struct {
@@ -152,6 +154,14 @@ func (p *SQLCPersister) GetPullRequestReviewTarget(ctx context.Context, prID str
 		return db.GetPullRequestReviewTargetRow{}, err
 	}
 	return p.queries.GetPullRequestReviewTarget(ctx, prUUID)
+}
+
+func (p *SQLCPersister) GetRepositoryContextByPRID(ctx context.Context, prID string) (db.PullRequestEventContextRow, error) {
+	id, err := parseUUID(prID)
+	if err != nil {
+		return db.PullRequestEventContextRow{}, err
+	}
+	return p.queries.PullRequestEventContext(ctx, id)
 }
 
 func (p *SQLCPersister) CreateTaskEvent(ctx context.Context, tx db.DBTX, taskID string, eventType string) (string, error) {

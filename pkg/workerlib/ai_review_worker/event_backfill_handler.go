@@ -7,7 +7,7 @@ import (
 	"task-manager/pkg/loglib"
 )
 
-type EventEnqueuer func(ctx context.Context, reviewID string, prID string) error
+type EventEnqueuer func(ctx context.Context, reviewID string, PRID string) error
 
 func (h Handler) handleEventBackfillJob(ctx context.Context, job Job) error {
 	return h.handleEventBackfill(ctx, job)
@@ -16,7 +16,7 @@ func (h Handler) handleEventBackfillJob(ctx context.Context, job Job) error {
 func (h Handler) handleEventBackfill(ctx context.Context, job Job) error {
 	loglib.Logger.Info().
 		Str("reviewId", job.ReviewID).
-		Str("prId", job.prID).
+		Str("prId", job.PRID).
 		Int("attempt", job.Attempt).
 		Msg("ai review event backfill started")
 
@@ -24,7 +24,7 @@ func (h Handler) handleEventBackfill(ctx context.Context, job Job) error {
 		loglib.Logger.Warn().
 			Err(err).
 			Str("reviewId", job.ReviewID).
-			Str("prId", job.prID).
+			Str("prId", job.PRID).
 			Int("attempt", job.Attempt).
 			Msg("ai review event backfill validation failed")
 		return err
@@ -35,7 +35,7 @@ func (h Handler) handleEventBackfill(ctx context.Context, job Job) error {
 		loglib.Logger.Error().
 			Err(err).
 			Str("reviewId", job.ReviewID).
-			Str("prId", job.prID).
+			Str("prId", job.PRID).
 			Int("attempt", job.Attempt).
 			Msg("ai review event backfill: failed checking existing event")
 		return err
@@ -43,18 +43,18 @@ func (h Handler) handleEventBackfill(ctx context.Context, job Job) error {
 	if alreadyLinked {
 		loglib.Logger.Info().
 			Str("reviewId", job.ReviewID).
-			Str("prId", job.prID).
+			Str("prId", job.PRID).
 			Int("attempt", job.Attempt).
 			Msg("ai review event backfill skipped: review already linked to event")
 		return nil
 	}
 
-	taskID, err := h.resolveTaskID(ctx, job.prID)
+	taskID, err := h.resolveTaskID(ctx, job.PRID)
 	if err != nil {
 		loglib.Logger.Error().
 			Err(err).
 			Str("reviewId", job.ReviewID).
-			Str("prId", job.prID).
+			Str("prId", job.PRID).
 			Int("attempt", job.Attempt).
 			Msg("ai review event backfill: failed resolving task id")
 		return err
@@ -62,7 +62,7 @@ func (h Handler) handleEventBackfill(ctx context.Context, job Job) error {
 
 	loglib.Logger.Info().
 		Str("reviewId", job.ReviewID).
-		Str("prId", job.prID).
+		Str("prId", job.PRID).
 		Str("taskId", taskID).
 		Int("attempt", job.Attempt).
 		Msg("ai review event backfill: task resolved")
@@ -77,7 +77,7 @@ func (h Handler) handleEventBackfill(ctx context.Context, job Job) error {
 
 		loglib.Logger.Info().
 			Str("reviewId", job.ReviewID).
-			Str("prId", job.prID).
+			Str("prId", job.PRID).
 			Str("taskId", taskID).
 			Str("eventId", eventID).
 			Int("attempt", job.Attempt).
@@ -89,7 +89,7 @@ func (h Handler) handleEventBackfill(ctx context.Context, job Job) error {
 		loglib.Logger.Error().
 			Err(err).
 			Str("reviewId", job.ReviewID).
-			Str("prId", job.prID).
+			Str("prId", job.PRID).
 			Str("taskId", taskID).
 			Str("eventId", eventID).
 			Int("attempt", job.Attempt).
@@ -99,7 +99,7 @@ func (h Handler) handleEventBackfill(ctx context.Context, job Job) error {
 
 	loglib.Logger.Info().
 		Str("reviewId", job.ReviewID).
-		Str("prId", job.prID).
+		Str("prId", job.PRID).
 		Str("taskId", taskID).
 		Str("eventId", eventID).
 		Int("attempt", job.Attempt).
@@ -115,7 +115,7 @@ func (h Handler) validateEventBackfillJob(job Job) error {
 	if job.ReviewID == "" {
 		return fmt.Errorf("%w: missing review_id", ErrInvalidJob)
 	}
-	if job.prID == "" {
+	if job.PRID == "" {
 		return fmt.Errorf("%w: missing pr_id", ErrInvalidJob)
 	}
 	return nil
@@ -133,11 +133,11 @@ func (h Handler) ensureNoEvent(ctx context.Context, job Job) (bool, error) {
 	return eventID != "", nil
 }
 
-func (h Handler) resolveTaskID(ctx context.Context, prID string) (string, error) {
+func (h Handler) resolveTaskID(ctx context.Context, PRID string) (string, error) {
 	if h.Persister == nil {
 		return "", ErrPipelineUnavailable
 	}
-	return h.Persister.GetPullRequestTaskID(ctx, prID)
+	return h.Persister.GetPullRequestTaskID(ctx, PRID)
 }
 
 func (h Handler) createTaskEvent(ctx context.Context, tx db.DBTX, taskID string) (string, error) {

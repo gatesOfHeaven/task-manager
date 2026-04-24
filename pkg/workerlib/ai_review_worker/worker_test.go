@@ -14,14 +14,14 @@ func TestWorker_parseJob(t *testing.T) {
 
 	payload, err := json.Marshal(Job{
 		Type: JobTypeAIReview,
-		prID: "pr-1",
+		PRID: "pr-1",
 	})
 	require.NoError(t, err)
 
 	job, err := w.parseJob(string(payload))
 	require.NoError(t, err)
 	require.Equal(t, JobTypeAIReview, job.Type)
-	require.Equal(t, "pr-1", job.prID)
+	require.Equal(t, "pr-1", job.PRID)
 }
 
 func TestWorker_parseJob_invalidJSON(t *testing.T) {
@@ -50,7 +50,7 @@ func TestWorker_processJob_deadLettersAfterRetries(t *testing.T) {
 
 	err := w.processJob(context.Background(), Job{
 		Type:    JobTypeAIReview,
-		prID:    "pr-1",
+		PRID:    "pr-1",
 		Attempt: 3,
 	})
 	require.NoError(t, err)
