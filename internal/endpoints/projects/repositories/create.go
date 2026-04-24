@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -35,6 +36,12 @@ func (CreateRepositoryEndpoint) Handle(
 	}
 	repoInfo, err := s.FetchRepoInfo()
 	if err != nil {
+		if errors.As(err, &gitlab.InvalidPrivateTokenError{}) {
+			return httplib.ErrBadRequest[schemas.RepositoryResponse](err.Error())
+		}
+		if errors.As(err, &gitlab.ProjectNotFoundError{}) {
+			return httplib.ErrNotFound[schemas.RepositoryResponse](err.Error())
+		}
 		return httplib.ErrInternal[schemas.RepositoryResponse](err)
 	}
 

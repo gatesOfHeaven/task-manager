@@ -1,7 +1,6 @@
 package users
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -30,7 +29,7 @@ func (SearchUsersEndpoint) Handle(
 	}
 
 	q := dblib.Queries()
-	users, err := q.SearchUsersByEmail(context.Background(), db.SearchUsersByEmailParams{
+	users, err := q.SearchUsersByEmail(req.Ctx, db.SearchUsersByEmailParams{
 		Column1: pgtype.Text{String: req.QueryParams.Email, Valid: true},
 		ID:      httplib.Resolve[db.User](req.Ctx).ID,
 	})

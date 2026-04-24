@@ -1,7 +1,6 @@
 package roles
 
 import (
-	"context"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -32,7 +31,7 @@ func (UpdateRoleEndpoint) Handle(
 		rolesPerms = append(rolesPerms, db.OrgRolesPermission(p))
 	}
 
-	role, err := dblib.Queries().UpdateOrganizationRole(context.Background(), db.UpdateOrganizationRoleParams{
+	role, err := dblib.Queries().UpdateOrganizationRole(req.Ctx, db.UpdateOrganizationRoleParams{
 		ID:                 httplib.Resolve[db.OrganizationRoleContextRow](req.Ctx).TargetRoleID,
 		Name:               req.Body.Name,
 		OrgPermissions:     orgPerms,

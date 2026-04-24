@@ -23,9 +23,9 @@ type UserTagPathParams struct {
 
 type TagResponse struct {
 	ID             pgtype.UUID        `json:"id"`
-	OrganizationID pgtype.UUID        `json:"organization_id"`
-	UserID         pgtype.UUID        `json:"user_id"`
+	OrganizationID pgtype.UUID        `json:"organizationId"`
+	UserID         pgtype.UUID        `json:"userId"`
 	Name           string             `json:"name"`
 	Color          string             `json:"color"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	CreatedAt      pgtype.Timestamptz `json:"createdAt"`
 }

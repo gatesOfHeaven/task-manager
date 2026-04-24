@@ -16,5 +16,5 @@ type UserMeResponse struct {
 	ID        pgtype.UUID        `json:"id"`
 	Name      string             `json:"name"`
 	Email     string             `json:"email"`
-	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	CreatedAt pgtype.Timestamptz `json:"createdAt"`
 }
