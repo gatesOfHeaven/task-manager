@@ -49,7 +49,6 @@ func (SyncRepositoryEndpoint) Handle(
 		PrivateToken: existing.SecretKey,
 		RepoId:       existing.InternalID,
 	}
-
 	repoInfo, err := s.FetchRepoInfoByID(existing.InternalID)
 	if err != nil {
 		if errors.As(err, &gitlab.InvalidPrivateTokenError{}) {
