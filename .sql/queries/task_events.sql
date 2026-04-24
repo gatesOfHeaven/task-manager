@@ -99,3 +99,8 @@ select
     updated_task.new_status::text
 from inserted_comment
 join updated_task on true;
+
+-- name: GetTaskEventByID :one
+select *
+from task_events
+where id = $1;

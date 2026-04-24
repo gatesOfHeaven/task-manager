@@ -10,6 +10,7 @@ var RedisConfig redisConfigType
 var AuthConfig authConfigType
 var SMTPConfig smtpConfigType
 var MinioConfig minioConfigType
+var LLMConfig llmConfigType
 var AppURL string
 
 func Init() {
@@ -60,6 +61,13 @@ func Init() {
 		bucket:         os.Getenv("MINIO_BUCKET"),
 		region:         region,
 		useSSL:         os.Getenv("MINIO_USE_SSL") == "true",
+	}
+
+	LLMConfig = llmConfigType{
+		OpenAIKey:    os.Getenv("OPENAI_API_KEY"),
+		OpenAIModel:  os.Getenv("OPENAI_MODEL"), // e.g. gpt-4o
+		AnthropicKey: os.Getenv("ANTHROPIC_API_KEY"),
+		DefaultModel: os.Getenv("DEFAULT_LLM_MODEL"),
 	}
 
 	AppURL = os.Getenv("APP_URL")

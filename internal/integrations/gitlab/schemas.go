@@ -5,6 +5,76 @@ type keyValuePair struct {
 	Value string `json:"value"`
 }
 
+type MergeRequestContext struct {
+	ProjectID       int32
+	MergeRequestIID int32
+	Title           string
+	SourceBranch    string
+	TargetBranch    string
+	Overflow        bool
+	Files           []MergeRequestDiffFile
+	RawDiff         string
+}
+
+type MergeRequestDiffFile struct {
+	OldPath       string
+	NewPath       string
+	NewFile       bool
+	RenamedFile   bool
+	DeletedFile   bool
+	GeneratedFile bool
+	Collapsed     bool
+	TooLarge      bool
+	Diff          string
+}
+
+type MergeRequestMetadata struct {
+	ProjectID       int32
+	MergeRequestIID int32
+	Title           string
+	Description     string
+	SourceBranch    string
+	TargetBranch    string
+	State           string
+	Draft           bool
+	WebURL          string
+	AuthorName      string
+	AuthorUsername  string
+	UpdatedAt       string
+	CreatedAt       string
+}
+
+type mergeRequestMetadataSchema struct {
+	ID           int32  `json:"id"`
+	IID          int32  `json:"iid"`
+	ProjectID    int32  `json:"project_id"`
+	Title        string `json:"title"`
+	Description  string `json:"description"`
+	State        string `json:"state"`
+	Draft        bool   `json:"draft"`
+	WebURL       string `json:"web_url"`
+	SourceBranch string `json:"source_branch"`
+	TargetBranch string `json:"target_branch"`
+	CreatedAt    string `json:"created_at"`
+	UpdatedAt    string `json:"updated_at"`
+	Author       struct {
+		Name     string `json:"name"`
+		Username string `json:"username"`
+	} `json:"author"`
+}
+
+type mergeRequestDiffSchema struct {
+	OldPath       string `json:"old_path"`
+	NewPath       string `json:"new_path"`
+	NewFile       bool   `json:"new_file"`
+	RenamedFile   bool   `json:"renamed_file"`
+	DeletedFile   bool   `json:"deleted_file"`
+	GeneratedFile bool   `json:"generated_file"`
+	Collapsed     bool   `json:"collapsed"`
+	TooLarge      bool   `json:"too_large"`
+	Diff          string `json:"diff"`
+}
+
 type projectSchema struct {
 	ID                int32    `json:"id"`
 	Description       string   `json:"description"`
