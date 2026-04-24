@@ -88,13 +88,13 @@ func (CreatePersonalTaskEndpoint) Handle(
 		}
 	}
 
-	assignees := []schemas.AssigneeResponse{}
+	assignees := []schemas.TaskUserResponse{}
 	if len(req.Body.AssigneeIDs) > 0 {
 		dbAssignees, err := q.ListTaskAssignees(req.Ctx, task.ID)
 		if err == nil {
-			assignees = make([]schemas.AssigneeResponse, len(dbAssignees))
+			assignees = make([]schemas.TaskUserResponse, len(dbAssignees))
 			for i, u := range dbAssignees {
-				assignees[i] = schemas.AssigneeResponse{ID: u.ID, Name: u.Name}
+				assignees[i] = schemas.TaskUserResponse{ID: u.ID, Name: u.Name}
 			}
 		}
 	}

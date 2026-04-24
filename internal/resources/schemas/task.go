@@ -1,6 +1,8 @@
 package schemas
 
 import (
+	"time"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -14,7 +16,7 @@ func TruncateDesc(t pgtype.Text) string {
 
 // ── Assignee ──────────────────────────────────────────────────────────────────
 
-type AssigneeResponse struct {
+type TaskUserResponse struct {
 	ID   pgtype.UUID `json:"id"`
 	Name string      `json:"name"`
 }
@@ -114,7 +116,7 @@ type TaskResponse struct {
 	Description string             `json:"description"`
 	CreatedBy   pgtype.UUID        `json:"createdBy"`
 	TagID       pgtype.UUID        `json:"tagId"`
-	Assignees   []AssigneeResponse `json:"assignees"`
+	Assignees   []TaskUserResponse `json:"assignees"`
 }
 
 type TaskDetailResponse struct {
@@ -131,7 +133,8 @@ type TaskDetailResponse struct {
 	EndDate     pgtype.Date        `json:"endDate"`
 	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
-	Assignees   []AssigneeResponse `json:"assignees"`
+	Author      TaskUserResponse   `json:"author"`
+	Assignees   []TaskUserResponse `json:"assignees"`
 }
 
 type UpdateSprintTaskStatusBody struct {
@@ -142,4 +145,62 @@ type UpdateSprintTaskStatusBody struct {
 
 type CreateTaskCommentBody struct {
 	Content string `json:"content" validate:"required,max=5000"`
+}
+
+// ── Task event response schemas ───────────────────────────────────────────────
+
+type TaskEventUserResponse struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type TaskEventCommentChangeResponse struct {
+	ID        string    `json:"id"`
+	Field     string    `json:"field"`
+	OldValue  string    `json:"oldValue"`
+	NewValue  string    `json:"newValue"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type TaskEventCommentResponse struct {
+	ID        string                           `json:"id"`
+	Content   *string                          `json:"content"`
+	User      *TaskEventUserResponse           `json:"user"`
+	Changes   []TaskEventCommentChangeResponse `json:"changes"`
+	CreatedAt time.Time                        `json:"createdAt"`
+}
+
+type TaskEventGitPushResponse struct {
+	Repository        string `json:"repository"`
+	LastCommit        string `json:"lastCommit"`
+	LastCommitMessage string `json:"lastCommitMessage"`
+	TotalCommitsCount int32  `json:"totalCommitsCount"`
+	GitUserName       string `json:"gitUserName"`
+	GitUserUsername   string `json:"gitUserUsername"`
+	GitUserEmail      string `json:"gitUserEmail"`
+	GitUserAvatarUrl  string `json:"gitUserAvatarUrl"`
+}
+
+type TaskEventPRResponse struct {
+	ID               string                 `json:"id"`
+	Name             string                 `json:"name"`
+	State            string                 `json:"state"`
+	ExternalPrNumber int32                  `json:"externalPrNumber"`
+	Author           *TaskEventUserResponse `json:"author"`
+}
+
+type TaskEventPRReviewResponse struct {
+	State   string                 `json:"state"`
+	Summary string                 `json:"summary"`
+	Author  *TaskEventUserResponse `json:"author"`
+}
+
+type TaskEventResponse struct {
+	ID        string                     `json:"id"`
+	Type      string                     `json:"type"`
+	CreatedAt time.Time                  `json:"createdAt"`
+	Comment   *TaskEventCommentResponse  `json:"comment"`
+	GitPush   *TaskEventGitPushResponse  `json:"gitPush"`
+	PR        *TaskEventPRResponse       `json:"pr"`
+	PRReview  *TaskEventPRReviewResponse `json:"prReview"`
 }

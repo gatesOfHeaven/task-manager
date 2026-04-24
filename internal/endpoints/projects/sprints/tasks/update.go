@@ -9,11 +9,6 @@ import (
 	"task-manager/pkg/httplib"
 )
 
-type sprintTaskPathParam struct {
-	SprintID string `path:"sprintId" validate:"required,uuid"`
-	TaskID   string `path:"taskId"   validate:"required,uuid"`
-}
-
 type UpdateSprintTaskEndpoint struct{}
 
 func (UpdateSprintTaskEndpoint) GetPath() string {
@@ -23,42 +18,12 @@ func (UpdateSprintTaskEndpoint) GetMethod() string  { return http.MethodPut }
 func (UpdateSprintTaskEndpoint) GetSummary() string { return "Update a task in a sprint" }
 
 func (UpdateSprintTaskEndpoint) Handle(
-	req httplib.Request[sprintTaskPathParam, pkg.None, schemas.UpdateSprintTaskBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.UpdateSprintTaskBody, pkg.None],
 ) httplib.Response[schemas.TaskResponse] {
+	existing := httplib.Resolve[db.Task](req.Ctx)
 	project := httplib.Resolve[db.Project](req.Ctx)
 
-	sprintID, err := dblib.ParseUUID(req.PathParams.SprintID)
-	if err != nil {
-		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid sprint ID")
-	}
-	taskID, err := dblib.ParseUUID(req.PathParams.TaskID)
-	if err != nil {
-		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid task ID")
-	}
-
 	q := dblib.Queries()
-
-	sprint, err := q.GetSprintByID(req.Ctx, sprintID)
-	if err != nil {
-		if dblib.NoRowsErr(err) {
-			return httplib.ErrNotFound[schemas.TaskResponse]("Sprint not found")
-		}
-		return httplib.ErrInternal[schemas.TaskResponse](err)
-	}
-	if sprint.Project != project.ID {
-		return httplib.ErrNotFound[schemas.TaskResponse]("Sprint not found")
-	}
-
-	existing, err := q.GetTaskByID(req.Ctx, taskID)
-	if err != nil {
-		if dblib.NoRowsErr(err) {
-			return httplib.ErrNotFound[schemas.TaskResponse]("Task not found")
-		}
-		return httplib.ErrInternal[schemas.TaskResponse](err)
-	}
-	if existing.Sprint != sprintID {
-		return httplib.ErrNotFound[schemas.TaskResponse]("Task not found")
-	}
 
 	params := db.UpdateTaskParams{
 		ID:          existing.ID,
@@ -121,7 +86,7 @@ func (UpdateSprintTaskEndpoint) Handle(
 	}
 
 	// Replace assignees if field was provided (nil means omitted, empty slice means clear).
-	assignees := []schemas.AssigneeResponse{}
+	assignees := []schemas.TaskUserResponse{}
 	if req.Body.AssigneeIDs != nil {
 		if err = q.UnassignAllFromTask(req.Ctx, task.ID); err != nil {
 			return httplib.ErrInternal[schemas.TaskResponse](err)
@@ -138,9 +103,9 @@ func (UpdateSprintTaskEndpoint) Handle(
 	}
 	dbAssignees, err := q.ListTaskAssignees(req.Ctx, task.ID)
 	if err == nil {
-		assignees = make([]schemas.AssigneeResponse, len(dbAssignees))
+		assignees = make([]schemas.TaskUserResponse, len(dbAssignees))
 		for i, u := range dbAssignees {
-			assignees[i] = schemas.AssigneeResponse{ID: u.ID, Name: u.Name}
+			assignees[i] = schemas.TaskUserResponse{ID: u.ID, Name: u.Name}
 		}
 	}
 
