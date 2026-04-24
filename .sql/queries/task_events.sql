@@ -99,3 +99,90 @@ select
     updated_task.new_status::text
 from inserted_comment
 join updated_task on true;
+
+-- name: GetTaskEventsByTask :many
+select
+    jsonb_build_object(
+        'event', to_jsonb(te),
+
+        'comment', to_jsonb(tec),
+
+        'comment_changes', coalesce(cc.comment_changes, '[]'::jsonb),
+
+        'git_push', to_jsonb(tegp),
+
+        'pull_request_link', to_jsonb(tepr),
+
+        'pull_request', to_jsonb(pr),
+
+        'repository', to_jsonb(r),
+
+        'pr_review', to_jsonb(prr),
+
+        'comment_user', to_jsonb(u_comment),
+
+        'pr_author', to_jsonb(u_pr_author),
+
+        'review_author', to_jsonb(u_review_author)
+    ) as event_payload
+
+from task_events te
+
+-- comment
+left join task_event_comments tec
+    on tec.event = te.id
+   and tec.deleted_at is null
+
+left join users u_comment
+    on u_comment.id = tec."user"
+
+-- git push
+left join task_event_git_pushes tegp
+    on tegp.event = te.id
+   and tegp.deleted_at is null
+
+left join repositories r
+    on r.id = tegp.repository
+   and r.deleted_at is null
+
+-- PR link
+left join task_event_prs tepr
+    on tepr.event = te.id
+   and tepr.deleted_at is null
+
+left join pull_requests pr
+    on pr.id = tepr.pr
+   and pr.deleted_at is null
+
+left join users u_pr_author
+    on u_pr_author.id = pr.author
+
+-- PR review
+left join pr_reviews prr
+    on prr.event = te.id
+   and prr.deleted_at is null
+
+left join users u_review_author
+    on u_review_author.id = prr.author
+
+-- comment changes (1-to-many, safely aggregated)
+left join lateral (
+    select
+        jsonb_agg(
+            jsonb_build_object(
+                'id', tecc.id,
+                'field', tecc.field,
+                'old_value', tecc.old_value,
+                'new_value', tecc.new_value,
+                'created_at', tecc.created_at
+            )
+        ) as comment_changes
+    from task_event_comment_changes tecc
+    where tecc.comment = tec.id
+      and tecc.deleted_at is null
+) cc on true
+
+where te.task = $1
+  and te.deleted_at is null
+
+order by te.created_at desc;

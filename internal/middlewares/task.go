@@ -15,21 +15,6 @@ import (
 func ProjectTaskPermissionMiddleware(permission db.TaskPermission) httplib.Middleware {
 	return httplib.Middleware{
 		ID:            fmt.Sprintf("project-task-%s", permission),
-		PreRequisites: []httplib.Middleware{ProjectPermissionMiddleware(db.ProjectPermissionProjectRead)},
-
-		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
-			if slices.Contains(httplib.Resolve[db.ProjectRole](ctx).TaskPermissions, permission) {
-				next(ctx)
-				return
-			}
-			httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
-		},
-	}
-}
-
-func ProjectTaskCommentPermissionMiddleware() httplib.Middleware {
-	return httplib.Middleware{
-		ID:            "project-task-comment",
 		PreRequisites: []httplib.Middleware{AuthInDBMiddleware},
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 			req, valid := httplib.NewRequest[TaskPathParams, pkg.None, pkg.None, pkg.None](ctx)
@@ -71,9 +56,7 @@ func ProjectTaskCommentPermissionMiddleware() httplib.Middleware {
 				return
 			}
 
-			hasProjectRead := slices.Contains(taskCtx.ProjectRole.Permissions, db.ProjectPermissionProjectRead)
-			hasTaskRead := slices.Contains(taskCtx.ProjectRole.TaskPermissions, db.TaskPermissionTaskRead)
-			if !hasProjectRead && !hasTaskRead {
+			if !slices.Contains(taskCtx.ProjectRole.TaskPermissions, permission) {
 				forbiddenErrResponse.Send(ctx)
 				return
 			}

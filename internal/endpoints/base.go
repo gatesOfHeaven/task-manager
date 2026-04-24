@@ -109,7 +109,7 @@ func Init(r *router.Router) {
 	set(r, sprinttasks.GetSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttasks.UpdateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
 	set(r, sprinttasks.UpdateSprintTaskStatusEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
-	set(r, sprinttasks.CreateSprintTaskCommentEndpoint{}, middlewares.ProjectTaskCommentPermissionMiddleware())
+	set(r, sprinttasks.CreateSprintTaskCommentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 
 	// ── Sprint Task Attachments ────────────────────────────────────────────────
 	set(r, sprinttaskattachments.PresignSprintTaskAttachmentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
