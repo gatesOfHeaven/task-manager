@@ -49,6 +49,10 @@ func Init(r *router.Router) {
 	set(r, gitlab.WebhooksPushEndpoint{})
 	set(r, gitlab.WebhooksMergeRequestEndpoint{})
 
+	// ── GitLab OAuth ──────────────────────────────────────────────────────────
+	set(r, gitlab.ConnectGitLabEndpoint{}, middlewares.AuthInDBMiddleware)
+	set(r, gitlab.ListGitLabProjectsEndpoint{}, middlewares.AuthInDBMiddleware)
+
 	// ── Organizations ─────────────────────────────────────────────────────────
 	set(r, organizations.ListOrgsEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, organizations.CreateOrgEndpoint{}, middlewares.AuthInDBMiddleware)

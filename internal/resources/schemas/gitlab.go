@@ -1,5 +1,17 @@
 package schemas
 
+type ConnectGitLabBody struct {
+	AccessToken string `json:"accessToken" validate:"required"`
+}
+
+type GitLabProjectResponse struct {
+	ID                int32  `json:"id"`
+	Name              string `json:"name"`
+	PathWithNamespace string `json:"pathWithNamespace"`
+	WebURL            string `json:"webUrl"`
+	HTTPURLToRepo     string `json:"httpUrlToRepo"`
+}
+
 type GitlabEventReqHeaders struct {
 	Secret string `header:"X-GitLab-Secret" validate:"required"`
 	Host   string `header:"X-GitLab-Host" validate:"required"`

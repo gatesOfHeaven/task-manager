@@ -44,6 +44,23 @@ func (s authServiceType) GetJwtPairByRefreshToken(refreshToken string) (dtos.Tok
 	return s.fetchTokenPairs("", refreshToken)
 }
 
+func (s authServiceType) GetIdentityProviderToken(provider string, keycloakToken string) (string, error) {
+	res, err := httplib.Client[keycloakBrokerTokenResponse]{
+		URI:    fmt.Sprintf("%s/broker/%s/token", envlib.AuthConfig.GetBaseUrl(), provider),
+		Method: http.MethodGet,
+		Headers: map[string]string{
+			"Authorization": "Bearer " + keycloakToken,
+		},
+	}.Do()
+	if err != nil {
+		return "", err
+	}
+	if res.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("failed to retrieve identity provider token from Keycloak")
+	}
+	return res.Data.AccessToken, nil
+}
+
 func (s authServiceType) TerminateSession(refreshToken string) error {
 	res, err := httplib.Client[pkg.None]{
 		URI:     fmt.Sprintf("%s/protocol/openid-connect/logout", envlib.AuthConfig.GetBaseUrl()),
@@ -229,4 +246,8 @@ type KeycloakOIDCTokensResponse struct {
 
 type KeycloakOIDCCertsResponse struct {
 	Keys []cryptolib.JWK `json:"keys" validate:"required"`
+}
+
+type keycloakBrokerTokenResponse struct {
+	AccessToken string `json:"access_token"`
 }

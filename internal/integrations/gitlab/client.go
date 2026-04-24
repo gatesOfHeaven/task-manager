@@ -19,11 +19,7 @@ func (c gitLabClient[T]) Do() (httplib.Response[T], error) {
 		URI:    fmt.Sprintf("%s/api/v4/%s", c.s.BaseUrl, strings.TrimPrefix(c.URI, "/")),
 		Method: c.Method,
 		Body:   c.Body,
-		Headers: map[string]string{
-			"Content-Type":  "application/json",
-			"Accept":        "application/json",
-			"Private-Token": c.s.PrivateToken,
-		},
+		Headers: c.s.authHeaders(),
 	}.Do()
 	if res.StatusCode == http.StatusUnauthorized {
 		logger(c.s).warn().Msg("GitLab access token is invalid")

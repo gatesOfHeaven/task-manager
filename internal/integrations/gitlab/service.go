@@ -16,7 +16,34 @@ const WEBHOOK_DESCRIPTION = "Webhook for StackView integration - automatically c
 type GitLabService struct {
 	BaseUrl      string // https://gitlab.com
 	PrivateToken string
+	OAuthToken   string
 	RepoId       int32
+}
+
+func (s GitLabService) authHeaders() map[string]string {
+	h := map[string]string{
+		"Content-Type": "application/json",
+		"Accept":       "application/json",
+	}
+	if s.OAuthToken != "" {
+		h["Authorization"] = "Bearer " + s.OAuthToken
+	} else {
+		h["Private-Token"] = s.PrivateToken
+	}
+	return h
+}
+
+func (s GitLabService) FetchMemberProjects() ([]projectSchema, error) {
+	projects, err := gitLabClient[[]projectSchema]{
+		URI:    "projects?membership=true&per_page=100",
+		Method: http.MethodGet,
+		s:      s,
+	}.DoWithoutMetadata()
+	if err != nil {
+		logger(s).error(err).Msg("Failed to fetch GitLab member projects")
+		return nil, err
+	}
+	return projects, nil
 }
 
 func (s GitLabService) BindWebhooks(repo projectSchema) error {
