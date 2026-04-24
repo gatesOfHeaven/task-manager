@@ -195,8 +195,9 @@ func runMigrations(t *testing.T, pgURL string) {
 		".sql/migrations/000013_task_tag_dates.up.sql",
 		".sql/migrations/000014_task_short_id.up.sql",
 		".sql/migrations/000015_task_events.up.sql",
-		".sql/migrations/000016_add-pr-column-to-reviews.up.sql",
+		".sql/migrations/000016_task_attachments_size_indexes.up.sql",
 		".sql/migrations/000017_make-event-column-nullable.up.sql",
+		".sql/migrations/000018_add-pr-column-to-reviews.up.sql",
 	}
 
 	for _, relPath := range sqlFiles {
