@@ -126,14 +126,13 @@ create table users (
 -- ============================================================
 
 create table oauth_accounts (
-    id               uuid        primary key default gen_random_uuid(),
-    user_id          uuid        not null references users(id) on delete cascade,
-    provider         text        not null,
-    provider_user_id text        not null,
-    access_token     text        not null,
-    refresh_token    text        not null,
-    created_at       timestamptz not null default now(),
-    deleted_at       timestamptz
+    id            uuid        primary key default gen_random_uuid(),
+    user_id       uuid        not null references users(id) on delete cascade,
+    provider      text        not null,
+    access_token  text        not null,
+    refresh_token text,
+    created_at    timestamptz not null default now(),
+    deleted_at    timestamptz
 );
 
 -- ============================================================
@@ -262,8 +261,8 @@ create table repositories (
     githost_url       text                    not null,
     internal_id       int                     not null,
     name              text                    not null,
-    secret_key        text                    not null,
-    secret_expires_at timestamptz             not null,
+    secret_key        text,
+    secret_expires_at timestamptz,
     created_at        timestamptz             not null default now(),
     updated_at        timestamptz,
     deleted_at        timestamptz,

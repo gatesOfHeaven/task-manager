@@ -380,7 +380,7 @@ func mustInsertRepository(t *testing.T, ctx context.Context, q *db.Queries, proj
 		GithostUrl:      "https://gitlab.example.com",
 		InternalID:      123,
 		Name:            "repo",
-		SecretKey:       "secret",
+		SecretKey:       pgtype.Text{String: "secret", Valid: true},
 		SecretExpiresAt: mustTimestamptz(t, time.Now().Add(time.Hour)),
 	})
 	require.NoError(t, err)

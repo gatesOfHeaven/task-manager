@@ -72,25 +72,60 @@ Important:
 
 See [internal/middlewares/repository.go](../../../middlewares/repository.go).
 
+## Auth Modes
+
+Repositories support two authentication modes, selected at creation time via the `authType` field.
+
+### PAT (Personal Access Token)
+
+The user supplies a GitLab personal access token. The token is stored in `repositories.secret_key` and expires at `secret_expires_at`. Webhooks are registered on the GitLab project automatically during creation using the token as the webhook secret.
+
+- `authType: "pat"`
+- Token stored in DB; validated on every sync
+- `isActive` is `true` while `secret_expires_at > now()`
+- Syncing uses `Private-Token` header
+
+### oAuth
+
+The user connects their GitLab account via `POST /api/v1/gitlab/connect` first. The OAuth access token is stored in the `oauth_accounts` table keyed by `(user_id, provider)`. No token is stored on the repository row itself — `secret_key` and `secret_expires_at` are `NULL`.
+
+- `authType: "oauth"`
+- Token never stored on the repository row
+- `isActive` is always `true` (no expiry concept)
+- Webhooks are **not** registered (OAuth tokens are user-scoped and unsuitable as static webhook secrets)
+- Syncing looks up the caller's token from `oauth_accounts` at request time
+
+**Prerequisite**: the caller must have already connected their GitLab account. If no `oauth_accounts` row is found for the caller, the endpoint returns `401 "gitlab-not-connected"`.
+
+See [internal/endpoints/gitlab/connect.go](../../gitlab/connect.go) for the connect flow.
+
 ## Request Contracts
 
 Defined in [internal/resources/schemas/project.go](../../../resources/schemas/project.go).
 
 ### CreateRepositoryBody
 
+- `authType` (required, one of: `oauth`, `pat`)
 - `gitHostType` (required, one of: `gitlab`, `github`)
-- `gitHostUrl` (required URL)
-- `internalId` (required)
-- `secretKey` (required)
-- `expirationDate` (required)
+- `gitHostUrl` (optional URL — defaults to `https://gitlab.com` for OAuth; required for PAT)
+- `gitlabProjectId` (required for `authType: "oauth"` — the GitLab internal project ID)
+- `secretKey` (required for `authType: "pat"`)
+- `expirationDate` (required for `authType: "pat"`)
+
+Fields required per auth mode:
+
+| Field | PAT | oAuth |
+|---|---|---|
+| `gitHostUrl` | required | optional (defaults to `https://gitlab.com`) |
+| `gitlabProjectId` | — | required |
+| `secretKey` | required | — |
+| `expirationDate` | required | — |
 
 ### UpdateRepositoryBody
 
 All fields optional:
 
-- `gitHostType`
-- `gitHostUrl`
-- `internalId`
+- `name`
 - `secretKey`
 - `expirationDate`
 
@@ -105,19 +140,23 @@ No request body. The endpoint uses the repository already loaded from middleware
 Behavior:
 
 - missing `actives`: returns all non-deleted repositories in project
-- `actives=true`: returns repositories with `secret_expires_at > now()`
+- `actives=true`: returns repositories where `secret_expires_at > now()` **or** `secret_expires_at IS NULL` (OAuth repos are always considered active)
 - `actives=false`: returns repositories with `secret_expires_at <= now()`
 
 ## Response Contract
 
-The repository response currently includes:
+The repository response includes:
 
 - `id`
+- `name`
+- `url`
 - `project`
 - `gitHostType`
 - `gitHostUrl`
 - `internalId`
-- `secretExpiresAt`
+- `authType` — `"PAT"` or `"oAuth"`
+- `isActive` — `false` when PAT token is expired; always `true` for OAuth repos
+- `secretExpiresAt` — `null` for OAuth repos
 - `createdAt`
 - `updatedAt`
 
@@ -169,14 +208,26 @@ Notes:
 
 File: [create.go](create.go)
 
-- Resolves project from middleware context
-- Normalizes `gitHostUrl` and `internalId` (trim spaces and `/`)
-- Normalizes `secretKey` (trim spaces)
-- Parses `expirationDate` with UTC -> local conversion
-- **Validates unique constraints before inserting:**
-  - Checks if any existing repository in the project has the same `githost_type` AND either the same `internal_id` OR `name`
-  - Returns `409 Conflict` if a duplicate is found
-- Inserts repository and returns `201 Created`
+Dispatches to `createWithPAT` or `createWithOAuth` based on `authType`.
+
+**PAT flow (`authType: "pat"`)**
+
+- Validates `gitHostUrl`, `secretKey`, `expirationDate` are all present
+- Normalizes `gitHostUrl` (trim spaces and trailing `/`) and `secretKey` (trim spaces)
+- Parses `expirationDate` with UTC → local conversion
+- Calls `GET /api/v4/projects?membership=true` to resolve project metadata (name, internal ID)
+- Validates unique constraints (same `githost_type` + `internal_id` or `name` in project) — returns `409` on conflict
+- Runs DB insert + webhook registration in a transaction; rolls back if webhooks fail
+- Returns `201 Created`
+
+**OAuth flow (`authType: "oauth"`)**
+
+- Requires `gitlabProjectId`; `gitHostUrl` is optional (defaults to `https://gitlab.com`)
+- Resolves the caller's GitLab OAuth token from `oauth_accounts` — returns `401 "gitlab-not-connected"` if not found
+- Calls `GET /api/v4/projects/{gitlabProjectId}` with the OAuth token to resolve project metadata
+- Validates unique constraints — returns `409` on conflict
+- Inserts repository with `secret_key = NULL`, `secret_expires_at = NULL`; **no webhooks**
+- Returns `201 Created`
 
 ### List
 
@@ -221,10 +272,11 @@ File: [sync.go](sync.go)
 - Requires `repository:update` permission
 - Rate limited: **1 request per minute** per IP address + method + path (via Redis)
 - Currently only supported for `gitHostType == 'gitlab'`; returns `501 Not Implemented` for other git host types
-- Fetches live repository metadata from the GitLab API:
-  - `GET /api/v4/projects/{internalId}` using the stored `gitHostUrl` and `secretKey` (GitLab private token)
-  - See [GitLab Projects API](https://docs.gitlab.com/ee/api/projects.html#get-single-project)
-- Updates `name` field in the database via `UpdateRepository` query (all other fields — `githost_type`, `githost_url`, `internal_id`, `secret_key`, `secret_expires_at` — remain unchanged)
+- Detects auth mode from the repository row: `secret_key IS NULL` → OAuth, otherwise PAT
+- Fetches live repository metadata from the GitLab API (`GET /api/v4/projects/{internalId}`)
+  - **PAT**: uses `Private-Token: <secret_key>` header; if token is invalid, marks `secret_expires_at = epoch` in DB (deactivates repo) and returns `403`
+  - **OAuth**: looks up the caller's token from `oauth_accounts`; returns `401 "gitlab-not-connected"` if not found; expired/invalid OAuth token returns `403` without touching the repository row
+- Updates `name` field in the database via `UpdateRepository` query (all other fields remain unchanged)
 - Returns `200 OK` with the updated repository
 
 #### Frontend integration notes
@@ -249,7 +301,8 @@ File: [sync.go](sync.go)
   ```
   The response also includes a `Retry-After` header with the number of seconds until the rate limit window resets.
 - **Not implemented** (`501 Not Implemented`): returned when the repository's `gitHostType` is not `gitlab`
-- **Forbidden** (`403 Forbidden`): returned when the caller lacks `repository:update` permission
+- **Forbidden** (`403 Forbidden`): returned when the caller lacks `repository:update` permission, or when the GitLab token is invalid/expired
+- **Unauthorized** (`401 "gitlab-not-connected"`): returned for OAuth repos when the caller has not connected their GitLab account
 
 ## Related Files
 
@@ -260,23 +313,31 @@ File: [sync.go](sync.go)
 - Route registration: [internal/endpoints/base.go](../../../base.go)
 - Repository schema/query contracts: [internal/resources/schemas/project.go](../../../resources/schemas/project.go), [.sql/queries/repositories.sql](../../../../.sql/queries/repositories.sql)
 - GitLab integration service: [internal/integrations/gitlab/service.go](../../../integrations/gitlab/service.go)
+- GitLab OAuth connect endpoint: [internal/endpoints/gitlab/connect.go](../../gitlab/connect.go)
+- OAuth token storage queries: [.sql/queries/oauth_accounts.sql](../../../../.sql/queries/oauth_accounts.sql)
 
 ## GitLab API Usage
 
-The Create endpoint integrates with GitLab to bind repositories and set up webhooks. The following GitLab APIs are called:
+The following GitLab APIs are called by this module. Authentication header depends on auth mode — see `authHeaders()` in [internal/integrations/gitlab/service.go](../../../integrations/gitlab/service.go).
+
+| Auth mode | Header sent |
+|---|---|
+| PAT | `Private-Token: <secret_key>` |
+| oAuth | `Authorization: Bearer <oauth_accounts.access_token>` |
 
 ### `GET /api/v4/projects?membership=true`
 
 - Called by: `FetchRepoInfo()` in GitLab service
 - Purpose: Retrieve the authenticated user's GitLab projects
-- Used in: Create endpoint to fetch repository metadata (project ID, name, namespace)
+- Used in: Create (PAT path) to fetch repository metadata (project ID, name, namespace)
+- Authentication: PAT only
 
 ### `GET /api/v4/projects/{projectId}`
 
 - Called by: `FetchRepoInfoByID()` in GitLab service
 - Purpose: Retrieve a single GitLab project by its internal ID
-- Used in: Sync endpoint to fetch up-to-date repository metadata (name, namespace)
-- Authentication: Via `Private-Token` header (stored `secretKey`)
+- Used in: Create (OAuth path) and Sync endpoint to fetch up-to-date repository metadata
+- Authentication: PAT or OAuth depending on repo auth mode
 
 ### `POST /api/v4/projects/{projectId}/hooks`
 
@@ -285,10 +346,9 @@ The Create endpoint integrates with GitLab to bind repositories and set up webho
 - Called twice per repository:
   1. Push webhook: `POST /api/v1/webhooks/push`
   2. Merge request webhook: `POST /api/v1/webhooks/mr`
-- Authentication: Via `X-GitLab-Secret` header (private token)
-- Used in: Create endpoint (after repository is persisted to DB)
+- Authentication: PAT only
+- Used in: Create (PAT path only — OAuth repos do not register webhooks)
 
-All GitLab API calls include:
-- `Private-Token` header with the user's GitLab personal access token
-- Request/response logging via `gitlab.gitLabClient` wrapper
-- Error handling that propagates failures as `500 Internal Server Error`
+All GitLab API calls go through:
+- `gitlab.gitLabClient` wrapper for request/response logging
+- Error handling that maps `401/403` → `InvalidPrivateTokenError`, `404` → `ProjectNotFoundError`

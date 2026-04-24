@@ -3,10 +3,11 @@ package gitlab
 import (
 	"errors"
 	"net/http"
+	"task-manager/internal/db"
 	"task-manager/internal/integrations/gitlab"
 	"task-manager/internal/resources/schemas"
-	"task-manager/internal/resources/utils"
 	"task-manager/pkg"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 )
 
@@ -19,14 +20,22 @@ func (ListGitLabProjectsEndpoint) GetSummary() string { return "List GitLab proj
 func (ListGitLabProjectsEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.GitLabProjectResponse] {
-	token := string(req.Ctx.Request.Header.Cookie(utils.GitLabTokenCookie))
-	if token == "" {
-		return httplib.ErrUnauthorized[[]schemas.GitLabProjectResponse]("gitlab-not-connected")
+	me := httplib.Resolve[db.User](req.Ctx)
+
+	account, err := dblib.Queries().GetOAuthAccountByUserAndProvider(req.Ctx, db.GetOAuthAccountByUserAndProviderParams{
+		UserID:   me.ID,
+		Provider: "gitlab",
+	})
+	if err != nil {
+		if dblib.NoRowsErr(err) {
+			return httplib.ErrUnauthorized[[]schemas.GitLabProjectResponse]("gitlab-not-connected")
+		}
+		return httplib.ErrInternal[[]schemas.GitLabProjectResponse](err)
 	}
 
 	s := gitlab.GitLabService{
 		BaseUrl:    "https://gitlab.com",
-		OAuthToken: token,
+		OAuthToken: account.AccessToken,
 	}
 
 	projects, err := s.FetchMemberProjects()

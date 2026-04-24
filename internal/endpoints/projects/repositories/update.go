@@ -25,7 +25,7 @@ func (UpdateRepositoryEndpoint) Handle(
 
 	secretKey := existing.SecretKey
 	if req.Body.SecretKey != "" {
-		secretKey = req.Body.SecretKey
+		secretKey = dblib.NullText(req.Body.SecretKey)
 	}
 
 	secretExpiresAt := existing.SecretExpiresAt

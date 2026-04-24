@@ -45,3 +45,5 @@ WHERE id = '84a65642-7c09-4df8-9933-1a7f2ced7711';
 select * from status_preferences;
 
 select * from statuses where id = 'ea8ebc5f-d100-4762-a7ec-e421bc5c41e5';
+
+select * from oauth_accounts;

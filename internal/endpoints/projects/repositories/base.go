@@ -7,6 +7,10 @@ import (
 )
 
 func toRepositoryResponse(repo db.Repository) schemas.RepositoryResponse {
+	authType := "PAT"
+	if !repo.SecretKey.Valid {
+		authType = "oAuth"
+	}
 	return schemas.RepositoryResponse{
 		ID:              repo.ID,
 		Name:            repo.Name,
@@ -15,6 +19,7 @@ func toRepositoryResponse(repo db.Repository) schemas.RepositoryResponse {
 		GitHostType:     repo.GithostType,
 		GitHostURL:      repo.GithostUrl,
 		InternalID:      repo.InternalID,
+		AuthType:        authType,
 		IsActive:        integrations.IsRepositoryActive(repo),
 		SecretExpiresAt: repo.SecretExpiresAt,
 		CreatedAt:       repo.CreatedAt,
