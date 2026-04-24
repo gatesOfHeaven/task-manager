@@ -27,26 +27,27 @@ func (GetPersonalTaskEndpoint) Handle(
 
 	q := dblib.Queries()
 
-	task, err := q.GetTaskByID(req.Ctx, taskID)
+	result, err := q.GetTaskWithAuthor(req.Ctx, taskID)
 	if err != nil {
 		if dblib.NoRowsErr(err) {
 			return httplib.ErrNotFound[schemas.TaskDetailResponse]("Task not found")
 		}
 		return httplib.ErrInternal[schemas.TaskDetailResponse](err)
 	}
-	if task.CreatedBy != me.ID {
+	if result.Task.CreatedBy != me.ID {
 		return httplib.ErrForbidden[schemas.TaskDetailResponse]("You do not own this task")
 	}
 
-	assignees := []schemas.AssigneeResponse{}
-	dbAssignees, err := q.ListTaskAssignees(req.Ctx, task.ID)
+	assignees := []schemas.TaskUserResponse{}
+	dbAssignees, err := q.ListTaskAssignees(req.Ctx, result.Task.ID)
 	if err == nil {
-		assignees = make([]schemas.AssigneeResponse, len(dbAssignees))
+		assignees = make([]schemas.TaskUserResponse, len(dbAssignees))
 		for i, u := range dbAssignees {
-			assignees[i] = schemas.AssigneeResponse{ID: u.ID, Name: u.Name}
+			assignees[i] = schemas.TaskUserResponse{ID: u.ID, Name: u.Name}
 		}
 	}
 
+	task := result.Task
 	return httplib.Response[schemas.TaskDetailResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Task retrieved"},
@@ -63,6 +64,7 @@ func (GetPersonalTaskEndpoint) Handle(
 			EndDate:     task.EndDate,
 			CreatedAt:   task.CreatedAt,
 			UpdatedAt:   task.UpdatedAt,
+			Author:      schemas.TaskUserResponse{ID: me.ID, Name: me.Name},
 			Assignees:   assignees,
 		},
 	}

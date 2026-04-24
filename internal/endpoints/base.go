@@ -18,6 +18,7 @@ import (
 	"task-manager/internal/endpoints/projects/sprints"
 	sprinttasks "task-manager/internal/endpoints/projects/sprints/tasks"
 	sprinttaskattachments "task-manager/internal/endpoints/projects/sprints/tasks/attachments"
+	"task-manager/internal/endpoints/projects/sprints/tasks/events"
 	"task-manager/internal/endpoints/statuses"
 	"task-manager/internal/endpoints/tags"
 	"task-manager/internal/endpoints/users"
@@ -112,12 +113,15 @@ func Init(r *router.Router) {
 	set(r, sprints.DeleteSprintEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageSprints))
 
 	// ── Sprint Tasks ──────────────────────────────────────────────────────────
-	set(r, sprinttasks.CreateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskCreate))
-	set(r, sprinttasks.ListSprintTasksEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+	set(r, sprinttasks.CreateSprintTaskEndpoint{}, middlewares.ProjectSprintTaskPermissionMiddleware(db.TaskPermissionTaskCreate))
+	set(r, sprinttasks.ListSprintTasksEndpoint{}, middlewares.ProjectSprintTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttasks.GetSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttasks.UpdateSprintTaskEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))
-	set(r, sprinttasks.UpdateSprintTaskStatusEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
-	set(r, sprinttasks.CreateSprintTaskCommentEndpoint{}, middlewares.ProjectTaskCommentPermissionMiddleware())
+	set(r, sprinttasks.UpdateSprintTaskStatusEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+
+	// ── Sprint Task Events ───────────────────────────────────────────────────
+	set(r, events.CreateSprintTaskEventEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+	set(r, events.ListSprintTaskEventsEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 
 	// ── Sprint Task Attachments ────────────────────────────────────────────────
 	set(r, sprinttaskattachments.PresignSprintTaskAttachmentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))

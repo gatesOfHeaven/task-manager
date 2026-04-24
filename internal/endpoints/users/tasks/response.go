@@ -15,13 +15,13 @@ func taskResponse(t db.Task) schemas.TaskResponse {
 		Description: schemas.TruncateDesc(t.Description),
 		CreatedBy:   t.CreatedBy,
 		TagID:       t.TagID,
-		Assignees:   []schemas.AssigneeResponse{},
+		Assignees:   []schemas.TaskUserResponse{},
 	}
 }
 
-func unmarshalAssignees(raw interface{}) []schemas.AssigneeResponse {
+func unmarshalAssignees(raw interface{}) []schemas.TaskUserResponse {
 	if raw == nil {
-		return []schemas.AssigneeResponse{}
+		return []schemas.TaskUserResponse{}
 	}
 	var b []byte
 	switch v := raw.(type) {
@@ -31,12 +31,12 @@ func unmarshalAssignees(raw interface{}) []schemas.AssigneeResponse {
 		var err error
 		b, err = json.Marshal(v)
 		if err != nil {
-			return []schemas.AssigneeResponse{}
+			return []schemas.TaskUserResponse{}
 		}
 	}
-	var out []schemas.AssigneeResponse
+	var out []schemas.TaskUserResponse
 	if err := json.Unmarshal(b, &out); err != nil {
-		return []schemas.AssigneeResponse{}
+		return []schemas.TaskUserResponse{}
 	}
 	return out
 }

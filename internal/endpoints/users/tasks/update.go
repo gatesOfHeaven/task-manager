@@ -9,7 +9,6 @@ import (
 	"task-manager/pkg/httplib"
 )
 
-
 type UpdatePersonalTaskEndpoint struct{}
 
 func (UpdatePersonalTaskEndpoint) GetPath() string    { return "/api/v1/users/me/tasks/{taskId}" }
@@ -114,12 +113,12 @@ func (UpdatePersonalTaskEndpoint) Handle(
 		}
 	}
 
-	assignees := []schemas.AssigneeResponse{}
+	assignees := []schemas.TaskUserResponse{}
 	dbAssignees, err := q.ListTaskAssignees(req.Ctx, task.ID)
 	if err == nil {
-		assignees = make([]schemas.AssigneeResponse, len(dbAssignees))
+		assignees = make([]schemas.TaskUserResponse, len(dbAssignees))
 		for i, u := range dbAssignees {
-			assignees[i] = schemas.AssigneeResponse{ID: u.ID, Name: u.Name}
+			assignees[i] = schemas.TaskUserResponse{ID: u.ID, Name: u.Name}
 		}
 	}
 

@@ -15,21 +15,6 @@ import (
 func ProjectTaskPermissionMiddleware(permission db.TaskPermission) httplib.Middleware {
 	return httplib.Middleware{
 		ID:            fmt.Sprintf("project-task-%s", permission),
-		PreRequisites: []httplib.Middleware{ProjectPermissionMiddleware(db.ProjectPermissionProjectRead)},
-
-		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
-			if slices.Contains(httplib.Resolve[db.ProjectRole](ctx).TaskPermissions, permission) {
-				next(ctx)
-				return
-			}
-			httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
-		},
-	}
-}
-
-func ProjectTaskCommentPermissionMiddleware() httplib.Middleware {
-	return httplib.Middleware{
-		ID:            "project-task-comment",
 		PreRequisites: []httplib.Middleware{AuthInDBMiddleware},
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 			req, valid := httplib.NewRequest[TaskPathParams, pkg.None, pkg.None, pkg.None](ctx)
@@ -71,9 +56,7 @@ func ProjectTaskCommentPermissionMiddleware() httplib.Middleware {
 				return
 			}
 
-			hasProjectRead := slices.Contains(taskCtx.ProjectRole.Permissions, db.ProjectPermissionProjectRead)
-			hasTaskRead := slices.Contains(taskCtx.ProjectRole.TaskPermissions, db.TaskPermissionTaskRead)
-			if !hasProjectRead && !hasTaskRead {
+			if !slices.Contains(taskCtx.ProjectRole.TaskPermissions, permission) {
 				forbiddenErrResponse.Send(ctx)
 				return
 			}
@@ -93,9 +76,72 @@ func ProjectTaskCommentPermissionMiddleware() httplib.Middleware {
 	}
 }
 
+func ProjectSprintTaskPermissionMiddleware(permission db.TaskPermission) httplib.Middleware {
+	return httplib.Middleware{
+		ID:            fmt.Sprintf("project-sprint-task-%s", permission),
+		PreRequisites: []httplib.Middleware{AuthInDBMiddleware},
+		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
+			req, valid := httplib.NewRequest[SprintTaskPathParams, pkg.None, pkg.None, pkg.None](ctx)
+			if !valid {
+				httplib.ErrUnprocessable[pkg.None]("Invalid path parameters").Send(ctx)
+				return
+			}
+			sprintID, err := dblib.ParseUUID(req.PathParams.SprintID)
+			if err != nil {
+				httplib.ErrUnprocessable[pkg.None]("Invalid sprint ID").Send(ctx)
+				return
+			}
+			projectID, err := dblib.ParseUUID(req.PathParams.ProjectID)
+			if err != nil {
+				httplib.ErrUnprocessable[pkg.None]("Invalid project ID").Send(ctx)
+				return
+			}
+			orgID, err := dblib.ParseUUID(req.PathParams.OrgID)
+			if err != nil {
+				httplib.ErrUnprocessable[pkg.None]("Invalid organization ID").Send(ctx)
+				return
+			}
+
+			forbiddenErrResponse := httplib.ErrForbidden[pkg.None]("Insufficient permissions")
+			sprintCtx, err := dblib.Queries().SprintTaskContext(ctx, db.SprintTaskContextParams{
+				ID:           sprintID,
+				Project:      projectID,
+				Organization: orgID,
+				User:         httplib.Resolve[db.User](ctx).ID,
+			})
+			if err != nil {
+				forbiddenErrResponse.Send(ctx)
+				return
+			}
+
+			if !slices.Contains(sprintCtx.ProjectRole.TaskPermissions, permission) {
+				forbiddenErrResponse.Send(ctx)
+				return
+			}
+
+			httplib.Provide(ctx, sprintCtx.Sprint)
+			httplib.Provide(ctx, sprintCtx.Project)
+			httplib.Provide(ctx, sprintCtx.User)
+			httplib.Provide(ctx, sprintCtx.Organization)
+			httplib.Provide(ctx, sprintCtx.ProjectRole)
+			httplib.Provide(ctx, sprintCtx.ProjectMember)
+			next(ctx)
+		},
+		OpenApi: func(op *openapi3.Operation) {
+			httplib.DocParamsFromStruct[SprintTaskPathParams](op, "path")
+		},
+	}
+}
+
 type TaskPathParams struct {
 	OrgID     string `path:"orgId"     validate:"required,uuid"`
 	ProjectID string `path:"projectId" validate:"required,uuid"`
 	SprintID  string `path:"sprintId"  validate:"required,uuid"`
 	TaskID    string `path:"taskId"    validate:"required,uuid"`
+}
+
+type SprintTaskPathParams struct {
+	OrgID     string `path:"orgId"     validate:"required,uuid"`
+	ProjectID string `path:"projectId" validate:"required,uuid"`
+	SprintID  string `path:"sprintId"  validate:"required,uuid"`
 }

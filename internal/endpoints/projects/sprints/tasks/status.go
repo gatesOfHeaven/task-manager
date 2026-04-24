@@ -20,44 +20,14 @@ func (UpdateSprintTaskStatusEndpoint) GetMethod() string  { return http.MethodPa
 func (UpdateSprintTaskStatusEndpoint) GetSummary() string { return "Update a sprint task's status" }
 
 func (UpdateSprintTaskStatusEndpoint) Handle(
-	req httplib.Request[sprintTaskPathParam, pkg.None, schemas.UpdateSprintTaskStatusBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.UpdateSprintTaskStatusBody, pkg.None],
 ) httplib.Response[schemas.TaskResponse] {
+	task := httplib.Resolve[db.Task](req.Ctx)
 	project := httplib.Resolve[db.Project](req.Ctx)
 	me := httplib.Resolve[db.User](req.Ctx)
 	role := httplib.Resolve[db.ProjectRole](req.Ctx)
 
-	sprintID, err := dblib.ParseUUID(req.PathParams.SprintID)
-	if err != nil {
-		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid sprint ID")
-	}
-	taskID, err := dblib.ParseUUID(req.PathParams.TaskID)
-	if err != nil {
-		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid task ID")
-	}
-
 	q := dblib.Queries()
-
-	sprint, err := q.GetSprintByID(req.Ctx, sprintID)
-	if err != nil {
-		if dblib.NoRowsErr(err) {
-			return httplib.ErrNotFound[schemas.TaskResponse]("Sprint not found")
-		}
-		return httplib.ErrInternal[schemas.TaskResponse](err)
-	}
-	if sprint.Project != project.ID {
-		return httplib.ErrNotFound[schemas.TaskResponse]("Sprint not found")
-	}
-
-	task, err := q.GetTaskByID(req.Ctx, taskID)
-	if err != nil {
-		if dblib.NoRowsErr(err) {
-			return httplib.ErrNotFound[schemas.TaskResponse]("Task not found")
-		}
-		return httplib.ErrInternal[schemas.TaskResponse](err)
-	}
-	if task.Sprint != sprintID {
-		return httplib.ErrNotFound[schemas.TaskResponse]("Task not found")
-	}
 
 	meUUID := me.ID
 	hasRolePermission := slices.Contains(role.TaskPermissions, db.TaskPermissionTaskUpdate)
@@ -100,19 +70,19 @@ func (UpdateSprintTaskStatusEndpoint) Handle(
 
 	err = q.UpdateTaskStatus(req.Ctx, db.UpdateTaskStatusParams{
 		ID:     task.ID,
-		User:   httplib.Resolve[db.User](req.Ctx).ID,
+		User:   me.ID,
 		Status: statusID,
 	})
 	if err != nil {
 		return httplib.ErrInternal[schemas.TaskResponse](err)
 	}
 
-	assignees := []schemas.AssigneeResponse{}
+	assignees := []schemas.TaskUserResponse{}
 	dbAssignees, err := q.ListTaskAssignees(req.Ctx, task.ID)
 	if err == nil {
-		assignees = make([]schemas.AssigneeResponse, len(dbAssignees))
+		assignees = make([]schemas.TaskUserResponse, len(dbAssignees))
 		for i, u := range dbAssignees {
-			assignees[i] = schemas.AssigneeResponse{ID: u.ID, Name: u.Name}
+			assignees[i] = schemas.TaskUserResponse{ID: u.ID, Name: u.Name}
 		}
 	}
 
