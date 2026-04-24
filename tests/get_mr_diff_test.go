@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func TestGitLabService_FetchMergeRequestChanges(t *testing.T) {
+func TestGitLabService_FetchMergeRequestDiffFiles(t *testing.T) {
 	t.Parallel()
 
 	var gotPath string
@@ -18,20 +18,12 @@ func TestGitLabService_FetchMergeRequestChanges(t *testing.T) {
 		gotPath = r.URL.Path
 		gotToken = r.Header.Get("Private-Token")
 
-		if gotPath != "/api/v4/projects/42/merge_requests/7/changes" {
+		if gotPath != "/api/v4/projects/42/merge_requests/7/diffs" {
 			t.Fatalf("unexpected path: %s", gotPath)
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{
-			"id": 1,
-			"iid": 7,
-			"project_id": 42,
-			"title": "Add diff support",
-			"state": "opened",
-			"target_branch": "main",
-			"source_branch": "feature/diff",
-			"changes": [
+		_, _ = w.Write([]byte(`[
 				{
 					"old_path": "old.txt",
 					"new_path": "new.txt",
@@ -40,10 +32,7 @@ func TestGitLabService_FetchMergeRequestChanges(t *testing.T) {
 					"deleted_file": false,
 					"diff": "--- a/old.txt\n+++ b/new.txt"
 				}
-			],
-			"overflow": false,
-			"changes_count": "1"
-		}`))
+			]`))
 	}))
 	defer srv.Close()
 
@@ -53,24 +42,20 @@ func TestGitLabService_FetchMergeRequestChanges(t *testing.T) {
 		RepoId:       42,
 	}
 
-	res, err := svc.FetchMergeRequestChanges(7)
+	res, err := svc.FetchMergeRequestDiffFiles(42, 7)
 	if err != nil {
-		t.Fatalf("FetchMergeRequestChanges returned error: %v", err)
+		t.Fatalf("FetchMergeRequestDiffFiles returned error: %v", err)
 	}
 
 	if gotToken != "test-token" {
 		t.Fatalf("unexpected token header: %s", gotToken)
 	}
 
-	if res.IID != 7 || res.ProjectID != 42 {
-		t.Fatalf("unexpected response metadata: %+v", res)
+	if len(res) != 1 {
+		t.Fatalf("expected 1 change, got %d", len(res))
 	}
 
-	if len(res.Changes) != 1 {
-		t.Fatalf("expected 1 change, got %d", len(res.Changes))
-	}
-
-	ch := res.Changes[0]
+	ch := res[0]
 	if ch.OldPath != "old.txt" || ch.NewPath != "new.txt" {
 		t.Fatalf("unexpected change paths: %+v", ch)
 	}
@@ -112,7 +97,7 @@ index 1111111..2222222 100644
 		RepoId:       42,
 	}
 
-	rawDiff, err := svc.FetchMergeRequestRawDiff(7)
+	rawDiff, err := svc.FetchMergeRequestRawDiff(42, 7)
 	if err != nil {
 		t.Fatalf("FetchMergeRequestRawDiff returned error: %v", err)
 	}
@@ -122,12 +107,12 @@ index 1111111..2222222 100644
 	}
 }
 
-func TestGitLabService_FetchMergeRequestDiff(t *testing.T) {
+func TestGitLabService_FetchMergeRequestContext(t *testing.T) {
 	t.Parallel()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/v4/projects/42/merge_requests/7/changes":
+		case "/api/v4/projects/42/merge_requests/7":
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write([]byte(`{
 				"id": 1,
@@ -136,8 +121,11 @@ func TestGitLabService_FetchMergeRequestDiff(t *testing.T) {
 				"title": "Add diff support",
 				"state": "opened",
 				"target_branch": "main",
-				"source_branch": "feature/diff",
-				"changes": [
+				"source_branch": "feature/diff"
+			}`))
+		case "/api/v4/projects/42/merge_requests/7/diffs":
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`[
 					{
 						"old_path": "old.txt",
 						"new_path": "new.txt",
@@ -146,10 +134,7 @@ func TestGitLabService_FetchMergeRequestDiff(t *testing.T) {
 						"deleted_file": false,
 						"diff": "--- a/old.txt\n+++ b/new.txt"
 					}
-				],
-				"overflow": false,
-				"changes_count": "1"
-			}`))
+				]`))
 		case "/api/v4/projects/42/merge_requests/7/raw_diffs":
 			w.Header().Set("Content-Type", "text/plain")
 			_, _ = w.Write([]byte(`diff --git a/old.txt b/new.txt
@@ -168,9 +153,9 @@ func TestGitLabService_FetchMergeRequestDiff(t *testing.T) {
 		RepoId:       42,
 	}
 
-	res, err := svc.FetchMergeRequestDiff(7)
+	res, err := svc.FetchMergeRequestContext(42, 7)
 	if err != nil {
-		t.Fatalf("FetchMergeRequestDiff returned error: %v", err)
+		t.Fatalf("FetchMergeRequestContext returned error: %v", err)
 	}
 
 	if res.ProjectID != 42 || res.MergeRequestIID != 7 {
