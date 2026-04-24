@@ -29,6 +29,10 @@ func (c gitLabClient[T]) Do() (httplib.Response[T], error) {
 		logger(c.s).warn().Msg("GitLab access token is invalid")
 		return res, InvalidPrivateTokenError{}
 	}
+	if res.StatusCode == http.StatusForbidden {
+		logger(c.s).warn().Msg("GitLab access denied - insufficient permissions")
+		return res, AccessDeniedError{}
+	}
 	if res.StatusCode == http.StatusNotFound {
 		logger(c.s).warn().Msg("GitLab project not found")
 		return res, ProjectNotFoundError{}
@@ -49,4 +53,9 @@ func (e InvalidPrivateTokenError) Error() string {
 type ProjectNotFoundError struct{}
 func (e ProjectNotFoundError) Error() string {
 	return "GitLab project not found"
+}
+
+type AccessDeniedError struct{}
+func (e AccessDeniedError) Error() string {
+	return "Provide maintainer-level access for the Access Token"
 }

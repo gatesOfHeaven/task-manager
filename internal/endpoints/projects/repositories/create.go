@@ -72,6 +72,9 @@ func (CreateRepositoryEndpoint) Handle(
 		return repository, nil
 	})
 	if err != nil {
+		if errors.As(err, &gitlab.AccessDeniedError{}) {
+			return httplib.ErrForbidden[schemas.RepositoryResponse](err.Error())
+		}
 		return httplib.ErrInternal[schemas.RepositoryResponse](err)
 	}
 
