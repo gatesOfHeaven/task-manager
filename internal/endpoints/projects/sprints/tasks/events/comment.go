@@ -1,4 +1,4 @@
-package tasks
+package events
 
 import (
 	"net/http"
@@ -9,15 +9,15 @@ import (
 	"task-manager/pkg/httplib"
 )
 
-type CreateSprintTaskCommentEndpoint struct{}
+type CreateSprintTaskEventEndpoint struct{}
 
-func (CreateSprintTaskCommentEndpoint) GetPath() string {
-	return "/api/v1/organizations/{orgId}/projects/{projectId}/sprints/{sprintId}/tasks/{taskId}/comment"
+func (CreateSprintTaskEventEndpoint) GetPath() string {
+	return "/api/v1/organizations/{orgId}/projects/{projectId}/sprints/{sprintId}/tasks/{taskId}/events"
 }
-func (CreateSprintTaskCommentEndpoint) GetMethod() string  { return http.MethodPost }
-func (CreateSprintTaskCommentEndpoint) GetSummary() string { return "Create a comment on a sprint task" }
+func (CreateSprintTaskEventEndpoint) GetMethod() string  { return http.MethodPost }
+func (CreateSprintTaskEventEndpoint) GetSummary() string { return "Create a comment on a sprint task" }
 
-func (CreateSprintTaskCommentEndpoint) Handle(
+func (CreateSprintTaskEventEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.CreateTaskCommentBody, pkg.None],
 ) httplib.Response[pkg.None] {
 	task := httplib.Resolve[db.Task](req.Ctx)

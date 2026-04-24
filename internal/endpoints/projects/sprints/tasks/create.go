@@ -14,10 +14,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type sprintPathParam struct {
-	SprintID string `path:"sprintId" validate:"required,uuid"`
-}
-
 type CreateSprintTaskEndpoint struct{}
 
 func (CreateSprintTaskEndpoint) GetPath() string {
@@ -27,29 +23,13 @@ func (CreateSprintTaskEndpoint) GetMethod() string  { return http.MethodPost }
 func (CreateSprintTaskEndpoint) GetSummary() string { return "Create a task in a sprint" }
 
 func (CreateSprintTaskEndpoint) Handle(
-	req httplib.Request[sprintPathParam, pkg.None, schemas.CreateSprintTaskBody, pkg.None],
+	req httplib.Request[pkg.None, pkg.None, schemas.CreateSprintTaskBody, pkg.None],
 ) httplib.Response[schemas.TaskResponse] {
+	sprint := httplib.Resolve[db.Sprint](req.Ctx)
 	project := httplib.Resolve[db.Project](req.Ctx)
 	me := httplib.Resolve[db.User](req.Ctx)
 
-	sprintID, err := dblib.ParseUUID(req.PathParams.SprintID)
-	if err != nil {
-		return httplib.ErrUnprocessable[schemas.TaskResponse]("Invalid sprint ID")
-	}
-
 	q := dblib.Queries()
-
-	sprint, err := q.GetSprintByID(req.Ctx, sprintID)
-	if err != nil {
-		if dblib.NoRowsErr(err) {
-			return httplib.ErrNotFound[schemas.TaskResponse]("Sprint not found")
-		}
-		return httplib.ErrInternal[schemas.TaskResponse](err)
-	}
-
-	if sprint.Project != project.ID {
-		return httplib.ErrNotFound[schemas.TaskResponse]("Sprint not found")
-	}
 
 	statusID, err := dblib.ParseUUID(req.Body.StatusID)
 	if err != nil {
@@ -102,7 +82,7 @@ func (CreateSprintTaskEndpoint) Handle(
 		}
 
 		task, err := tq.CreateTask(req.Ctx, db.CreateTaskParams{
-			Sprint:      sprintID,
+			Sprint:      sprint.ID,
 			Parent:      parentID,
 			CreatedBy:   me.ID,
 			Title:       req.Body.Title,
@@ -126,7 +106,7 @@ func (CreateSprintTaskEndpoint) Handle(
 	shortId := fmt.Sprintf("%s-%d", project.Code, result.number)
 
 	// Assign users if provided.
-	assignees := make([]schemas.AssigneeResponse, 0, len(req.Body.AssigneeIDs))
+	assignees := make([]schemas.TaskUserResponse, 0, len(req.Body.AssigneeIDs))
 	for _, raw := range req.Body.AssigneeIDs {
 		userID, err := dblib.ParseUUID(raw)
 		if err != nil {
@@ -135,16 +115,16 @@ func (CreateSprintTaskEndpoint) Handle(
 		if _, err = q.AssignTask(req.Ctx, db.AssignTaskParams{TaskID: task.ID, UserID: userID}); err != nil {
 			return httplib.ErrInternal[schemas.TaskResponse](err)
 		}
-		assignees = append(assignees, schemas.AssigneeResponse{ID: userID})
+		assignees = append(assignees, schemas.TaskUserResponse{ID: userID})
 	}
 
 	// Fetch full assignee names for the response.
 	if len(assignees) > 0 {
 		dbAssignees, err := q.ListTaskAssignees(req.Ctx, task.ID)
 		if err == nil {
-			assignees = make([]schemas.AssigneeResponse, len(dbAssignees))
+			assignees = make([]schemas.TaskUserResponse, len(dbAssignees))
 			for i, u := range dbAssignees {
-				assignees[i] = schemas.AssigneeResponse{ID: u.ID, Name: u.Name}
+				assignees[i] = schemas.TaskUserResponse{ID: u.ID, Name: u.Name}
 			}
 		}
 	}
@@ -166,9 +146,9 @@ func (CreateSprintTaskEndpoint) Handle(
 	}
 }
 
-func unmarshalSprintAssignees(raw interface{}) []schemas.AssigneeResponse {
+func unmarshalSprintAssignees(raw interface{}) []schemas.TaskUserResponse {
 	if raw == nil {
-		return []schemas.AssigneeResponse{}
+		return []schemas.TaskUserResponse{}
 	}
 	var b []byte
 	switch v := raw.(type) {
@@ -178,12 +158,12 @@ func unmarshalSprintAssignees(raw interface{}) []schemas.AssigneeResponse {
 		var err error
 		b, err = json.Marshal(v)
 		if err != nil {
-			return []schemas.AssigneeResponse{}
+			return []schemas.TaskUserResponse{}
 		}
 	}
-	var out []schemas.AssigneeResponse
+	var out []schemas.TaskUserResponse
 	if err := json.Unmarshal(b, &out); err != nil {
-		return []schemas.AssigneeResponse{}
+		return []schemas.TaskUserResponse{}
 	}
 	return out
 }

@@ -145,6 +145,41 @@ WHERE t.id           = $1
   AND p.deleted_at IS NULL
   AND m.deleted_at IS NULL;
 
+-- name: SprintTaskContext :one
+SELECT
+  sqlc.embed(s),
+  sqlc.embed(p),
+  sqlc.embed(m),
+  sqlc.embed(r),
+  sqlc.embed(o),
+  sqlc.embed(u)
+FROM sprints s
+JOIN projects p
+  ON p.id = s.project
+JOIN project_members m
+  ON m.project = p.id
+JOIN project_roles r
+  ON r.id = m.role
+JOIN organizations o
+  ON o.id = p.organization
+JOIN users u
+  ON u.id = m.user
+WHERE s.id           = $1
+  AND s.project      = $2
+  AND p.organization = $3
+  AND m.user         = $4
+  AND s.deleted_at IS NULL
+  AND p.deleted_at IS NULL
+  AND m.deleted_at IS NULL;
+
+-- name: GetTaskWithAuthor :one
+SELECT
+  sqlc.embed(t),
+  sqlc.embed(u)
+FROM tasks t
+JOIN users u ON u.id = t.created_by
+WHERE t.id         = $1
+  AND t.deleted_at IS NULL;
 
 -- name: GetTaskByPR :one
 select task

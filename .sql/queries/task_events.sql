@@ -109,28 +109,18 @@ where id = $1;
 select
     jsonb_build_object(
         'event', to_jsonb(te),
-
+        'created_at', te.created_at,
         'comment', to_jsonb(tec),
-
         'comment_changes', coalesce(cc.comment_changes, '[]'::jsonb),
-
         'git_push', to_jsonb(tegp),
-
         'pull_request_link', to_jsonb(tepr),
-
-        'pull_request', to_jsonb(pr),
-
+        'pull_request', to_jsonb(pr_table),
         'repository', to_jsonb(r),
-
         'pr_review', to_jsonb(prr),
-
         'comment_user', to_jsonb(u_comment),
-
         'pr_author', to_jsonb(u_pr_author),
-
         'review_author', to_jsonb(u_review_author)
     ) as event_payload
-
 from task_events te
 
 -- comment
@@ -155,12 +145,12 @@ left join task_event_prs tepr
     on tepr.event = te.id
    and tepr.deleted_at is null
 
-left join pull_requests pr
-    on pr.id = tepr.pr
-   and pr.deleted_at is null
+left join pull_requests pr_table
+    on pr_table.id = tepr.pr
+   and pr_table.deleted_at is null
 
 left join users u_pr_author
-    on u_pr_author.id = pr.author
+    on u_pr_author.id = pr_table.author
 
 -- PR review
 left join pr_reviews prr

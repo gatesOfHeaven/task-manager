@@ -3,6 +3,7 @@ package httplib
 import (
 	"fmt"
 	"net/http"
+	"runtime/debug"
 	"strings"
 	"task-manager/pkg"
 	"task-manager/pkg/loglib"
@@ -43,7 +44,10 @@ func NotFoundHandler(ctx *fasthttp.RequestCtx) {
 }
 
 func InternalServerErrorHandler(ctx *fasthttp.RequestCtx, err interface{}) {
-	loglib.Logger.Error().Interface("error", err).Msg("Internal server error")
+	loglib.Logger.Error().
+		Interface("error", err).
+		Str("stack", string(debug.Stack())).
+		Msg("Internal server error")
 	Response[pkg.None]{
 		StatusCode: http.StatusInternalServerError,
 		Message: ResponseMessage{
