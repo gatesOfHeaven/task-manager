@@ -45,7 +45,7 @@ func (p ReviewPipeline) Run(ctx context.Context, input Input) (Result, error) {
 
 	glService := gitlab.GitLabService{
 		BaseUrl:      repoCtx.Repository.GithostUrl,
-		PrivateToken: repoCtx.Repository.SecretKey,
+		PrivateToken: repoCtx.Repository.SecretKey.String,
 		RepoId:       repoCtx.Repository.InternalID,
 	}
 

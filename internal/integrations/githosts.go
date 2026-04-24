@@ -16,5 +16,8 @@ func RepositoryURL(repo db.Repository) string {
 }
 
 func IsRepositoryActive(repo db.Repository) bool {
+	if !repo.SecretExpiresAt.Valid {
+		return true
+	}
 	return repo.SecretExpiresAt.Time.After(time.Now())
 }

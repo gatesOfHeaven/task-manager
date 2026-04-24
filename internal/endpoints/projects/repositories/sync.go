@@ -34,6 +34,7 @@ func (SyncRepositoryEndpoint) Handle(
 			Data:       pkg.Zero[schemas.RepositoryResponse](),
 		}
 	}
+
 	params := db.UpdateRepositoryParams{
 		ID:              existing.ID,
 		GithostType:     existing.GithostType,
@@ -44,16 +45,41 @@ func (SyncRepositoryEndpoint) Handle(
 		SecretExpiresAt: existing.SecretExpiresAt,
 	}
 
-	s := gitlab.GitLabService{
-		BaseUrl:      existing.GithostUrl,
-		PrivateToken: existing.SecretKey,
-		RepoId:       existing.InternalID,
+	var s gitlab.GitLabService
+	isOAuth := !existing.SecretKey.Valid
+
+	if isOAuth {
+		me := httplib.Resolve[db.User](req.Ctx)
+		account, err := dblib.Queries().GetOAuthAccountByUserAndProvider(req.Ctx, db.GetOAuthAccountByUserAndProviderParams{
+			UserID:   me.ID,
+			Provider: "gitlab",
+		})
+		if err != nil {
+			if dblib.NoRowsErr(err) {
+				return httplib.ErrUnauthorized[schemas.RepositoryResponse]("gitlab-not-connected")
+			}
+			return httplib.ErrInternal[schemas.RepositoryResponse](err)
+		}
+		s = gitlab.GitLabService{
+			BaseUrl:    existing.GithostUrl,
+			OAuthToken: account.AccessToken,
+			RepoId:     existing.InternalID,
+		}
+	} else {
+		s = gitlab.GitLabService{
+			BaseUrl:      existing.GithostUrl,
+			PrivateToken: existing.SecretKey.String,
+			RepoId:       existing.InternalID,
+		}
 	}
+
 	repoInfo, err := s.FetchRepoInfoByID(existing.InternalID)
 	if err != nil {
 		if errors.As(err, &gitlab.InvalidPrivateTokenError{}) {
-			params.SecretExpiresAt = pgtype.Timestamptz{Time: time.Unix(0, 0), Valid: true}
-			_, _ = dblib.Queries().UpdateRepository(req.Ctx, params)
+			if !isOAuth {
+				params.SecretExpiresAt = pgtype.Timestamptz{Time: time.Unix(0, 0), Valid: true}
+				_, _ = dblib.Queries().UpdateRepository(req.Ctx, params)
+			}
 			return httplib.ErrForbidden[schemas.RepositoryResponse](err.Error())
 		}
 		if errors.As(err, &gitlab.ProjectNotFoundError{}) {

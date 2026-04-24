@@ -9,6 +9,7 @@ import (
 	"task-manager/internal/integrations/gitlab"
 	"task-manager/pkg/llmlib"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/stretchr/testify/require"
 )
 
@@ -38,7 +39,7 @@ func TestReviewPipeline_Run(t *testing.T) {
 				Repository: db.Repository{
 					InternalID: 11,
 					GithostUrl: "https://gitlab.com",
-					SecretKey:  "token",
+					SecretKey:  pgtype.Text{String: "token", Valid: true},
 				},
 				PullRequest: db.PullRequest{
 					ExternalPrNumber: 22,
@@ -121,7 +122,7 @@ func TestReviewPipeline_Run_ReviewerError(t *testing.T) {
 					Repository: db.Repository{
 						InternalID: 11,
 						GithostUrl: "https://gitlab.com",
-						SecretKey:  "token",
+						SecretKey:  pgtype.Text{String: "token", Valid: true},
 					},
 					PullRequest: db.PullRequest{
 						ExternalPrNumber: 22,

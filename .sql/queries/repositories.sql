@@ -8,7 +8,7 @@ insert into repositories (
     secret_key,
     secret_expires_at
 )
-values ($1, $2, $3, $4, $5, $6, $7)
+values ($1, $2, $3, $4, $5, sqlc.narg('secret_key'), sqlc.narg('secret_expires_at'))
 returning *;
 
 -- name: GetRepositoryByID :one

@@ -71,10 +71,12 @@ type RepositoryPathParams struct {
 // ── Repository request bodies ───────────────────────────────────────────────
 
 type CreateRepositoryBody struct {
-	GitHostType    string `json:"gitHostType"     validate:"required,oneof=gitlab github"`
-	GitHostURL     string `json:"gitHostUrl"      validate:"required,url"`
-	SecretKey      string `json:"secretKey"       validate:"required"`
-	ExpirationDate string `json:"expirationDate"  validate:"required"`
+	AuthType        string `json:"authType"        validate:"required,oneof=oauth pat"`
+	GitHostType     string `json:"gitHostType"     validate:"required,oneof=gitlab github"`
+	GitLabProjectID int32  `json:"gitlabProjectId" validate:"omitempty"`
+	GitHostURL      string `json:"gitHostUrl"      validate:"omitempty,url"`
+	SecretKey       string `json:"secretKey"       validate:"omitempty"`
+	ExpirationDate  string `json:"expirationDate"  validate:"omitempty"`
 }
 
 type UpdateRepositoryBody struct {
@@ -149,12 +151,13 @@ type ProjectMemberMeResponse struct {
 
 type RepositoryResponse struct {
 	ID              pgtype.UUID        `json:"id"`
-	Name 		    string             `json:"name"`
-	URL 		    string             `json:"url"`
+	Name            string             `json:"name"`
+	URL             string             `json:"url"`
 	Project         pgtype.UUID        `json:"project"`
 	GitHostType     db.GithostType     `json:"gitHostType"`
 	GitHostURL      string             `json:"gitHostUrl"`
 	InternalID      int32              `json:"internalId"`
+	AuthType        string             `json:"authType"`
 	IsActive        bool               `json:"isActive"`
 	SecretExpiresAt pgtype.Timestamptz `json:"secretExpiresAt"`
 	CreatedAt       pgtype.Timestamptz `json:"createdAt"`

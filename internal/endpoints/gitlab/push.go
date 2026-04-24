@@ -43,7 +43,7 @@ func (WebhooksPushEndpoint) Handle(
 		InternalID:  int32(req.Body.ProjectID),
 		GithostType: db.GithostTypeGitlab,
 		GithostUrl:  req.Headers.Host,
-		SecretKey:   req.Headers.Secret,
+		SecretKey:   dblib.NullText(req.Headers.Secret),
 	})
 	if err != nil {
 		if dblib.NoRowsErr(err) {

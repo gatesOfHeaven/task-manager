@@ -51,3 +51,4 @@ func ClearRefreshTokenCookie(ctx *fasthttp.RequestCtx) {
 	c.SetMaxAge(-1)
 	ctx.Response.Header.SetCookie(&c)
 }
+
