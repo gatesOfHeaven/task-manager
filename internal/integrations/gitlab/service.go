@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"task-manager/pkg/envlib"
+	"task-manager/pkg/httplib"
 )
 
 const WEBHOOK_SECRET_HEADER = "X-GitLab-Secret"
@@ -83,7 +84,7 @@ func (s GitLabService) createWebhook(reqBody createProjectHookReqBody) (projectH
 	reqBody.Description = WEBHOOK_DESCRIPTION
 	reqBody.CustomHeaders = []keyValuePair{
 		{Key: WEBHOOK_SECRET_HEADER, Value: s.PrivateToken},
-		{Key: WEBHOOK_HOST_HEADER,   Value: s.BaseUrl},
+		{Key: WEBHOOK_HOST_HEADER, Value: s.BaseUrl},
 	}
 	return gitLabClient[projectHookSchema]{
 		URI:    fmt.Sprintf("projects/%d/hooks", s.RepoId),
@@ -108,4 +109,108 @@ func (s GitLabService) deleteWebhook(hookId int) (bool, error) {
 		s:      s,
 	}.Do()
 	return res.StatusCode == http.StatusNoContent || res.StatusCode == http.StatusNotFound, err
+}
+
+func (s GitLabService) fetchMergeRequestMetadata(repoID int32, iid int32) (mergeRequestMetadataSchema, error) {
+	return gitLabClient[mergeRequestMetadataSchema]{
+		URI:    fmt.Sprintf("projects/%d/merge_requests/%d", repoID, iid),
+		Method: http.MethodGet,
+		s:      s,
+	}.DoWithoutMetadata()
+}
+
+func (s GitLabService) fetchMergeRequestDiffs(repoID int32, iid int32) ([]mergeRequestDiffSchema, error) {
+	return gitLabClient[[]mergeRequestDiffSchema]{
+		URI:    fmt.Sprintf("projects/%d/merge_requests/%d/diffs", repoID, iid),
+		Method: http.MethodGet,
+		s:      s,
+	}.DoWithoutMetadata()
+}
+
+func (s GitLabService) FetchMergeRequestMetadata(repoID int32, iid int32) (MergeRequestMetadata, error) {
+	mr, err := s.fetchMergeRequestMetadata(repoID, iid)
+	if err != nil {
+		return MergeRequestMetadata{}, err
+	}
+
+	return MergeRequestMetadata{
+		ProjectID:       mr.ProjectID,
+		MergeRequestIID: mr.IID,
+		Title:           mr.Title,
+		Description:     mr.Description,
+		SourceBranch:    mr.SourceBranch,
+		TargetBranch:    mr.TargetBranch,
+		State:           mr.State,
+		Draft:           mr.Draft,
+		WebURL:          mr.WebURL,
+		AuthorName:      mr.Author.Name,
+		AuthorUsername:  mr.Author.Username,
+		UpdatedAt:       mr.UpdatedAt,
+		CreatedAt:       mr.CreatedAt,
+	}, nil
+}
+
+func (s GitLabService) FetchMergeRequestDiffFiles(repoID int32, iid int32) ([]MergeRequestDiffFile, error) {
+	diffs, err := s.fetchMergeRequestDiffs(repoID, iid)
+	if err != nil {
+		return nil, err
+	}
+
+	files := make([]MergeRequestDiffFile, 0, len(diffs))
+	for _, d := range diffs {
+		files = append(files, MergeRequestDiffFile{
+			OldPath:       d.OldPath,
+			NewPath:       d.NewPath,
+			NewFile:       d.NewFile,
+			RenamedFile:   d.RenamedFile,
+			DeletedFile:   d.DeletedFile,
+			GeneratedFile: d.GeneratedFile,
+			Collapsed:     d.Collapsed,
+			TooLarge:      d.TooLarge,
+			Diff:          d.Diff,
+		})
+	}
+
+	return files, nil
+}
+
+func (s GitLabService) FetchMergeRequestRawDiff(repoID int32, iid int32) (string, error) {
+	rawDiff, _, err := httplib.DoRaw(
+		http.MethodGet,
+		fmt.Sprintf("%s/api/v4/projects/%d/merge_requests/%d/raw_diffs", s.BaseUrl, repoID, iid),
+		map[string]string{
+			"Content-Type":  "application/json",
+			"Accept":        "text/plain",
+			"Private-Token": s.PrivateToken,
+		},
+	)
+	return rawDiff, err
+}
+
+func (s GitLabService) FetchMergeRequestContext(repoID int32, iid int32) (MergeRequestContext, error) {
+	meta, err := s.FetchMergeRequestMetadata(repoID, iid)
+	if err != nil {
+		return MergeRequestContext{}, err
+	}
+
+	files, err := s.FetchMergeRequestDiffFiles(repoID, iid)
+	if err != nil {
+		return MergeRequestContext{}, err
+	}
+
+	rawDiff, err := s.FetchMergeRequestRawDiff(repoID, iid)
+	if err != nil {
+		return MergeRequestContext{}, err
+	}
+
+	return MergeRequestContext{
+		ProjectID:       meta.ProjectID,
+		MergeRequestIID: meta.MergeRequestIID,
+		Title:           meta.Title,
+		SourceBranch:    meta.SourceBranch,
+		TargetBranch:    meta.TargetBranch,
+		Overflow:        false,
+		Files:           files,
+		RawDiff:         rawDiff,
+	}, nil
 }

@@ -101,6 +101,41 @@ func (c Client[T]) Do() (Response[T], error) {
 	return response, err
 }
 
+func DoRaw(method, uri string, headers map[string]string) (string, int, error) {
+	client := &fasthttp.Client{}
+	req := fasthttp.AcquireRequest()
+	res := fasthttp.AcquireResponse()
+	defer fasthttp.ReleaseRequest(req)
+	defer fasthttp.ReleaseResponse(res)
+
+	req.SetRequestURI(uri)
+	req.Header.SetMethod(method)
+	for k, v := range headers {
+		req.Header.Set(k, v)
+	}
+
+	requestErr := client.Do(req, res)
+	statusCode := res.StatusCode()
+
+	loglib.Logger.Debug().
+		Str("curl", fmt.Sprintf("curl -X '%s' '%s'", method, uri)).
+		Int("statusCode", statusCode).
+		Bytes("responseBody", res.Body()).
+		Bytes("responseHeaders", res.Header.Header()).
+		Err(requestErr).
+		Msg("HTTP raw request completed")
+
+	if requestErr != nil {
+		return "", statusCode, requestErr
+	}
+
+	if statusCode >= 400 {
+		return "", statusCode, fmt.Errorf("HTTP request failed with status code %d: %s", statusCode, string(res.Body()))
+	}
+
+	return string(res.Body()), statusCode, nil
+}
+
 func (c Client[T]) asCURL() string {
 	cmd := fmt.Sprintf("curl -X '%s' '%s'", c.Method, c.URI)
 	for k, v := range c.Headers {

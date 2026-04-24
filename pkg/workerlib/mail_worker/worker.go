@@ -1,4 +1,4 @@
-package workerlib
+package mail_worker
 
 import (
 	"context"

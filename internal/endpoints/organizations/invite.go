@@ -14,7 +14,7 @@ import (
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/redislib"
-	"task-manager/pkg/workerlib"
+	"task-manager/pkg/workerlib/mail_worker"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -80,8 +80,8 @@ func (SendInviteEndpoint) Handle(
 	}
 
 	// Enqueue invite email
-	job := workerlib.Job{
-		Type:    workerlib.JobTypeSendInviteEmail,
+	job := mail_worker.Job{
+		Type:    mail_worker.JobTypeSendInviteEmail,
 		UserID:  invitee.ID.String(),
 		Email:   invitee.Email,
 		Name:    invitee.Name,
@@ -90,7 +90,7 @@ func (SendInviteEndpoint) Handle(
 		Attempt: 0,
 	}
 	payload, _ := json.Marshal(job)
-	redislib.Client.LPush(ctx, workerlib.MailQueueKey, string(payload))
+	redislib.Client.LPush(ctx, mail_worker.MailQueueKey, string(payload))
 
 	return httplib.Response[pkg.None]{
 		StatusCode: http.StatusCreated,
