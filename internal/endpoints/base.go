@@ -5,11 +5,14 @@ import (
 	"task-manager/internal/endpoints/auth"
 	"task-manager/internal/endpoints/gitlab"
 	"task-manager/internal/endpoints/organizations"
+	organalytics "task-manager/internal/endpoints/organizations/analytics"
 	orgmembers "task-manager/internal/endpoints/organizations/members"
 	orgroles "task-manager/internal/endpoints/organizations/roles"
 	"task-manager/internal/endpoints/permissions"
 	"task-manager/internal/endpoints/projects"
+	projanalytics "task-manager/internal/endpoints/projects/analytics"
 	projmembers "task-manager/internal/endpoints/projects/members"
+	projprs "task-manager/internal/endpoints/projects/pull_requests"
 	projrepos "task-manager/internal/endpoints/projects/repositories"
 	projroles "task-manager/internal/endpoints/projects/roles"
 	"task-manager/internal/endpoints/projects/sprints"
@@ -22,6 +25,7 @@ import (
 	usertaskattachments "task-manager/internal/endpoints/users/tasks/attachments"
 	"task-manager/internal/middlewares"
 	"task-manager/pkg/httplib"
+	"time"
 
 	"github.com/fasthttp/router"
 )
@@ -83,6 +87,10 @@ func Init(r *router.Router) {
 	set(r, projrepos.GetRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
 	set(r, projrepos.UpdateRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryUpdate))
 	set(r, projrepos.DeleteRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryDelete))
+	set(r, projrepos.SyncRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryUpdate), middlewares.RateLimiterMiddleware(1, time.Minute))
+
+	// ── Project Pull Requests ─────────────────────────────────────────────────
+	set(r, projprs.TriggerAIReviewEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))
 
 	// ── Project Members ───────────────────────────────────────────────────────
 	set(r, projmembers.CreateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))
@@ -156,6 +164,17 @@ func Init(r *router.Router) {
 	set(r, usertaskattachments.PresignPersonalTaskAttachmentEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, usertaskattachments.ConfirmPersonalTaskAttachmentEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, usertaskattachments.ListPersonalTaskAttachmentsEndpoint{}, middlewares.AuthInDBMiddleware)
+
+	// ── Org Analytics ─────────────────────────────────────────────────────────────
+	set(r, organalytics.OrgOverviewEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgStatistics))
+	set(r, organalytics.OrgProjectsSummaryEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgStatistics))
+	set(r, organalytics.OrgMembersActivityEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgStatistics))
+
+	// ── Project Analytics ─────────────────────────────────────────────────────────
+	set(r, projanalytics.ProjectOverviewEndpoint{}, middlewares.AnalyticsProjectPermissionMiddleware)
+	set(r, projanalytics.ProjectSprintsEndpoint{}, middlewares.AnalyticsProjectPermissionMiddleware)
+	set(r, projanalytics.ProjectTaskTimeSeriesEndpoint{}, middlewares.AnalyticsProjectPermissionMiddleware)
+	set(r, projanalytics.ProjectTeamActivityEndpoint{}, middlewares.AnalyticsProjectPermissionMiddleware)
 }
 
 func set[P, Q, B, H, R any](r *router.Router, endpoint httplib.Endpoint[P, Q, B, H, R], mws ...httplib.Middleware) {

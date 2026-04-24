@@ -1,4 +1,4 @@
-package workerlib
+package mail_worker
 
 import (
 	"context"
@@ -64,11 +64,12 @@ func handleSendInviteEmail(job Job) error {
 }
 
 func handleFailure(job Job, err error) {
+	ctx := context.Background()
 	job.Attempt++
 
 	if job.Attempt >= maxAttempts {
 		payload, _ := json.Marshal(job)
-		redislib.Client.LPush(context.Background(), MailDeadLetterKey, string(payload))
+		redislib.Client.LPush(ctx, MailDeadLetterKey, string(payload))
 		loglib.Logger.Error().Msgf("mail worker: job dead-lettered after %d attempts: %v | job: %s", maxAttempts, err, string(payload))
 		return
 	}
@@ -78,5 +79,5 @@ func handleFailure(job Job, err error) {
 	time.Sleep(sleep)
 
 	payload, _ := json.Marshal(job)
-	redislib.Client.LPush(context.Background(), MailQueueKey, string(payload))
+	redislib.Client.LPush(ctx, MailQueueKey, string(payload))
 }

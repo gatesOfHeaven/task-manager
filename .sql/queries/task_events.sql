@@ -100,6 +100,11 @@ select
 from inserted_comment
 join updated_task on true;
 
+-- name: GetTaskEventByID :one
+select *
+from task_events
+where id = $1;
+
 -- name: GetTaskEventsByTask :many
 select
     jsonb_build_object(

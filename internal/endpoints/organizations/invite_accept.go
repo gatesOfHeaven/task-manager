@@ -1,7 +1,6 @@
 package organizations
 
 import (
-	"context"
 	"net/http"
 	"time"
 
@@ -21,7 +20,7 @@ func (AcceptInviteEndpoint) GetSummary() string { return "Accept an organization
 func (AcceptInviteEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.AcceptInviteBody, pkg.None],
 ) httplib.Response[pkg.None] {
-	ctx := context.Background()
+	ctx := req.Ctx
 	q := dblib.Queries()
 
 	invite, err := q.GetOrgInviteByToken(ctx, req.Body.Token)

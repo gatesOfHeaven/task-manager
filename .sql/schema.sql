@@ -416,7 +416,8 @@ create table task_event_prs (
 
 create table pr_reviews (
     id          uuid                  primary key default gen_random_uuid(),
-    event       uuid                  not null references task_events(id) on delete cascade,
+    event       uuid                  references task_events(id) on delete cascade,
+    pr          uuid                  not null references pull_requests(id) on delete cascade,
     author      uuid                  references users(id) on delete set null,
     author_type pr_review_author_type not null,
     state       pr_review_state       not null,
@@ -568,6 +569,7 @@ CREATE TABLE task_attachments (
     filename     text        NOT NULL,
     content_type text        NOT NULL,
     minio_key    text        NOT NULL UNIQUE,
+    file_size    bigint      NOT NULL,
     status       text        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed')),
     created_at   timestamptz NOT NULL DEFAULT now()
 );

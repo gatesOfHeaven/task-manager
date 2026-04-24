@@ -28,6 +28,7 @@ var enumTypes = []string{
 }
 
 func Init() {
+	ctx := context.Background()
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		dsn = envlib.DbConfig.GetConnectionString()
@@ -48,12 +49,12 @@ func Init() {
 		return nil
 	}
 
-	conn, err := pgxpool.NewWithConfig(context.Background(), config)
+	conn, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
 		loglib.Logger.Fatal().Err(err).Msg("Failed to connect to database")
 	}
 
-	if err := conn.Ping(context.Background()); err != nil {
+	if err := conn.Ping(ctx); err != nil {
 		loglib.Logger.Fatal().Err(err).Str("dsn", dsn).Msg("Database ping failed")
 	}
 

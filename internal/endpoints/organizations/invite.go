@@ -1,7 +1,6 @@
 package organizations
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -15,7 +14,7 @@ import (
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/redislib"
-	"task-manager/pkg/workerlib"
+	"task-manager/pkg/workerlib/mail_worker"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -30,7 +29,7 @@ func (SendInviteEndpoint) GetSummary() string { return "Invite a registered user
 func (SendInviteEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, schemas.InviteBody, pkg.None],
 ) httplib.Response[pkg.None] {
-	ctx := context.Background()
+	ctx := req.Ctx
 	q := dblib.Queries()
 	org := httplib.Resolve[db.Organization](req.Ctx)
 
@@ -81,8 +80,8 @@ func (SendInviteEndpoint) Handle(
 	}
 
 	// Enqueue invite email
-	job := workerlib.Job{
-		Type:    workerlib.JobTypeSendInviteEmail,
+	job := mail_worker.Job{
+		Type:    mail_worker.JobTypeSendInviteEmail,
 		UserID:  invitee.ID.String(),
 		Email:   invitee.Email,
 		Name:    invitee.Name,
@@ -91,7 +90,7 @@ func (SendInviteEndpoint) Handle(
 		Attempt: 0,
 	}
 	payload, _ := json.Marshal(job)
-	redislib.Client.LPush(ctx, workerlib.MailQueueKey, string(payload))
+	redislib.Client.LPush(ctx, mail_worker.MailQueueKey, string(payload))
 
 	return httplib.Response[pkg.None]{
 		StatusCode: http.StatusCreated,

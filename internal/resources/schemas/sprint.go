@@ -5,15 +5,15 @@ import "github.com/jackc/pgx/v5/pgtype"
 type CreateSprintBody struct {
 	Name        string `json:"name"        validate:"required"`
 	Description string `json:"description"`
-	StartDate   string `json:"start_date"  validate:"required"`
-	EndDate     string `json:"end_date"    validate:"required"`
+	StartDate   string `json:"startDate"   validate:"required"`
+	EndDate     string `json:"endDate"     validate:"required"`
 }
 
 type UpdateSprintBody struct {
 	Name        string `json:"name"`
 	Description string `json:"description"`
-	StartDate   string `json:"start_date"`
-	EndDate     string `json:"end_date"`
+	StartDate   string `json:"startDate"`
+	EndDate     string `json:"endDate"`
 }
 
 type SprintPathParams struct {
@@ -27,8 +27,8 @@ type SprintResponse struct {
 	Project     pgtype.UUID        `json:"project"`
 	Name        string             `json:"name"`
 	Description pgtype.Text        `json:"description"`
-	StartDate   pgtype.Timestamptz `json:"start_date"`
-	EndDate     pgtype.Timestamptz `json:"end_date"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+	StartDate   pgtype.Timestamptz `json:"startDate"`
+	EndDate     pgtype.Timestamptz `json:"endDate"`
+	CreatedAt   pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt   pgtype.Timestamptz `json:"updatedAt"`
 }

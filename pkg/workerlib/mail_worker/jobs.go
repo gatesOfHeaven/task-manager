@@ -1,4 +1,4 @@
-package workerlib
+package mail_worker
 
 const (
 	JobTypeSendVerificationEmail = "send_verification_email"

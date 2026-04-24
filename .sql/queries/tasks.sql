@@ -144,3 +144,9 @@ WHERE t.id           = $1
   AND s.deleted_at IS NULL
   AND p.deleted_at IS NULL
   AND m.deleted_at IS NULL;
+
+
+-- name: GetTaskByPR :one
+select task
+from pull_requests
+where id = $1;

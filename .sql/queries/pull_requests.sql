@@ -12,3 +12,10 @@ join projects p
 join tasks t
   on t.id = pr.task and t.project = p.id
 where pr.id = $1;
+
+-- name: GetPullRequestByRepositoryAndNumber :one
+select *
+from pull_requests
+where repository = $1
+  and external_pr_number = $2
+  and deleted_at is null;
