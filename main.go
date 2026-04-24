@@ -11,6 +11,8 @@ import (
 	"task-manager/pkg/redislib"
 	"task-manager/pkg/storagelib"
 	"task-manager/pkg/workerlib"
+	"task-manager/pkg/workerlib/ai_review_worker"
+	"task-manager/pkg/workerlib/mail_worker"
 
 	"github.com/fasthttp/router"
 	"github.com/valyala/fasthttp"
@@ -25,8 +27,9 @@ func main() {
 	redislib.Init()
 	mailerlib.Init()
 	storagelib.Init()
-	go workerlib.Start()
+	go mail_worker.Start()
 	go workerlib.StartAttachmentCleanup()
+	ai_review_worker.InitAndStartWorker()
 
 	r.NotFound = httplib.NotFoundHandler
 	r.MethodNotAllowed = httplib.NotFoundHandler

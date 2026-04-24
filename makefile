@@ -4,7 +4,7 @@
 
 APP_NAME     = task-manager
 MIGRATIONS   = ./.sql/migrations
-DB_URL      ?= postgresql://$(DB_USERNAME):$(DB_PASSWORD)@localhost:$(DB_PORT)/$(DB_NAME)?sslmode=disable
+DB_URL      ?= postgresql://$(DB_USERNAME):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=disable
 
 -include .env
 export
@@ -14,7 +14,7 @@ export
 # -----------------------------
 
 ## Create a new migration: make migrate-create name=<migration_name>
-migrate-1:
+migrate-create:
 	migrate create -ext sql -dir $(MIGRATIONS) -seq $(name)
 
 ## Apply all pending migrations
@@ -57,6 +57,9 @@ run:
 ## Build binary locally
 build:
 	go build -o bin/main .
+
+test:
+	go test -v ./...
 
 # -----------------------------
 # Docker

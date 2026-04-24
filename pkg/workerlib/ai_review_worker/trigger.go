@@ -1,0 +1,54 @@
+package ai_review_worker
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"sync"
+	"task-manager/pkg/llmlib"
+	"task-manager/pkg/redislib"
+)
+
+var (
+	handlerOnce sync.Once
+	handler     Handler
+)
+
+func getHandler() Handler {
+	handlerOnce.Do(func() {
+		persister := NewSQLCPersister()
+		pipeline := ReviewPipeline{
+			Persister: persister,
+			Reviewer:  llmlib.NewMockReviewExecutor(), // TODO: Replace with real executor when available
+		}
+		handler = NewHandler(pipeline, persister)
+	})
+	return handler
+}
+
+// TriggerAIReview is the entrypoint to trigger an AI review for a Pull Request.
+// It enqueues a job into Redis to be processed by the AI review worker.
+func TriggerAIReview(ctx context.Context, prID string) error {
+	job := Job{
+		Type: JobTypeAIReview,
+		PRID: prID,
+	}
+
+	payload, err := json.Marshal(job)
+	if err != nil {
+		return fmt.Errorf("marshal ai review job: %w", err)
+	}
+
+	if err := redislib.Client.LPush(ctx, AIReviewQueueKey, string(payload)).Err(); err != nil {
+		return fmt.Errorf("enqueue ai review job: %w", err)
+	}
+
+	return nil
+}
+
+// InitAndStartWorker initializes the singleton handler and starts the workers.
+func InitAndStartWorker() {
+	h := getHandler()
+	go StartReviewWorker(h)
+	go StartEventBackfillWorker(h)
+}
