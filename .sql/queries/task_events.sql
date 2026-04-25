@@ -40,9 +40,10 @@ insert into task_event_git_pushes (
     git_user_name,
     git_user_username,
     git_user_email,
-    git_user_avatar_url
+    git_user_avatar_url,
+    branch
 )
-select inserted_event.id, $2, $3, $4, $5, $6, $7, $8, $9, $10
+select inserted_event.id, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11
 from inserted_event;
 
 -- name: CreatePullRequest :exec
@@ -57,9 +58,10 @@ with inserted_event as (
         author,
         task,
         name,
-        state
+        state,
+        branch
     )
-    select $2, $3, $4, inserted_event.task, $5, $6
+    select $2, $3, $4, inserted_event.task, $5, $6, $7
     from inserted_event
     returning *
 )
@@ -67,6 +69,31 @@ insert into task_event_prs (event, pr)
 select inserted_event.id, inserted_pull_request.id
 from inserted_event
 join inserted_pull_request on true;
+
+-- name: CreatePullRequestReturning :one
+with inserted_event as (
+    insert into task_events (task, type)
+    values ($1, 'pr:opened')
+    returning *
+), inserted_pull_request as (
+    insert into pull_requests (
+        repository,
+        external_pr_number,
+        author,
+        task,
+        name,
+        state,
+        branch
+    )
+    select $2, $3, $4, inserted_event.task, $5, $6, $7
+    from inserted_event
+    returning *
+)
+insert into task_event_prs (event, pr)
+select inserted_event.id, inserted_pull_request.id
+from inserted_event
+join inserted_pull_request on true
+returning (select id from inserted_pull_request);
 
 -- name: ReviewPullRequest :exec
 with inserted_event as (
@@ -110,6 +137,25 @@ select
     updated_task.new_status::text
 from inserted_comment
 join updated_task on true;
+
+-- name: ListTaskPullRequests :many
+select
+    pr.id,
+    pr.repository,
+    pr.external_pr_number,
+    pr.name,
+    pr.state,
+    pr.branch,
+    pr.created_at,
+    r.githost_url,
+    r.internal_id as repository_internal_id
+from pull_requests pr
+join repositories r
+    on r.id = pr.repository
+   and r.deleted_at is null
+where pr.task       = $1
+  and pr.deleted_at is null
+order by pr.created_at desc;
 
 -- name: GetTaskEventByID :one
 select *

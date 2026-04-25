@@ -3,6 +3,8 @@ package gitlab
 import (
 	"fmt"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -29,6 +31,111 @@ func (e WebhooksMergeRequestEndpoint) Handle(
 		RawJSON("body", fmt.Appendf(nil, "%v", req.Body)).
 		Msg("Received merge request webhook")
 
+	q := dblib.Queries()
+
+	switch req.Body.ObjectAttributes.Action {
+	case "open":
+		return handleMROpen(req, q)
+	case "close", "merge":
+		return handleMRClose(req, q)
+	case "approval", "unapproval":
+		return handleMRReview(req, q)
+	default:
+		loglib.Logger.Info().
+			Str("action", req.Body.ObjectAttributes.Action).
+			Msg("Pull request event received with unsupported action")
+	}
+	return httplib.Response[pkg.None]{StatusCode: http.StatusNoContent}
+}
+
+func handleMROpen(
+	req httplib.Request[pkg.None, pkg.None, schemas.MergeRequestEventReqBody, schemas.GitlabEventReqHeaders],
+	q *db.Queries,
+) httplib.Response[pkg.None] {
+	branch := req.Body.ObjectAttributes.SourceBranch
+
+	taskCodePattern := regexp.MustCompile(`(?:^|/)([A-Za-z0-9]+)-(\d+)/`)
+	matches := taskCodePattern.FindStringSubmatch(branch + "/")
+	if matches == nil {
+		loglib.Logger.Warn().
+			Str("branch", branch).
+			Msg("MR source branch does not match task code pattern")
+		return httplib.ErrUnprocessable[pkg.None]("Branch name does not match task code pattern")
+	}
+	projectCode := matches[1]
+	taskNumber, _ := strconv.Atoi(matches[2])
+
+	taskUUID, err := q.GetTaskByProjectCodeAndNumber(req.Ctx, db.GetTaskByProjectCodeAndNumberParams{
+		Code:       projectCode,
+		TaskNumber: dblib.NullInt4(int32(taskNumber)),
+	})
+	if err != nil {
+		if dblib.NoRowsErr(err) {
+			loglib.Logger.Warn().
+				Str("branch", branch).
+				Str("projectCode", projectCode).
+				Int("taskNumber", taskNumber).
+				Msg("No matching task found for MR source branch")
+			return httplib.ErrNotFound[pkg.None]("Task not found")
+		}
+		loglib.Logger.Error().Err(err).Msg("Failed to query task for merge request webhook")
+		return httplib.ErrInternal[pkg.None](err)
+	}
+
+	repoCtx, err := q.RepositoryEventContext(req.Ctx, db.RepositoryEventContextParams{
+		InternalID:  int32(req.Body.ObjectAttributes.SourceProjectID),
+		GithostType: db.GithostTypeGitlab,
+		GithostUrl:  req.Headers.Host,
+		SecretKey:   dblib.NullText(req.Headers.Secret),
+	})
+	if err != nil {
+		if dblib.NoRowsErr(err) {
+			loglib.Logger.Warn().
+				Str("host", req.Headers.Host).
+				Int("sourceProjectId", req.Body.ObjectAttributes.SourceProjectID).
+				Msg("No matching repository found for merge request webhook")
+			return httplib.ErrNotFound[pkg.None]("Repository not found")
+		}
+		loglib.Logger.Error().Err(err).Msg("Failed to query repository for merge request webhook")
+		return httplib.ErrInternal[pkg.None](err)
+	}
+
+	author, err := q.GetUserWithProjectMembershipByEmail(req.Ctx, db.GetUserWithProjectMembershipByEmailParams{
+		Email: req.Body.User.Email,
+		ID:    repoCtx.Project.ID,
+	})
+	if err != nil {
+		if dblib.NoRowsErr(err) {
+			loglib.Logger.Warn().
+				Str("email", req.Body.User.Email).
+				Str("projectId", repoCtx.Project.ID.String()).
+				Msg("No matching user found for email in merge request open webhook")
+			return httplib.ErrNotFound[pkg.None]("User not found")
+		}
+		loglib.Logger.Error().Err(err).Msg("Failed to query user for merge request open webhook")
+		return httplib.ErrInternal[pkg.None](err)
+	}
+
+	err = q.CreatePullRequest(req.Ctx, db.CreatePullRequestParams{
+		Task:             taskUUID,
+		Repository:       repoCtx.Repository.ID,
+		ExternalPrNumber: int32(req.Body.ObjectAttributes.IID),
+		Author:           author.User.ID,
+		Name:             req.Body.ObjectAttributes.Title,
+		State:            req.Body.ObjectAttributes.State,
+		Branch:           branch,
+	})
+	if err != nil {
+		loglib.Logger.Error().Err(err).Msg("Failed to create pull request for merge request open webhook")
+		return httplib.ErrInternal[pkg.None](err)
+	}
+	return httplib.Response[pkg.None]{StatusCode: http.StatusNoContent}
+}
+
+func handleMRClose(
+	req httplib.Request[pkg.None, pkg.None, schemas.MergeRequestEventReqBody, schemas.GitlabEventReqHeaders],
+	q *db.Queries,
+) httplib.Response[pkg.None] {
 	prID := strings.TrimPrefix(strings.Split(req.Body.ObjectAttributes.Title, "]")[0], "[")
 	prUUID, err := dblib.ParseUUID(prID)
 	if err != nil {
@@ -38,7 +145,43 @@ func (e WebhooksMergeRequestEndpoint) Handle(
 			Msg("Failed to parse pull request ID from GitLab merge request webhook title")
 		return httplib.ErrUnprocessable[pkg.None]("Invalid pull request ID in title")
 	}
-	q := dblib.Queries()
+
+	prCtx, err := q.PullRequestEventContext(req.Ctx, prUUID)
+	if err != nil {
+		if dblib.NoRowsErr(err) {
+			loglib.Logger.Info().
+				Str("prId", prID).
+				Msg("Pull request was created outside of StackView system")
+			return httplib.Response[pkg.None]{StatusCode: http.StatusNoContent}
+		}
+		loglib.Logger.Error().Err(err).Msg("Failed to query pull request for merge request close webhook")
+		return httplib.ErrInternal[pkg.None](err)
+	}
+
+	if err := q.UpdatePullRequestState(req.Ctx, db.UpdatePullRequestStateParams{
+		ID:    prCtx.PullRequest.ID,
+		State: req.Body.ObjectAttributes.State,
+	}); err != nil {
+		loglib.Logger.Error().Err(err).Msg("Failed to update pull request state for merge request close webhook")
+		return httplib.ErrInternal[pkg.None](err)
+	}
+	return httplib.Response[pkg.None]{StatusCode: http.StatusNoContent}
+}
+
+func handleMRReview(
+	req httplib.Request[pkg.None, pkg.None, schemas.MergeRequestEventReqBody, schemas.GitlabEventReqHeaders],
+	q *db.Queries,
+) httplib.Response[pkg.None] {
+	prID := strings.TrimPrefix(strings.Split(req.Body.ObjectAttributes.Title, "]")[0], "[")
+	prUUID, err := dblib.ParseUUID(prID)
+	if err != nil {
+		loglib.Logger.Warn().
+			Str("prId", prID).
+			Str("prTitle", req.Body.ObjectAttributes.Title).
+			Msg("Failed to parse pull request ID from GitLab merge request webhook title")
+		return httplib.ErrUnprocessable[pkg.None]("Invalid pull request ID in title")
+	}
+
 	prCtx, err := q.PullRequestEventContext(req.Ctx, prUUID)
 	if err != nil {
 		if dblib.NoRowsErr(err) {
@@ -55,56 +198,49 @@ func (e WebhooksMergeRequestEndpoint) Handle(
 		return httplib.ErrInternal[pkg.None](err)
 	}
 
-	switch req.Body.ObjectAttributes.Action {
-	case "approval", "unapproval":
-		loglib.Logger.Info().
-			Str("action", req.Body.ObjectAttributes.Action).
-			Str("user", req.Body.User.Username).
-			Str("userEmail", req.Body.User.Email).
-			Msg("Pull request decided by user")
+	loglib.Logger.Info().
+		Str("action", req.Body.ObjectAttributes.Action).
+		Str("user", req.Body.User.Username).
+		Str("userEmail", req.Body.User.Email).
+		Msg("Pull request decided by user")
 
-		author, err := q.GetUserWithProjectMembershipByEmail(req.Ctx, db.GetUserWithProjectMembershipByEmailParams{
-			Email: req.Body.User.Email,
-			ID:    prCtx.Project.ID,
-		})
-		if err != nil {
-			if dblib.NoRowsErr(err) {
-				loglib.Logger.Warn().
-					Str("email", req.Body.User.Email).
-					Str("projectId", prCtx.Project.ID.String()).
-					Msg("No matching user found for email in merge request webhook")
-				return httplib.ErrNotFound[pkg.None]("User not found")
-			}
-			loglib.Logger.Error().Err(err).
-				Str("prId", prID).
-				Str("prTitle", req.Body.ObjectAttributes.Title).
-				Msg("Failed to query user for merge request webhook")
-			return httplib.ErrInternal[pkg.None](err)
+	author, err := q.GetUserWithProjectMembershipByEmail(req.Ctx, db.GetUserWithProjectMembershipByEmailParams{
+		Email: req.Body.User.Email,
+		ID:    prCtx.Project.ID,
+	})
+	if err != nil {
+		if dblib.NoRowsErr(err) {
+			loglib.Logger.Warn().
+				Str("email", req.Body.User.Email).
+				Str("projectId", prCtx.Project.ID.String()).
+				Msg("No matching user found for email in merge request webhook")
+			return httplib.ErrNotFound[pkg.None]("User not found")
 		}
+		loglib.Logger.Error().Err(err).
+			Str("prId", prID).
+			Str("prTitle", req.Body.ObjectAttributes.Title).
+			Msg("Failed to query user for merge request webhook")
+		return httplib.ErrInternal[pkg.None](err)
+	}
 
-		state := db.PrReviewStateApproved
-		if req.Body.ObjectAttributes.Action == "unapproval" {
-			state = db.PrReviewStateChangesRequested
-		}
+	state := db.PrReviewStateApproved
+	if req.Body.ObjectAttributes.Action == "unapproval" {
+		state = db.PrReviewStateChangesRequested
+	}
 
-		err = q.ReviewPullRequest(req.Ctx, db.ReviewPullRequestParams{
-			Task:       prCtx.Task.ID,
-			Author:     author.User.ID,
-			AuthorType: db.PrReviewAuthorTypeHuman,
-			State:      state,
-			Summary:    dblib.NullText(fmt.Sprintf("Pull request %s by %s", state, author.User.Name)),
-		})
-		if err != nil {
-			loglib.Logger.Error().Err(err).
-				Str("prId", prID).
-				Str("prTitle", req.Body.ObjectAttributes.Title).
-				Msg("Failed to review pull request for merge request webhook")
-			return httplib.ErrInternal[pkg.None](err)
-		}
-	default:
-		loglib.Logger.Info().
-			Str("action", req.Body.ObjectAttributes.Action).
-			Msg("Pull request event received with unsupported action, attempting to create pull request if it doesn't exist")
+	err = q.ReviewPullRequest(req.Ctx, db.ReviewPullRequestParams{
+		Task:       prCtx.Task.ID,
+		Author:     author.User.ID,
+		AuthorType: db.PrReviewAuthorTypeHuman,
+		State:      state,
+		Summary:    dblib.NullText(fmt.Sprintf("Pull request %s by %s", state, author.User.Name)),
+	})
+	if err != nil {
+		loglib.Logger.Error().Err(err).
+			Str("prId", prID).
+			Str("prTitle", req.Body.ObjectAttributes.Title).
+			Msg("Failed to review pull request for merge request webhook")
+		return httplib.ErrInternal[pkg.None](err)
 	}
 	return httplib.Response[pkg.None]{StatusCode: http.StatusNoContent}
 }

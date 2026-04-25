@@ -159,6 +159,7 @@ type RepositoryResponse struct {
 	InternalID      int32              `json:"internalId"`
 	AuthType        string             `json:"authType"`
 	IsActive        bool               `json:"isActive"`
+	DefaultBranch   pgtype.Text        `json:"defaultBranch"`
 	SecretExpiresAt pgtype.Timestamptz `json:"secretExpiresAt"`
 	CreatedAt       pgtype.Timestamptz `json:"createdAt"`
 	UpdatedAt       pgtype.Timestamptz `json:"updatedAt"`

@@ -89,6 +89,7 @@ func createWithPAT(
 			Name:            repoInfo.NameWithNamespace,
 			SecretKey:       pgtype.Text{String: s.PrivateToken, Valid: true},
 			SecretExpiresAt: secretExpiresAt,
+			DefaultBranch:   dblib.NullText(repoInfo.DefaultBranch),
 		})
 		if err != nil {
 			return repository, err
@@ -168,6 +169,7 @@ func createWithOAuth(
 		Name:            repoInfo.NameWithNamespace,
 		SecretKey:       pgtype.Text{Valid: false},
 		SecretExpiresAt: pgtype.Timestamptz{Valid: false},
+		DefaultBranch:   dblib.NullText(repoInfo.DefaultBranch),
 	})
 	if err != nil {
 		return httplib.ErrInternal[schemas.RepositoryResponse](err)

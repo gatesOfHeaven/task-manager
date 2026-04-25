@@ -19,6 +19,7 @@ import (
 	sprinttasks "task-manager/internal/endpoints/projects/sprints/tasks"
 	sprinttaskattachments "task-manager/internal/endpoints/projects/sprints/tasks/attachments"
 	"task-manager/internal/endpoints/projects/sprints/tasks/events"
+	sprinttaskprs "task-manager/internal/endpoints/projects/sprints/tasks/pull_requests"
 	"task-manager/internal/endpoints/statuses"
 	"task-manager/internal/endpoints/tags"
 	"task-manager/internal/endpoints/users"
@@ -128,6 +129,10 @@ func Init(r *router.Router) {
 	// ── Sprint Task Events ───────────────────────────────────────────────────
 	set(r, events.CreateSprintTaskEventEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, events.ListSprintTaskEventsEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+
+	// ── Sprint Task Pull Requests ─────────────────────────────────────────────
+	set(r, sprinttaskprs.CreateTaskPullRequestEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+	set(r, sprinttaskprs.ListTaskPullRequestsEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 
 	// ── Sprint Task Attachments ────────────────────────────────────────────────
 	set(r, sprinttaskattachments.PresignSprintTaskAttachmentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskUpdate))

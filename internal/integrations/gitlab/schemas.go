@@ -362,6 +362,19 @@ type projectHookSchema struct {
 	CustomHeaders             []map[string]any `json:"custom_headers"`
 }
 
+type createMergeRequestBody struct {
+	SourceBranch string `json:"source_branch"`
+	TargetBranch string `json:"target_branch"`
+	Title        string `json:"title"`
+	Description  string `json:"description,omitempty"`
+}
+
+type createdMergeRequestSchema struct {
+	IID   int32  `json:"iid"`
+	State string `json:"state"`
+	WebURL string `json:"web_url"`
+}
+
 type createProjectHookReqBody struct {
 	URL                       string         `json:"url" validate:"required"`
 	Name                      string         `json:"name,omitempty"`

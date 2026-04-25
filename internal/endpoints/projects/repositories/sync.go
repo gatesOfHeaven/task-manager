@@ -43,6 +43,7 @@ func (SyncRepositoryEndpoint) Handle(
 		Name:            existing.Name,
 		SecretKey:       existing.SecretKey,
 		SecretExpiresAt: existing.SecretExpiresAt,
+		DefaultBranch:   existing.DefaultBranch,
 	}
 
 	var s gitlab.GitLabService
@@ -89,6 +90,7 @@ func (SyncRepositoryEndpoint) Handle(
 	}
 
 	params.Name = repoInfo.NameWithNamespace
+	params.DefaultBranch = dblib.NullText(repoInfo.DefaultBranch)
 	repository, err := dblib.Queries().UpdateRepository(req.Ctx, params)
 	if err != nil {
 		return httplib.ErrInternal[schemas.RepositoryResponse](err)

@@ -181,6 +181,35 @@ func (s GitLabService) deleteWebhook(hookId int) (bool, error) {
 	return res.StatusCode == http.StatusNoContent || res.StatusCode == http.StatusNotFound, err
 }
 
+type CreatedMergeRequest struct {
+	IID    int32
+	State  string
+	WebURL string
+}
+
+func (s GitLabService) CreateMergeRequest(sourceBranch, targetBranch, title, description string) (CreatedMergeRequest, error) {
+	mr, err := gitLabClient[createdMergeRequestSchema]{
+		URI:    fmt.Sprintf("projects/%d/merge_requests", s.RepoId),
+		Method: http.MethodPost,
+		Body: createMergeRequestBody{
+			SourceBranch: sourceBranch,
+			TargetBranch: targetBranch,
+			Title:        title,
+			Description:  description,
+		},
+		s: s,
+	}.DoWithoutMetadata()
+	if err != nil {
+		logger(s).error(err).Msg("Failed to create GitLab merge request")
+		return CreatedMergeRequest{}, err
+	}
+	return CreatedMergeRequest{
+		IID:    mr.IID,
+		State:  mr.State,
+		WebURL: mr.WebURL,
+	}, nil
+}
+
 func (s GitLabService) fetchMergeRequestMetadata(repoID int32, iid int32) (mergeRequestMetadataSchema, error) {
 	return gitLabClient[mergeRequestMetadataSchema]{
 		URI:    fmt.Sprintf("projects/%d/merge_requests/%d", repoID, iid),

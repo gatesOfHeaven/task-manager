@@ -144,6 +144,7 @@ type TaskEventDTOGitPush struct {
 	GitUserUsername   string     `json:"git_user_username"`
 	GitUserEmail      *string    `json:"git_user_email"`
 	GitUserAvatarUrl  *string    `json:"git_user_avatar_url"`
+	Branch            string     `json:"branch"`
 	CreatedAt         time.Time  `json:"created_at"`
 }
 
@@ -155,6 +156,7 @@ type TaskEventDTOPullRequest struct {
 	Task             string    `json:"task"`
 	Name             string    `json:"name"`
 	State            string    `json:"state"`
+	Branch           string    `json:"branch"`
 	CreatedAt        time.Time `json:"created_at"`
 }
 

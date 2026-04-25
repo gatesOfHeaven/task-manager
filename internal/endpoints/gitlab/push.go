@@ -91,6 +91,7 @@ func (WebhooksPushEndpoint) Handle(
 		GitUserUsername:   req.Body.UserUsername,
 		GitUserEmail:      dblib.NullText(req.Body.UserEmail),
 		GitUserAvatarUrl:  dblib.NullText(req.Body.UserAvatar),
+		Branch:            branch,
 	}); err != nil {
 		loglib.Logger.Error().Err(err).Msg("Failed to create task event for push webhook")
 		return httplib.ErrInternal[pkg.None](err)
