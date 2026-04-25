@@ -13,6 +13,17 @@ insert into task_event_comment_changes (comment, field, old_value, new_value)
 values ($1, $2, $3, $4)
 returning *;
 
+-- name: GetTaskByProjectCodeAndNumber :one
+select t.id
+from tasks t
+join sprints s on s.id = t.sprint
+join projects p on p.id = s.project
+where p.code       = $1
+  and t.task_number = $2
+  and t.deleted_at  is null
+  and s.deleted_at  is null
+  and p.deleted_at  is null;
+
 -- name: CreateGitPushTaskEvent :exec
 with inserted_event as (
     insert into task_events (task, type)

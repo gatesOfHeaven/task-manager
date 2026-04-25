@@ -3,6 +3,8 @@ package gitlab
 import (
 	"fmt"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -29,16 +31,6 @@ func (WebhooksPushEndpoint) Handle(
 		RawJSON("body", fmt.Appendf(nil, "%v", req.Body)).
 		Msg("Received push webhook")
 
-	taskID := strings.TrimPrefix(strings.Split(strings.TrimPrefix(req.Body.Ref, "refs/heads/"), "]")[0], "[")
-	taskUUID, err := dblib.ParseUUID(taskID)
-	if err != nil {
-		loglib.Logger.Warn().
-			Str("ref", req.Body.Ref).
-			Str("taskId", taskID).
-			Msg("Failed to parse task ID from GitLab push webhook ref")
-		return httplib.ErrUnprocessable[pkg.None]("Invalid task ID in ref")
-	}
-
 	repoCtx, err := dblib.Queries().RepositoryEventContext(req.Ctx, db.RepositoryEventContextParams{
 		InternalID:  int32(req.Body.ProjectID),
 		GithostType: db.GithostTypeGitlab,
@@ -54,6 +46,35 @@ func (WebhooksPushEndpoint) Handle(
 			return httplib.ErrNotFound[pkg.None]("Repository not found")
 		}
 		loglib.Logger.Error().Err(err).Msg("Failed to query repository for push webhook")
+		return httplib.ErrInternal[pkg.None](err)
+	}
+
+	branch := strings.TrimPrefix(req.Body.Ref, "refs/heads/")
+	taskCodePattern := regexp.MustCompile(`(?:^|/)([A-Za-z0-9]+)-(\d+)/`)
+	matches := taskCodePattern.FindStringSubmatch(branch + "/")
+	if matches == nil {
+		loglib.Logger.Warn().
+			Str("ref", req.Body.Ref).
+			Msg("Branch name does not match task code pattern")
+		return httplib.ErrUnprocessable[pkg.None]("Branch name does not match task code pattern")
+	}
+	projectCode := matches[1]
+	taskNumber, _ := strconv.Atoi(matches[2])
+
+	taskUUID, err := dblib.Queries().GetTaskByProjectCodeAndNumber(req.Ctx, db.GetTaskByProjectCodeAndNumberParams{
+		Code:       projectCode,
+		TaskNumber: dblib.NullInt4(int32(taskNumber)),
+	})
+	if err != nil {
+		if dblib.NoRowsErr(err) {
+			loglib.Logger.Warn().
+				Str("ref", req.Body.Ref).
+				Str("projectCode", projectCode).
+				Int("taskNumber", taskNumber).
+				Msg("No matching task found for branch name")
+			return httplib.ErrNotFound[pkg.None]("Task not found")
+		}
+		loglib.Logger.Error().Err(err).Msg("Failed to query task for push webhook")
 		return httplib.ErrInternal[pkg.None](err)
 	}
 
