@@ -1,7 +1,10 @@
-package repositories
+package merge_requests
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/integrations/gitlab"
@@ -9,7 +12,19 @@ import (
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
+	"task-manager/pkg/redislib"
+	"time"
 )
+
+const mrDiffCacheTTL = 24 * time.Hour
+
+func mrDiffCacheKey(repoInternalID int32, mrIid int32) string {
+	return fmt.Sprintf("mr_diff:%d:%d", repoInternalID, mrIid)
+}
+
+func InvalidateMRDiffCache(repoInternalID int32, mrIid int32) {
+	redislib.Client.Del(context.Background(), mrDiffCacheKey(repoInternalID, mrIid))
+}
 
 type MRDiffPathParams struct {
 	OrgID     string `path:"orgId"     validate:"required,uuid"`
@@ -39,6 +54,20 @@ func (GetMergeRequestDiffEndpoint) Handle(
 		}
 	}
 
+	iid := int32(req.PathParams.MrIid)
+	cacheKey := mrDiffCacheKey(existing.InternalID, iid)
+
+	if cached, err := redislib.Client.Get(req.Ctx, cacheKey).Bytes(); err == nil {
+		var resp schemas.MergeRequestDiffResponse
+		if json.Unmarshal(cached, &resp) == nil {
+			return httplib.Response[schemas.MergeRequestDiffResponse]{
+				StatusCode: http.StatusOK,
+				Message:    httplib.ResponseMessage{Code: "success", Text: "Merge request diff fetched"},
+				Data:       resp,
+			}
+		}
+	}
+
 	var s gitlab.GitLabService
 	isOAuth := !existing.SecretKey.Valid
 
@@ -64,8 +93,6 @@ func (GetMergeRequestDiffEndpoint) Handle(
 			PrivateToken: existing.SecretKey.String,
 		}
 	}
-
-	iid := int32(req.PathParams.MrIid)
 
 	files, err := s.FetchMergeRequestDiffFiles(existing.InternalID, iid)
 	if err != nil {
@@ -98,12 +125,18 @@ func (GetMergeRequestDiffEndpoint) Handle(
 		})
 	}
 
+	resp := schemas.MergeRequestDiffResponse{
+		Files:   fileResponses,
+		RawDiff: rawDiff,
+	}
+
+	if b, err := json.Marshal(resp); err == nil {
+		redislib.Client.Set(context.Background(), cacheKey, b, mrDiffCacheTTL)
+	}
+
 	return httplib.Response[schemas.MergeRequestDiffResponse]{
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Merge request diff fetched"},
-		Data: schemas.MergeRequestDiffResponse{
-			Files:   fileResponses,
-			RawDiff: rawDiff,
-		},
+		Data:       resp,
 	}
 }

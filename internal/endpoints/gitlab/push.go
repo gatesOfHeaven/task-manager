@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"task-manager/internal/db"
+	repomrs "task-manager/internal/endpoints/projects/repositories/merge_requests"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
@@ -31,7 +32,9 @@ func (WebhooksPushEndpoint) Handle(
 		RawJSON("body", fmt.Appendf(nil, "%v", req.Body)).
 		Msg("Received push webhook")
 
-	repoCtx, err := dblib.Queries().RepositoryEventContext(req.Ctx, db.RepositoryEventContextParams{
+	q := dblib.Queries()
+
+	repoCtx, err := q.RepositoryEventContext(req.Ctx, db.RepositoryEventContextParams{
 		InternalID:  int32(req.Body.ProjectID),
 		GithostType: db.GithostTypeGitlab,
 		GithostUrl:  req.Headers.Host,
@@ -61,7 +64,7 @@ func (WebhooksPushEndpoint) Handle(
 	projectCode := matches[1]
 	taskNumber, _ := strconv.Atoi(matches[2])
 
-	taskUUID, err := dblib.Queries().GetTaskByProjectCodeAndNumber(req.Ctx, db.GetTaskByProjectCodeAndNumberParams{
+	taskUUID, err := q.GetTaskByProjectCodeAndNumber(req.Ctx, db.GetTaskByProjectCodeAndNumberParams{
 		Code:       projectCode,
 		TaskNumber: dblib.NullInt4(int32(taskNumber)),
 	})
@@ -79,8 +82,8 @@ func (WebhooksPushEndpoint) Handle(
 	}
 
 	totalCommits := len(req.Body.Commits)
-	lastCommit := req.Body.Commits[totalCommits - 1]
-	if err := dblib.Queries().CreateGitPushTaskEvent(req.Ctx, db.CreateGitPushTaskEventParams{
+	lastCommit := req.Body.Commits[totalCommits-1]
+	if err := q.CreateGitPushTaskEvent(req.Ctx, db.CreateGitPushTaskEventParams{
 		Task:              taskUUID,
 		Repository:        repoCtx.Repository.ID,
 		LastCommit:        lastCommit.ID,
@@ -96,5 +99,15 @@ func (WebhooksPushEndpoint) Handle(
 		loglib.Logger.Error().Err(err).Msg("Failed to create task event for push webhook")
 		return httplib.ErrInternal[pkg.None](err)
 	}
+
+	// Invalidate diff and commits caches if this branch has an open MR — the changeset has changed.
+	if pr, err := q.GetOpenPullRequestByRepositoryAndBranch(req.Ctx, db.GetOpenPullRequestByRepositoryAndBranchParams{
+		Repository:   repoCtx.Repository.ID,
+		SourceBranch: branch,
+	}); err == nil {
+		repomrs.InvalidateMRDiffCache(repoCtx.Repository.InternalID, pr.ExternalPrNumber)
+		repomrs.InvalidateMRCommitsCache(repoCtx.Repository.InternalID, pr.ExternalPrNumber)
+	}
+
 	return httplib.Response[pkg.None]{StatusCode: http.StatusNoContent}
 }

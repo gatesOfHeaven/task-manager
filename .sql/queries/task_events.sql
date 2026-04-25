@@ -59,9 +59,10 @@ with inserted_event as (
         task,
         name,
         state,
-        branch
+        source_branch,
+        target_branch
     )
-    select $2, $3, $4, inserted_event.task, $5, $6, $7
+    select $2, $3, $4, inserted_event.task, $5, $6, $7, $8
     from inserted_event
     returning *
 )
@@ -83,9 +84,10 @@ with inserted_event as (
         task,
         name,
         state,
-        branch
+        source_branch,
+        target_branch
     )
-    select $2, $3, $4, inserted_event.task, $5, $6, $7
+    select $2, $3, $4, inserted_event.task, $5, $6, $7, $8
     from inserted_event
     returning *
 )
@@ -145,7 +147,8 @@ select
     pr.external_pr_number,
     pr.name,
     pr.state,
-    pr.branch,
+    pr.source_branch,
+    pr.target_branch,
     pr.created_at,
     r.githost_url,
     r.internal_id as repository_internal_id

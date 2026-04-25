@@ -10,8 +10,6 @@ import (
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type CreateTaskPullRequestEndpoint struct{}
@@ -80,40 +78,12 @@ func (CreateTaskPullRequestEndpoint) Handle(
 	}
 
 	taskCode := fmt.Sprintf("%s-%d", project.Code, task.TaskNumber.Int32)
-	displayName := fmt.Sprintf("%s implementation", taskCode)
+	description := fmt.Sprintf(
+		"Source branch: `%s`\nTarget branch: `%s`\nTask: %s",
+		req.Body.SourceBranch, repository.DefaultBranch.String, taskCode,
+	)
 
-	_, err = dblib.Transaction(req.Ctx, "Create Pull Request", func(q *db.Queries) (pgtype.UUID, error) {
-		prID, err := q.CreatePullRequestReturning(req.Ctx, db.CreatePullRequestReturningParams{
-			Task:             task.ID,
-			Repository:       repository.ID,
-			ExternalPrNumber: 0,
-			Author:           me.ID,
-			Name:             displayName,
-			State:            "opened",
-			Branch:           req.Body.Branch,
-		})
-		if err != nil {
-			return prID, err
-		}
-
-		gitlabTitle := fmt.Sprintf("[%s] %s", prID.String(), displayName)
-		description := fmt.Sprintf(
-			"Source branch: `%s`\nTarget branch: `%s`\nTask: %s",
-			req.Body.Branch, repository.DefaultBranch.String, taskCode,
-		)
-
-		mr, err := s.CreateMergeRequest(req.Body.Branch, repository.DefaultBranch.String, gitlabTitle, description)
-		if err != nil {
-			return prID, err
-		}
-
-		return prID, q.UpdatePullRequestMeta(req.Ctx, db.UpdatePullRequestMetaParams{
-			ID:               prID,
-			ExternalPrNumber: mr.IID,
-			Name:             displayName,
-			State:            mr.State,
-		})
-	})
+	mr, err := s.CreateMergeRequest(req.Body.SourceBranch, repository.DefaultBranch.String, taskCode, description)
 	if err != nil {
 		if errors.As(err, &gitlab.InvalidPrivateTokenError{}) {
 			return httplib.ErrForbidden[pkg.None](err.Error())
@@ -121,6 +91,21 @@ func (CreateTaskPullRequestEndpoint) Handle(
 		if errors.As(err, &gitlab.ProjectNotFoundError{}) {
 			return httplib.ErrNotFound[pkg.None](err.Error())
 		}
+		return httplib.ErrInternal[pkg.None](err)
+	}
+
+	name := fmt.Sprintf("#%d %s -> %s", mr.IID, req.Body.SourceBranch, repository.DefaultBranch.String)
+	err = dblib.Queries().CreatePullRequest(req.Ctx, db.CreatePullRequestParams{
+		Task:             task.ID,
+		Repository:       repository.ID,
+		ExternalPrNumber: mr.IID,
+		Author:           me.ID,
+		Name:             name,
+		State:            mr.State,
+		SourceBranch:     req.Body.SourceBranch,
+		TargetBranch:     repository.DefaultBranch.String,
+	})
+	if err != nil {
 		return httplib.ErrInternal[pkg.None](err)
 	}
 
