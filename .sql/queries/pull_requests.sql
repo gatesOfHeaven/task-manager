@@ -19,3 +19,10 @@ from pull_requests
 where repository = $1
   and external_pr_number = $2
   and deleted_at is null;
+
+-- name: GetPullRequestsByRepositoryAndNumbers :many
+select *
+from pull_requests
+where repository = $1
+  and external_pr_number = any($2::int[])
+  and deleted_at is null;

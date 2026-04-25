@@ -101,6 +101,7 @@ func (h Handler) buildInput(ctx context.Context, job Job) (Input, error) {
 
 	return Input{
 		PRID:            job.PRID,
+		UserID:          job.UserID,
 		RepositoryID:    target.RepositoryID,
 		MergeRequestIID: target.MergeRequestIid,
 	}, nil

@@ -2,6 +2,7 @@ package pull_requests
 
 import (
 	"net/http"
+	"task-manager/internal/db"
 	"task-manager/pkg"
 	"task-manager/pkg/httplib"
 	"task-manager/pkg/workerlib/ai_review_worker"
@@ -26,8 +27,9 @@ func (TriggerAIReviewEndpoint) GetSummary() string {
 func (e TriggerAIReviewEndpoint) Handle(
 	req httplib.Request[TriggerAIReviewParams, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[pkg.None] {
+	me := httplib.Resolve[db.User](req.Ctx)
 	prID := req.PathParams.PRID.String()
-	if err := ai_review_worker.TriggerAIReview(req.Ctx, prID); err != nil {
+	if err := ai_review_worker.TriggerAIReview(req.Ctx, prID, me.ID.String()); err != nil {
 		return httplib.ErrInternal[pkg.None](err)
 	}
 

@@ -1,5 +1,39 @@
 package gitlab
 
+type MRListParams struct {
+	State          string
+	IIDs           string
+	Milestone      string
+	Labels         string
+	MyReactionEmoji string
+}
+
+type mergeRequestListItemSchema struct {
+	IID          int32  `json:"iid"`
+	ProjectID    int32  `json:"project_id"`
+	Title        string `json:"title"`
+	State        string `json:"state"`
+	Draft        bool   `json:"draft"`
+	WebURL       string `json:"web_url"`
+	SourceBranch string `json:"source_branch"`
+	TargetBranch string `json:"target_branch"`
+	CreatedAt    string `json:"created_at"`
+	UpdatedAt    string `json:"updated_at"`
+	MergedAt     string `json:"merged_at"`
+	Author       struct {
+		Name     string `json:"name"`
+		Username string `json:"username"`
+	} `json:"author"`
+	Assignees []struct {
+		Name     string `json:"name"`
+		Username string `json:"username"`
+	} `json:"assignees"`
+	Labels    []string `json:"labels"`
+	Milestone *struct {
+		Title string `json:"title"`
+	} `json:"milestone"`
+}
+
 type keyValuePair struct {
 	Key   string `json:"key"`
 	Value string `json:"value"`

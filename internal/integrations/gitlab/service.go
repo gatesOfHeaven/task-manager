@@ -3,6 +3,7 @@ package gitlab
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"task-manager/pkg"
 	"task-manager/pkg/envlib"
@@ -46,6 +47,44 @@ func (s GitLabService) FetchMemberProjects() ([]projectSchema, error) {
 		return nil, err
 	}
 	return projects, nil
+}
+
+func (s GitLabService) FetchMergeRequests(repoID int32, p MRListParams) ([]mergeRequestListItemSchema, error) {
+	q := url.Values{}
+	if p.State != "" {
+		q.Set("state", p.State)
+	}
+	if p.IIDs != "" {
+		for _, id := range strings.Split(p.IIDs, ",") {
+			id = strings.TrimSpace(id)
+			if id != "" {
+				q.Add("iids[]", id)
+			}
+		}
+	}
+	if p.Milestone != "" {
+		q.Set("milestone", p.Milestone)
+	}
+	if p.Labels != "" {
+		q.Set("labels", p.Labels)
+	}
+	if p.MyReactionEmoji != "" {
+		q.Set("my_reaction_emoji", p.MyReactionEmoji)
+	}
+	uri := fmt.Sprintf("projects/%d/merge_requests", repoID)
+	if encoded := q.Encode(); encoded != "" {
+		uri += "?" + encoded
+	}
+	mrs, err := gitLabClient[[]mergeRequestListItemSchema]{
+		URI:    uri,
+		Method: http.MethodGet,
+		s:      s,
+	}.DoWithoutMetadata()
+	if err != nil {
+		logger(s).error(err).Int32("repoId", repoID).Msg("Failed to fetch GitLab merge requests")
+		return nil, err
+	}
+	return mrs, nil
 }
 
 func (s GitLabService) BindWebhooks(repo projectSchema) error {
@@ -206,14 +245,12 @@ func (s GitLabService) FetchMergeRequestDiffFiles(repoID int32, iid int32) ([]Me
 }
 
 func (s GitLabService) FetchMergeRequestRawDiff(repoID int32, iid int32) (string, error) {
+	headers := s.authHeaders()
+	headers["Accept"] = "text/plain"
 	rawDiff, _, err := httplib.DoRaw(
 		http.MethodGet,
 		fmt.Sprintf("%s/api/v4/projects/%d/merge_requests/%d/raw_diffs", s.BaseUrl, repoID, iid),
-		map[string]string{
-			"Content-Type":  "application/json",
-			"Accept":        "text/plain",
-			"Private-Token": s.PrivateToken,
-		},
+		headers,
 	)
 	return rawDiff, err
 }
