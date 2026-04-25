@@ -59,6 +59,13 @@ func (h Handler) handleEventBackfill(ctx context.Context, job Job) error {
 			Msg("ai review event backfill: failed resolving task id")
 		return err
 	}
+	if taskID == "" {
+		loglib.Logger.Info().
+			Str("reviewId", job.ReviewID).
+			Str("prId", job.PRID).
+			Msg("ai review event backfill skipped: PR has no linked task")
+		return nil
+	}
 
 	loglib.Logger.Info().
 		Str("reviewId", job.ReviewID).

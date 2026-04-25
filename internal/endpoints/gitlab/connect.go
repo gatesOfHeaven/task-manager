@@ -2,6 +2,7 @@ package gitlab
 
 import (
 	"net/http"
+	"strings"
 	"task-manager/internal/db"
 	"task-manager/internal/integrations"
 	"task-manager/internal/resources/utils"
@@ -20,6 +21,12 @@ func (ConnectGitLabEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[pkg.None] {
 	keycloakToken := string(req.Ctx.Request.Header.Cookie(utils.AccessTokenCookie))
+	if keycloakToken == "" {
+		keycloakToken = strings.TrimPrefix(
+			string(req.Ctx.Request.Header.Peek("Authorization")),
+			"Bearer ",
+		)
+	}
 	if keycloakToken == "" {
 		return httplib.ErrUnauthorized[pkg.None]("Missing session token")
 	}
