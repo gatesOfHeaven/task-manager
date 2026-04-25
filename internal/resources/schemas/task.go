@@ -141,6 +141,25 @@ type UpdateSprintTaskStatusBody struct {
 	StatusID string `json:"statusId" validate:"required,uuid"`
 }
 
+// ── Pull request schemas ──────────────────────────────────────────────────────
+
+type CreateTaskPullRequestBody struct {
+	RepositoryID string `json:"repositoryId" validate:"required,uuid"`
+	Branch       string `json:"branch"       validate:"required"`
+}
+
+type TaskPullRequestResponse struct {
+	ID               pgtype.UUID        `json:"id"`
+	Repository       pgtype.UUID        `json:"repository"`
+	ExternalPrNumber int32              `json:"externalPrNumber"`
+	Name             string             `json:"name"`
+	State            string             `json:"state"`
+	Branch           string             `json:"branch"`
+	CreatedAt        pgtype.Timestamptz `json:"createdAt"`
+	GithostUrl       string             `json:"githostUrl"`
+	RepositoryInternalID int32          `json:"repositoryInternalId"`
+}
+
 // ── Comment schemas ───────────────────────────────────────────────────────────
 
 type CreateTaskCommentBody struct {
@@ -171,20 +190,22 @@ type TaskEventCommentResponse struct {
 }
 
 type TaskEventGitPushResponse struct {
-	Repository        string `json:"repository"`
-	LastCommit        string `json:"lastCommit"`
-	LastCommitMessage string `json:"lastCommitMessage"`
-	TotalCommitsCount int32  `json:"totalCommitsCount"`
-	GitUserName       string `json:"gitUserName"`
-	GitUserUsername   string `json:"gitUserUsername"`
+	Repository        string  `json:"repository"`
+	LastCommit        string  `json:"lastCommit"`
+	LastCommitMessage string  `json:"lastCommitMessage"`
+	TotalCommitsCount int32   `json:"totalCommitsCount"`
+	Branch            string  `json:"branch"`
+	GitUserName       string  `json:"gitUserName"`
+	GitUserUsername   string  `json:"gitUserUsername"`
 	GitUserEmail      *string `json:"gitUserEmail"`
-	GitUserAvatarUrl  string `json:"gitUserAvatarUrl"`
+	GitUserAvatarUrl  string  `json:"gitUserAvatarUrl"`
 }
 
 type TaskEventPRResponse struct {
 	ID               string                 `json:"id"`
 	Name             string                 `json:"name"`
 	State            string                 `json:"state"`
+	Branch           string                 `json:"branch"`
 	ExternalPrNumber int32                  `json:"externalPrNumber"`
 	Author           *TaskEventUserResponse `json:"author"`
 }

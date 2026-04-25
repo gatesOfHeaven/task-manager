@@ -263,6 +263,7 @@ create table repositories (
     name              text                    not null,
     secret_key        text,
     secret_expires_at timestamptz,
+    default_branch    text,
     created_at        timestamptz             not null default now(),
     updated_at        timestamptz,
     deleted_at        timestamptz
@@ -323,6 +324,7 @@ create table pull_requests (
     task                uuid        not null references tasks(id) on delete cascade,
     name                text        not null,
     state               text        not null,
+    branch              text        not null,
     created_at          timestamptz not null default now(),
     updated_at          timestamptz,
     deleted_at          timestamptz,
@@ -388,6 +390,7 @@ create table task_event_git_pushes (
     git_user_username   text          not null,
     git_user_email      text,
     git_user_avatar_url text,
+    branch              text          not null,
     created_at          timestamptz   not null default now(),
     updated_at          timestamptz,
     deleted_at          timestamptz
