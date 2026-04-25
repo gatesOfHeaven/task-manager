@@ -53,10 +53,10 @@ func (s authServiceType) GetIdentityProviderToken(provider string, keycloakToken
 		},
 	}.Do()
 	if err != nil {
+		if res.StatusCode >= 400 && res.StatusCode < 500 {
+			return "", nil
+		}
 		return "", err
-	}
-	if res.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("failed to retrieve identity provider token from Keycloak")
 	}
 	return res.Data.AccessToken, nil
 }

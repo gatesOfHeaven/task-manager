@@ -47,3 +47,8 @@ select * from status_preferences;
 select * from statuses where id = 'ea8ebc5f-d100-4762-a7ec-e421bc5c41e5';
 
 select * from oauth_accounts;
+
+SELECT * from pull_requests;
+
+select * from pr_comments;
+SELECT * from pull_requests;

@@ -18,6 +18,7 @@ type Job struct {
 	Type     string `json:"type"`
 	PRID     string `json:"pr_id"`
 	ReviewID string `json:"review_id"`
+	UserID   string `json:"user_id"`
 	Attempt  int    `json:"attempt"`
 }
 

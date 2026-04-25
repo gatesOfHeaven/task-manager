@@ -144,6 +144,9 @@ func (p *SQLCPersister) GetPullRequestTaskID(ctx context.Context, prID string) (
 	if err != nil {
 		return "", err
 	}
+	if !taskID.Valid {
+		return "", nil
+	}
 
 	return taskID.String(), nil
 }

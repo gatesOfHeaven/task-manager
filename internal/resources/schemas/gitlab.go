@@ -12,6 +12,55 @@ type GitLabProjectResponse struct {
 	HTTPURLToRepo     string `json:"httpUrlToRepo"`
 }
 
+type MRAuthor struct {
+	Name     string `json:"name"`
+	Username string `json:"username"`
+}
+
+type MergeRequestResponse struct {
+	IID          int32      `json:"iid"`
+	ProjectID    int32      `json:"projectId"`
+	Title        string     `json:"title"`
+	State        string     `json:"state"`
+	Draft        bool       `json:"draft"`
+	WebURL       string     `json:"webUrl"`
+	SourceBranch string     `json:"sourceBranch"`
+	TargetBranch string     `json:"targetBranch"`
+	Author       MRAuthor   `json:"author"`
+	Assignees    []MRAuthor `json:"assignees"`
+	Labels       []string   `json:"labels"`
+	Milestone    string     `json:"milestone"`
+	CreatedAt    string     `json:"createdAt"`
+	UpdatedAt    string     `json:"updatedAt"`
+	MergedAt     string     `json:"mergedAt"`
+	PrID         *string    `json:"prId"`
+}
+
+type MergeRequestDiffFileResponse struct {
+	OldPath       string `json:"oldPath"`
+	NewPath       string `json:"newPath"`
+	NewFile       bool   `json:"newFile"`
+	RenamedFile   bool   `json:"renamedFile"`
+	DeletedFile   bool   `json:"deletedFile"`
+	GeneratedFile bool   `json:"generatedFile"`
+	Collapsed     bool   `json:"collapsed"`
+	TooLarge      bool   `json:"tooLarge"`
+	Diff          string `json:"diff"`
+}
+
+type MergeRequestDiffResponse struct {
+	Files   []MergeRequestDiffFileResponse `json:"files"`
+	RawDiff string                         `json:"rawDiff"`
+}
+
+type ListMergeRequestsQuery struct {
+	State          string `query:"state"           validate:"omitempty,oneof=opened closed merged locked all"`
+	IIDs           string `query:"iids"`
+	Milestone      string `query:"milestone"`
+	Labels         string `query:"labels"`
+	MyReactionEmoji string `query:"myReactionEmoji"`
+}
+
 type GitlabEventReqHeaders struct {
 	Secret string `header:"X-GitLab-Secret" validate:"required"`
 	Host   string `header:"X-GitLab-Host" validate:"required"`

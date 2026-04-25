@@ -3,12 +3,15 @@ package ai_review_worker
 import (
 	"context"
 	"fmt"
+	"task-manager/internal/db"
 	"task-manager/internal/integrations/gitlab"
+	"task-manager/pkg/dblib"
 	"task-manager/pkg/llmlib"
 )
 
 type Input struct {
 	PRID            string
+	UserID          string
 	RepositoryID    int32
 	MergeRequestIID int32
 }
@@ -43,10 +46,30 @@ func (p ReviewPipeline) Run(ctx context.Context, input Input) (Result, error) {
 		return Result{}, fmt.Errorf("get repository context: %w", err)
 	}
 
-	glService := gitlab.GitLabService{
-		BaseUrl:      repoCtx.Repository.GithostUrl,
-		PrivateToken: repoCtx.Repository.SecretKey.String,
-		RepoId:       repoCtx.Repository.InternalID,
+	var glService gitlab.GitLabService
+	if repoCtx.Repository.SecretKey.Valid {
+		glService = gitlab.GitLabService{
+			BaseUrl:      repoCtx.Repository.GithostUrl,
+			PrivateToken: repoCtx.Repository.SecretKey.String,
+			RepoId:       repoCtx.Repository.InternalID,
+		}
+	} else {
+		userID, err := parseUUID(input.UserID)
+		if err != nil {
+			return Result{}, fmt.Errorf("parse user id: %w", err)
+		}
+		account, err := dblib.Queries().GetOAuthAccountByUserAndProvider(ctx, db.GetOAuthAccountByUserAndProviderParams{
+			UserID:   userID,
+			Provider: "gitlab",
+		})
+		if err != nil {
+			return Result{}, fmt.Errorf("get oauth account for gitlab: %w", err)
+		}
+		glService = gitlab.GitLabService{
+			BaseUrl:    repoCtx.Repository.GithostUrl,
+			OAuthToken: account.AccessToken,
+			RepoId:     repoCtx.Repository.InternalID,
+		}
 	}
 
 	mrCtx, err := glService.FetchMergeRequestContext(input.RepositoryID, input.MergeRequestIID)

@@ -2,6 +2,7 @@ package gitlab
 
 import (
 	"net/http"
+	"strings"
 	"task-manager/internal/db"
 	"task-manager/internal/integrations"
 	"task-manager/internal/resources/utils"
@@ -21,6 +22,12 @@ func (ConnectGitLabEndpoint) Handle(
 ) httplib.Response[pkg.None] {
 	keycloakToken := string(req.Ctx.Request.Header.Cookie(utils.AccessTokenCookie))
 	if keycloakToken == "" {
+		keycloakToken = strings.TrimPrefix(
+			string(req.Ctx.Request.Header.Peek("Authorization")),
+			"Bearer ",
+		)
+	}
+	if keycloakToken == "" {
 		return httplib.ErrUnauthorized[pkg.None]("Missing session token")
 	}
 
@@ -29,7 +36,7 @@ func (ConnectGitLabEndpoint) Handle(
 		return httplib.ErrInternal[pkg.None](err)
 	}
 	if gitlabToken == "" {
-		return httplib.ErrUnauthorized[pkg.None]("gitlab-not-connected")
+		return httplib.ErrNotFound[pkg.None]("gitlab-not-connected")
 	}
 
 	me := httplib.Resolve[db.User](req.Ctx)

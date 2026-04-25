@@ -28,10 +28,11 @@ func getHandler() Handler {
 
 // TriggerAIReview is the entrypoint to trigger an AI review for a Pull Request.
 // It enqueues a job into Redis to be processed by the AI review worker.
-func TriggerAIReview(ctx context.Context, prID string) error {
+func TriggerAIReview(ctx context.Context, prID string, userID string) error {
 	job := Job{
-		Type: JobTypeAIReview,
-		PRID: prID,
+		Type:   JobTypeAIReview,
+		PRID:   prID,
+		UserID: userID,
 	}
 
 	payload, err := json.Marshal(job)
