@@ -13,11 +13,13 @@ import (
 type TriggerAIReviewEndpoint struct{}
 
 type TriggerAIReviewParams struct {
-	PRID pgtype.UUID `path:"id"`
+	OrgID     string      `path:"orgId"`
+	ProjectID string      `path:"projectId"`
+	PRID      pgtype.UUID `path:"id"`
 }
 
 func (TriggerAIReviewEndpoint) GetPath() string {
-	return "/api/v1/projects/{project}/pull-requests/{id}/review"
+	return "/api/v1/organizations/{orgId}/projects/{projectId}/pull-requests/{id}/review"
 }
 func (TriggerAIReviewEndpoint) GetMethod() string { return http.MethodPost }
 func (TriggerAIReviewEndpoint) GetSummary() string {

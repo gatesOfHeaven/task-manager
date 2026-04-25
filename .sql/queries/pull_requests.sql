@@ -9,7 +9,7 @@ join repositories r
   on r.id = pr.repository
 join projects p
   on p.id = r.project
-join tasks t
+left join tasks t
   on t.id = pr.task and t.project = p.id
 where pr.id = $1;
 
@@ -33,6 +33,11 @@ set state      = $2,
     updated_at = now()
 where id         = $1
   and deleted_at is null;
+
+-- name: CreatePullRequestWithoutTask :exec
+insert into pull_requests (repository, external_pr_number, author, name, state, branch)
+values ($1, $2, $3, $4, $5, $6)
+on conflict (repository, external_pr_number) do nothing;
 
 -- name: UpdatePullRequestMeta :exec
 update pull_requests
