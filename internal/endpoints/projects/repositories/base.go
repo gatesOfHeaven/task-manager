@@ -21,6 +21,7 @@ func toRepositoryResponse(repo db.Repository) schemas.RepositoryResponse {
 		InternalID:      repo.InternalID,
 		AuthType:        authType,
 		IsActive:        integrations.IsRepositoryActive(repo),
+		DefaultBranch:   repo.DefaultBranch,
 		SecretExpiresAt: repo.SecretExpiresAt,
 		CreatedAt:       repo.CreatedAt,
 		UpdatedAt:       repo.UpdatedAt,

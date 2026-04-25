@@ -83,6 +83,7 @@ func toTaskEventResponse(dto dtos.TaskEventDTO) schemas.TaskEventResponse {
 			LastCommit:        dto.GitPush.LastCommit,
 			LastCommitMessage: dto.GitPush.LastCommitMessage,
 			TotalCommitsCount: *dto.GitPush.TotalCommitsCount,
+			Branch:            dto.GitPush.Branch,
 			GitUserName:       *dto.GitPush.GitUserName,
 			GitUserUsername:   dto.GitPush.GitUserUsername,
 			GitUserEmail:      dto.GitPush.GitUserEmail,
@@ -95,6 +96,7 @@ func toTaskEventResponse(dto dtos.TaskEventDTO) schemas.TaskEventResponse {
 			ID:               dto.PullRequest.ID,
 			Name:             dto.PullRequest.Name,
 			State:            dto.PullRequest.State,
+			Branch:           dto.PullRequest.Branch,
 			ExternalPrNumber: dto.PullRequest.ExternalPrNumber,
 		}
 		if dto.PRAuthor != nil {

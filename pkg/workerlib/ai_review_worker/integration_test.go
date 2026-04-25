@@ -430,6 +430,7 @@ func mustInsertPullRequest(t *testing.T, ctx context.Context, q *db.Queries, rep
 		Task:             mustParseUUID(taskID),
 		Name:             "Test PR",
 		State:            "opened",
+		Branch:           "feature/test-branch",
 	})
 	require.NoError(t, err)
 	pr, err := q.GetPullRequestByRepositoryAndNumber(ctx, db.GetPullRequestByRepositoryAndNumberParams{

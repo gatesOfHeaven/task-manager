@@ -6,9 +6,10 @@ insert into repositories (
     internal_id,
     name,
     secret_key,
-    secret_expires_at
+    secret_expires_at,
+    default_branch
 )
-values ($1, $2, $3, $4, $5, sqlc.narg('secret_key'), sqlc.narg('secret_expires_at'))
+values ($1, $2, $3, $4, $5, sqlc.narg('secret_key'), sqlc.narg('secret_expires_at'), sqlc.narg('default_branch'))
 returning *;
 
 -- name: GetRepositoryByID :one
@@ -59,6 +60,7 @@ set githost_type      = $2,
     name              = $5,
     secret_key        = $6,
     secret_expires_at = $7,
+    default_branch    = $8,
     updated_at        = now()
 where id         = $1
   and deleted_at is null
