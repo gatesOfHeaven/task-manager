@@ -29,10 +29,13 @@ func (h Handler) Handle(ctx context.Context, job Job) error {
 }
 
 func (h Handler) handle(ctx context.Context, job Job) error {
+	loglib.Logger.Info().Str("jobType", string(job.Type)).Str("prId", job.PRID).Msg("handling job")
 	switch job.Type {
 	case JobTypeAIReview:
+		loglib.Logger.Info().Str("prId", job.PRID).Msg("processing AI review job")
 		return h.handleReviewJob(ctx, job)
 	case EventJobTypeBackfillPRReview:
+		loglib.Logger.Info().Str("reviewId", job.ReviewID).Str("prId", job.PRID).Msg("processing event backfill job")
 		return h.handleEventBackfillJob(ctx, Job{
 			Type:     job.Type,
 			ReviewID: job.ReviewID,
@@ -40,6 +43,7 @@ func (h Handler) handle(ctx context.Context, job Job) error {
 			Attempt:  job.Attempt,
 		})
 	default:
+		loglib.Logger.Error().Str("jobType", string(job.Type)).Str("prId", job.PRID).Msg("unknown job type")
 		return fmt.Errorf("%w: unknown job type %q", ErrInvalidJob, job.Type)
 	}
 }
@@ -48,23 +52,30 @@ func (h Handler) handleReviewJob(ctx context.Context, job Job) error {
 	if err := h.validateJob(job); err != nil {
 		return err
 	}
-
+	loglib.Logger.Info().Str("prId", job.PRID).Msg("processing AI review job")
 	reviewID, err := h.createPendingReview(ctx, job)
 	if err != nil {
+		loglib.Logger.Error().Err(err).Str("prId", job.PRID).Msg("failed to create pending review")
 		return err
 	}
+	loglib.Logger.Info().Str("reviewId", reviewID).Str("prId", job.PRID).Msg("created pending review, running pipeline")
 
 	input, err := h.buildInput(ctx, job)
 	if err != nil {
+		loglib.Logger.Error().Err(err).Str("reviewId", reviewID).Str("prId", job.PRID).Msg("failed to build pipeline input")
 		return err
 	}
+	loglib.Logger.Info().Str("reviewId", reviewID).Str("prId", job.PRID).Str("MR_number", fmt.Sprint(input.MergeRequestIID)).Msg("built pipeline input, running pipeline")
 
 	result, err := h.runPipeline(ctx, input)
 	if err != nil {
+		loglib.Logger.Error().Err(err).Str("reviewId", reviewID).Str("prId", job.PRID).Msg("pipeline run failed")
 		return err
 	}
+	loglib.Logger.Info().Str("reviewId", reviewID).Str("prId", job.PRID).Str("MR_number", fmt.Sprint(result.Summary)).Msg("pipeline run complete, persisting result")
 
 	if err := h.persistResult(ctx, reviewID, result); err != nil {
+		loglib.Logger.Error().Err(err).Str("reviewId", reviewID).Str("prId", job.PRID).Msg("failed to persist pipeline result")
 		return err
 	}
 
