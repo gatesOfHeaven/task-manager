@@ -265,10 +265,7 @@ create table repositories (
     secret_expires_at timestamptz,
     created_at        timestamptz             not null default now(),
     updated_at        timestamptz,
-    deleted_at        timestamptz,
-
-    unique (project, githost_type, internal_id),
-    unique (project, githost_type, name)
+    deleted_at        timestamptz
 );
 
 -- ============================================================
