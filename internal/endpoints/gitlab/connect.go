@@ -36,7 +36,7 @@ func (ConnectGitLabEndpoint) Handle(
 		return httplib.ErrInternal[pkg.None](err)
 	}
 	if gitlabToken == "" {
-		return httplib.ErrUnauthorized[pkg.None]("gitlab-not-connected")
+		return httplib.ErrNotFound[pkg.None]("gitlab-not-connected")
 	}
 
 	me := httplib.Resolve[db.User](req.Ctx)
