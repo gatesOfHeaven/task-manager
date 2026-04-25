@@ -14,11 +14,11 @@ var MinioConfig minioConfigType
 var LLMConfig llmConfigType
 
 func Init() {
-	loadPaths()
 
 	AppConfig = appConfigType{
-		UI_URL:  os.Getenv("APP_URL"),
-		API_URL: os.Getenv("API_URL"),
+		UI_URL:    os.Getenv("APP_URL"),
+		API_URL:   os.Getenv("API_URL"),
+		LOG_LEVEL: os.Getenv("LOG_LEVEL"),
 	}
 
 	DbConfig = dbConfigType{

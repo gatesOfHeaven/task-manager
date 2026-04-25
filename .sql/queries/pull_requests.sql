@@ -9,8 +9,10 @@ join repositories r
   on r.id = pr.repository
 join projects p
   on p.id = r.project
+left join sprints s
+  on s.project = p.id
 left join tasks t
-  on t.id = pr.task and t.project = p.id
+  on t.id = pr.task and t.sprint = s.id
 where pr.id = $1;
 
 -- name: GetPullRequestByRepositoryAndNumber :one
