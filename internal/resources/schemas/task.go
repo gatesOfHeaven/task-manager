@@ -177,7 +177,7 @@ type TaskEventGitPushResponse struct {
 	TotalCommitsCount int32  `json:"totalCommitsCount"`
 	GitUserName       string `json:"gitUserName"`
 	GitUserUsername   string `json:"gitUserUsername"`
-	GitUserEmail      string `json:"gitUserEmail"`
+	GitUserEmail      *string `json:"gitUserEmail"`
 	GitUserAvatarUrl  string `json:"gitUserAvatarUrl"`
 }
 

@@ -85,7 +85,7 @@ func toTaskEventResponse(dto dtos.TaskEventDTO) schemas.TaskEventResponse {
 			TotalCommitsCount: *dto.GitPush.TotalCommitsCount,
 			GitUserName:       *dto.GitPush.GitUserName,
 			GitUserUsername:   dto.GitPush.GitUserUsername,
-			GitUserEmail:      *dto.GitPush.GitUserEmail,
+			GitUserEmail:      dto.GitPush.GitUserEmail,
 			GitUserAvatarUrl:  *dto.GitPush.GitUserAvatarUrl,
 		}
 	}
