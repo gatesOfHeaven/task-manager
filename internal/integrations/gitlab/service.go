@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"task-manager/pkg"
 	"task-manager/pkg/envlib"
 	"task-manager/pkg/httplib"
 )
@@ -12,6 +13,7 @@ const WEBHOOK_SECRET_HEADER = "X-GitLab-Secret"
 const WEBHOOK_HOST_HEADER = "X-GitLab-Host"
 const WEBHOOK_NAME_PREFIX = "StackView Integration"
 const WEBHOOK_DESCRIPTION = "Webhook for StackView integration - automatically created, do not delete or modify"
+const WEBHOOK_PUSH_STRATEGY = "all_branches"
 
 type GitLabService struct {
 	BaseUrl      string // https://gitlab.com
@@ -47,7 +49,7 @@ func (s GitLabService) FetchMemberProjects() ([]projectSchema, error) {
 }
 
 func (s GitLabService) BindWebhooks(repo projectSchema) error {
-	pushHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/webhooks/push", Name: "Push", PushEvents: true})
+	pushHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/gitlab/webhooks/push", Name: "Push", PushEvents: true})
 	log := logger(s)
 	if err != nil {
 		log.error(err).Msg("Failed to create GitLab Push webhook")
@@ -55,7 +57,7 @@ func (s GitLabService) BindWebhooks(repo projectSchema) error {
 	}
 	log.info().Int("hookId", pushHook.ID).Msg("GitLab Push webhook created")
 
-	mrHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/webhooks/mr", Name: "MR", MergeRequestsEvents: true})
+	mrHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/gitlab/webhooks/mr", Name: "MR", MergeRequestsEvents: true})
 	if err != nil {
 		log.error(err).Msg("Failed to create GitLab MR webhook")
 		return err
@@ -110,6 +112,7 @@ func (s GitLabService) createWebhook(reqBody createProjectHookReqBody) (projectH
 		reqBody.Name = fmt.Sprintf("%s - %s", WEBHOOK_NAME_PREFIX, strings.Trim(reqBody.Name, " "))
 	}
 	reqBody.Description = WEBHOOK_DESCRIPTION
+	reqBody.BranchFilterStrategy = pkg.Ptr(WEBHOOK_PUSH_STRATEGY)
 	reqBody.CustomHeaders = []keyValuePair{
 		{Key: WEBHOOK_SECRET_HEADER, Value: s.PrivateToken},
 		{Key: WEBHOOK_HOST_HEADER, Value: s.BaseUrl},

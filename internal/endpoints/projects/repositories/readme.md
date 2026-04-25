@@ -344,8 +344,8 @@ The following GitLab APIs are called by this module. Authentication header depen
 - Called by: `BindWebhooks()` in GitLab service
 - Purpose: Create project-level webhooks for event notifications
 - Called twice per repository:
-  1. Push webhook: `POST /api/v1/webhooks/push`
-  2. Merge request webhook: `POST /api/v1/webhooks/mr`
+  1. Push webhook: `POST /api/v1/gitlab/webhooks/push`
+  2. Merge request webhook: `POST /api/v1/gitlab/webhooks/mr`
 - Authentication: PAT only
 - Used in: Create (PAT path only — OAuth repos do not register webhooks)
 
