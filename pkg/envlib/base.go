@@ -5,16 +5,21 @@ import (
 	"strconv"
 )
 
+var AppConfig appConfigType
 var DbConfig dbConfigType
 var RedisConfig redisConfigType
 var AuthConfig authConfigType
 var SMTPConfig smtpConfigType
 var MinioConfig minioConfigType
 var LLMConfig llmConfigType
-var AppURL string
 
 func Init() {
 	loadPaths()
+
+	AppConfig = appConfigType{
+		UI_URL:  os.Getenv("APP_URL"),
+		API_URL: os.Getenv("API_URL"),
+	}
 
 	DbConfig = dbConfigType{
 		host:     os.Getenv("DB_HOST"),
@@ -37,7 +42,7 @@ func Init() {
 		clientID:     os.Getenv("KEYCLOAK_APP_CLIENT_ID"),
 		clientSecret: os.Getenv("KEYCLOAK_APP_CLIENT_SECRET"),
 		realm:        os.Getenv("KEYCLOAK_REALM"),
-		redirectURL:  os.Getenv("APP_URL"),
+		redirectURL:  AppConfig.UI_URL,
 	}
 
 	SMTPConfig = smtpConfigType{
@@ -69,8 +74,6 @@ func Init() {
 		AnthropicKey: os.Getenv("ANTHROPIC_API_KEY"),
 		DefaultModel: os.Getenv("DEFAULT_LLM_MODEL"),
 	}
-
-	AppURL = os.Getenv("APP_URL")
 }
 
 func toInt(s string) int {

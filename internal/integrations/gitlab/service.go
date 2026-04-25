@@ -105,8 +105,8 @@ func (s GitLabService) FetchRepoInfoByID(repoId int32) (projectSchema, error) {
 }
 
 func (s GitLabService) createWebhook(reqBody createProjectHookReqBody) (projectHookSchema, error) {
-	if !strings.HasPrefix(reqBody.URL, envlib.AppURL) {
-		reqBody.URL = fmt.Sprintf("%s/%s", envlib.AppURL, strings.TrimPrefix(reqBody.URL, "/"))
+	if !strings.HasPrefix(reqBody.URL, envlib.AppConfig.API_URL) {
+		reqBody.URL = fmt.Sprintf("%s/%s", envlib.AppConfig.API_URL, strings.TrimPrefix(reqBody.URL, "/"))
 	}
 	if !strings.HasPrefix(reqBody.Name, WEBHOOK_NAME_PREFIX) {
 		reqBody.Name = fmt.Sprintf("%s - %s", WEBHOOK_NAME_PREFIX, strings.Trim(reqBody.Name, " "))
