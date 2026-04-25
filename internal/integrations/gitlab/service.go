@@ -47,7 +47,7 @@ func (s GitLabService) FetchMemberProjects() ([]projectSchema, error) {
 }
 
 func (s GitLabService) BindWebhooks(repo projectSchema) error {
-	pushHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/webhooks/push", Name: "Push", PushEvents: true})
+	pushHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/gitlab/webhooks/push", Name: "Push", PushEvents: true})
 	log := logger(s)
 	if err != nil {
 		log.error(err).Msg("Failed to create GitLab Push webhook")
@@ -55,7 +55,7 @@ func (s GitLabService) BindWebhooks(repo projectSchema) error {
 	}
 	log.info().Int("hookId", pushHook.ID).Msg("GitLab Push webhook created")
 
-	mrHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/webhooks/mr", Name: "MR", MergeRequestsEvents: true})
+	mrHook, err := s.createWebhook(createProjectHookReqBody{URL: "/api/v1/gitlab/webhooks/mr", Name: "MR", MergeRequestsEvents: true})
 	if err != nil {
 		log.error(err).Msg("Failed to create GitLab MR webhook")
 		return err
