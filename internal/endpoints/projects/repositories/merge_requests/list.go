@@ -1,4 +1,4 @@
-package repositories
+package merge_requests
 
 import (
 	"errors"

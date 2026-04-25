@@ -1,5 +1,7 @@
 package schemas
 
+import "github.com/jackc/pgx/v5/pgtype"
+
 type ConnectGitLabBody struct {
 	AccessToken string `json:"accessToken" validate:"required"`
 }
@@ -51,6 +53,48 @@ type MergeRequestDiffFileResponse struct {
 type MergeRequestDiffResponse struct {
 	Files   []MergeRequestDiffFileResponse `json:"files"`
 	RawDiff string                         `json:"rawDiff"`
+}
+
+type PullRequestInfoResponse struct {
+	ID               pgtype.UUID        `json:"id"`
+	ExternalPrNumber int32              `json:"externalPrNumber"`
+	Name             string             `json:"name"`
+	State            string             `json:"state"`
+	SourceBranch     string             `json:"sourceBranch"`
+	TargetBranch     string             `json:"targetBranch"`
+	CreatedAt        pgtype.Timestamptz `json:"createdAt"`
+	UpdatedAt        pgtype.Timestamptz `json:"updatedAt"`
+	Author           MRAuthor           `json:"author"`
+	Repository       struct {
+		ID   pgtype.UUID `json:"id"`
+		Name string      `json:"name"`
+	} `json:"repository"`
+	Task *struct {
+		ID    pgtype.UUID `json:"id"`
+		Title string      `json:"title"`
+	} `json:"task"`
+	Sprint *struct {
+		ID   pgtype.UUID `json:"id"`
+		Name string      `json:"name"`
+	} `json:"sprint"`
+}
+
+type MergeRequestCommitResponse struct {
+	ID               string              `json:"id"`
+	ShortID          string              `json:"shortId"`
+	CreatedAt        string              `json:"createdAt"`
+	ParentIDs        []string            `json:"parentIds"`
+	Title            string              `json:"title"`
+	Message          string              `json:"message"`
+	AuthorName       string              `json:"authorName"`
+	AuthorEmail      string              `json:"authorEmail"`
+	AuthoredDate     string              `json:"authoredDate"`
+	CommitterName    string              `json:"committerName"`
+	CommitterEmail   string              `json:"committerEmail"`
+	CommittedDate    string              `json:"committedDate"`
+	Trailers         map[string]string   `json:"trailers"`
+	ExtendedTrailers map[string][]string `json:"extendedTrailers"`
+	WebURL           string              `json:"webUrl"`
 }
 
 type ListMergeRequestsQuery struct {

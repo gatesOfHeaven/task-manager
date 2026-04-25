@@ -29,7 +29,7 @@ services:
     networks:
       - mynet
   sqlc:
-    image: sqlc/sqlc:latest # Much lighter than compiling golang:alpine
+    image: sqlc/sqlc:latest
     volumes:
       - .:/app
     working_dir: /app
@@ -38,8 +38,6 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
-    # ports:
-    #   - "6379:6379"
     networks:
       - mynet
 

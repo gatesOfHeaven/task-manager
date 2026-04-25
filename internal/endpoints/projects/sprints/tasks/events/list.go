@@ -96,7 +96,8 @@ func toTaskEventResponse(dto dtos.TaskEventDTO) schemas.TaskEventResponse {
 			ID:               dto.PullRequest.ID,
 			Name:             dto.PullRequest.Name,
 			State:            dto.PullRequest.State,
-			Branch:           dto.PullRequest.Branch,
+			SourceBranch:     dto.PullRequest.SourceBranch,
+			TargetBranch:     dto.PullRequest.TargetBranch,
 			ExternalPrNumber: dto.PullRequest.ExternalPrNumber,
 		}
 		if dto.PRAuthor != nil {

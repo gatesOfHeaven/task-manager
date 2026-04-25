@@ -50,8 +50,8 @@ Both endpoints use `ProjectTaskPermissionMiddleware(task:read)`. The middleware 
 
 ```json
 {
-  "repositoryId": "uuid (required) — ID of a repository belonging to this project",
-  "branch":       "string (required) — source branch in GitLab (the branch to merge FROM)"
+  "repositoryId":  "uuid (required) — ID of a repository belonging to this project",
+  "sourceBranch":  "string (required) — source branch in GitLab (the branch to merge FROM)"
 }
 ```
 
@@ -66,7 +66,7 @@ The endpoint generates both values automatically — they are never supplied by 
 
 **MR description** (informational, sent to GitLab only):
 ```
-Source branch: `{branch}`
+Source branch: `{sourceBranch}`
 Target branch: `{default_branch}`
 Task: {project.code}-{task.task_number}
 ```
@@ -85,7 +85,7 @@ The target branch is always `repositories.default_branch` — the repository's c
    - PAT: use stored `secret_key`
 5. Call `GitLabService.CreateMergeRequest(sourceBranch, targetBranch, taskCode, description)` — returns the created MR with its `IID` and `state`
 6. Build `name = "#{mr.IID} {sourceBranch} -> {defaultBranch}"`
-7. Call `CreatePullRequest` — inserts a `task_events` row (`pr:opened`) and a `pull_requests` row with the real `external_pr_number`, `name`, and `state`
+7. Call `CreatePullRequest` — inserts a `task_events` row (`pr:opened`) and a `pull_requests` row with the real `external_pr_number`, `name`, `state`, `source_branch`, and `target_branch`
 8. Return `201 Created`
 
 #### Success response
@@ -136,7 +136,8 @@ No request body or query parameters.
       "externalPrNumber":     42,
       "name":                 "#42 feature-branch -> main",
       "state":                "opened | merged | closed",
-      "branch":               "string — source branch",
+      "sourceBranch":         "string — source branch (branch to merge FROM)",
+      "targetBranch":         "string — target branch (branch to merge INTO)",
       "createdAt":            "timestamp",
       "githostUrl":           "https://gitlab.com",
       "repositoryInternalId": 123

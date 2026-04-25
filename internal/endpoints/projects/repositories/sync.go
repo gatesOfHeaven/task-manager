@@ -165,7 +165,8 @@ func syncMergeRequests(ctx *fasthttp.RequestCtx, s gitlab.GitLabService, repo db
 				Author:           authorID,
 				Name:             mr.Title,
 				State:            mr.State,
-				Branch:           mr.SourceBranch,
+				SourceBranch:     mr.SourceBranch,
+				TargetBranch:     mr.TargetBranch,
 			}); err != nil {
 				loglib.Logger.Warn().Err(err).Int32("iid", mr.IID).Msg("sync: failed to create pull request with task")
 			}
@@ -176,7 +177,8 @@ func syncMergeRequests(ctx *fasthttp.RequestCtx, s gitlab.GitLabService, repo db
 				Author:           authorID,
 				Name:             mr.Title,
 				State:            mr.State,
-				Branch:           mr.SourceBranch,
+				SourceBranch:     mr.SourceBranch,
+				TargetBranch:     mr.TargetBranch,
 			}); err != nil {
 				loglib.Logger.Warn().Err(err).Int32("iid", mr.IID).Msg("sync: failed to create pull request without task")
 			}

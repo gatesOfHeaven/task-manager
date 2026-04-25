@@ -156,7 +156,8 @@ type TaskEventDTOPullRequest struct {
 	Task             string    `json:"task"`
 	Name             string    `json:"name"`
 	State            string    `json:"state"`
-	Branch           string    `json:"branch"`
+	SourceBranch     string    `json:"source_branch"`
+	TargetBranch     string    `json:"target_branch"`
 	CreatedAt        time.Time `json:"created_at"`
 }
 

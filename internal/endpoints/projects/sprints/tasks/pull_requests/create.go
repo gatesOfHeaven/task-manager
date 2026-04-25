@@ -80,10 +80,10 @@ func (CreateTaskPullRequestEndpoint) Handle(
 	taskCode := fmt.Sprintf("%s-%d", project.Code, task.TaskNumber.Int32)
 	description := fmt.Sprintf(
 		"Source branch: `%s`\nTarget branch: `%s`\nTask: %s",
-		req.Body.Branch, repository.DefaultBranch.String, taskCode,
+		req.Body.SourceBranch, repository.DefaultBranch.String, taskCode,
 	)
 
-	mr, err := s.CreateMergeRequest(req.Body.Branch, repository.DefaultBranch.String, taskCode, description)
+	mr, err := s.CreateMergeRequest(req.Body.SourceBranch, repository.DefaultBranch.String, taskCode, description)
 	if err != nil {
 		if errors.As(err, &gitlab.InvalidPrivateTokenError{}) {
 			return httplib.ErrForbidden[pkg.None](err.Error())
@@ -94,7 +94,7 @@ func (CreateTaskPullRequestEndpoint) Handle(
 		return httplib.ErrInternal[pkg.None](err)
 	}
 
-	name := fmt.Sprintf("#%d %s -> %s", mr.IID, req.Body.Branch, repository.DefaultBranch.String)
+	name := fmt.Sprintf("#%d %s -> %s", mr.IID, req.Body.SourceBranch, repository.DefaultBranch.String)
 	err = dblib.Queries().CreatePullRequest(req.Ctx, db.CreatePullRequestParams{
 		Task:             task.ID,
 		Repository:       repository.ID,
@@ -102,7 +102,8 @@ func (CreateTaskPullRequestEndpoint) Handle(
 		Author:           me.ID,
 		Name:             name,
 		State:            mr.State,
-		Branch:           req.Body.Branch,
+		SourceBranch:     req.Body.SourceBranch,
+		TargetBranch:     repository.DefaultBranch.String,
 	})
 	if err != nil {
 		return httplib.ErrInternal[pkg.None](err)
