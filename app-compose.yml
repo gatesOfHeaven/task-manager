@@ -17,20 +17,15 @@ services:
     env_file:
       - .env
     environment:
-      - DB_HOST=postgres
       - REDIS_HOST=redis
-      - MINIO_ENDPOINT=minio:9000
-      - MINIO_PUBLIC_ENDPOINT=localhost:9000
 
   migrate:
     image: migrate/migrate
     env_file:
       - .env
-    environment:
-      - DB_HOST=postgres
     volumes:
       - ./.sql/migrations:/migrations
-    command: ["-path", "/migrations", "-database", "postgresql://${DB_USERNAME}:${DB_PASSWORD}@postgres:${DB_PORT}/${DB_NAME}?sslmode=disable", "up"]
+    command: ["-path", "/migrations", "-database", "postgresql://${DB_USERNAME}:${DB_PASSWORD}@${DB_HOST}:${DB_PORT}/${DB_NAME}?sslmode=disable", "up"]
     networks:
       - mynet
   sqlc:

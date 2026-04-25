@@ -2,7 +2,6 @@ package pull_requests
 
 import (
 	"net/http"
-	"regexp"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
 	"task-manager/pkg"
@@ -17,12 +16,6 @@ func (ListTaskPullRequestsEndpoint) GetPath() string {
 }
 func (ListTaskPullRequestsEndpoint) GetMethod() string  { return http.MethodGet }
 func (ListTaskPullRequestsEndpoint) GetSummary() string { return "List pull requests for a sprint task" }
-
-var prTitlePrefixPattern = regexp.MustCompile(`^\[[0-9a-f-]{36}\]\s*`)
-
-func stripPRTitlePrefix(name string) string {
-	return prTitlePrefixPattern.ReplaceAllString(name, "")
-}
 
 func (ListTaskPullRequestsEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, pkg.None],
@@ -40,7 +33,7 @@ func (ListTaskPullRequestsEndpoint) Handle(
 			ID:                   row.ID,
 			Repository:           row.Repository,
 			ExternalPrNumber:     row.ExternalPrNumber,
-			Name:                 stripPRTitlePrefix(row.Name),
+			Name:                 row.Name,
 			State:                row.State,
 			Branch:               row.Branch,
 			CreatedAt:            row.CreatedAt,
