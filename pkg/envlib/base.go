@@ -13,35 +13,42 @@ var SMTPConfig smtpConfigType
 var MinioConfig minioConfigType
 var LLMConfig llmConfigType
 
+func getEnvWithDefault(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}
+
 func Init() {
 
 	AppConfig = appConfigType{
-		UI_URL:    os.Getenv("APP_URL"),
-		API_URL:   os.Getenv("API_URL"),
-		LOG_LEVEL: os.Getenv("LOG_LEVEL"),
+		UI_URL:    getEnvWithDefault("APP_URL", "http://localhost:3000"),
+		API_URL:   getEnvWithDefault("API_URL", "http://localhost:8000"),
+		LOG_LEVEL: getEnvWithDefault("LOG_LEVEL", "info"),
 	}
 
 	DbConfig = dbConfigType{
-		host:     os.Getenv("DB_HOST"),
-		port:     os.Getenv("DB_PORT"),
-		user:     os.Getenv("DB_USERNAME"),
-		password: os.Getenv("DB_PASSWORD"),
-		name:     os.Getenv("DB_NAME"),
+		host:     getEnvWithDefault("DB_HOST", "localhost"),
+		port:     getEnvWithDefault("DB_PORT", "5432"),
+		user:     getEnvWithDefault("DB_USERNAME", "me"),
+		password: getEnvWithDefault("DB_PASSWORD", "pass"),
+		name:     getEnvWithDefault("DB_NAME", "master"),
 	}
 
 	RedisConfig = redisConfigType{
-		host:     os.Getenv("REDIS_HOST"),
-		port:     os.Getenv("REDIS_PORT"),
-		password: os.Getenv("REDIS_PASSWORD"),
-		db:       toInt(os.Getenv("REDIS_DB")),
+		host:     getEnvWithDefault("REDIS_HOST", "localhost"),
+		port:     getEnvWithDefault("REDIS_PORT", "6379"),
+		password: getEnvWithDefault("REDIS_PASSWORD", ""),
+		db:       toInt(getEnvWithDefault("REDIS_DB", "0")),
 	}
 
 	AuthConfig = authConfigType{
-		host:         os.Getenv("KEYCLOAK_HOST"),
-		port:         os.Getenv("KEYCLOAK_PORT"),
-		clientID:     os.Getenv("KEYCLOAK_APP_CLIENT_ID"),
-		clientSecret: os.Getenv("KEYCLOAK_APP_CLIENT_SECRET"),
-		realm:        os.Getenv("KEYCLOAK_REALM"),
+		host:         getEnvWithDefault("KEYCLOAK_HOST", "auth.stackview.me"),
+		port:         getEnvWithDefault("KEYCLOAK_PORT", "443"),
+		clientID:     getEnvWithDefault("KEYCLOAK_APP_CLIENT_ID", "app"),
+		clientSecret: getEnvWithDefault("KEYCLOAK_APP_CLIENT_SECRET", "secret"),
+		realm:        getEnvWithDefault("KEYCLOAK_REALM", "app"),
 		redirectURL:  AppConfig.UI_URL,
 	}
 
@@ -62,17 +69,17 @@ func Init() {
 		endpoint:       os.Getenv("MINIO_ENDPOINT"),
 		publicEndpoint: os.Getenv("MINIO_PUBLIC_ENDPOINT"),
 		accessKey:      os.Getenv("MINIO_ACCESS_KEY"),
-		secretKey:      os.Getenv("MINIO_SECRET_KEY"),
-		bucket:         os.Getenv("MINIO_BUCKET"),
-		region:         region,
-		useSSL:         os.Getenv("MINIO_USE_SSL") == "true",
+		secretKey:      getEnvWithDefault("MINIO_SECRET_KEY", "minioadmin"),
+		bucket:         getEnvWithDefault("MINIO_BUCKET", "task-manager"),
+		region:         getEnvWithDefault("MINIO_REGION", "us-east-1"),
+		useSSL:         getEnvWithDefault("MINIO_USE_SSL", "false") == "true",
 	}
 
 	LLMConfig = llmConfigType{
-		OpenAIKey:    os.Getenv("OPENAI_API_KEY"),
-		OpenAIModel:  os.Getenv("OPENAI_MODEL"), // e.g. gpt-4o
-		AnthropicKey: os.Getenv("ANTHROPIC_API_KEY"),
-		DefaultModel: os.Getenv("DEFAULT_LLM_MODEL"),
+		OpenAIKey:    getEnvWithDefault("OPENAI_API_KEY", ""),
+		OpenAIModel:  getEnvWithDefault("OPENAI_MODEL", "gpt-5.4-mini"), // e.g. gpt-4o
+		AnthropicKey: getEnvWithDefault("ANTHROPIC_API_KEY", ""),
+		DefaultModel: getEnvWithDefault("DEFAULT_LLM_MODEL", ""),
 	}
 }
 
