@@ -51,3 +51,4 @@ select * from oauth_accounts;
 SELECT * from pull_requests;
 
 select * from pr_comments;
+SELECT * from pull_requests;
