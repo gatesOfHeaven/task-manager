@@ -144,8 +144,8 @@ type UpdateSprintTaskStatusBody struct {
 // ── Pull request schemas ──────────────────────────────────────────────────────
 
 type CreateTaskPullRequestBody struct {
-	RepositoryID string `json:"repositoryId" validate:"required,uuid"`
-	Branch       string `json:"branch"       validate:"required"`
+	RepositoryID string `json:"repositoryId"   validate:"required,uuid"`
+	SourceBranch string `json:"sourceBranch"   validate:"required"`
 }
 
 type TaskPullRequestResponse struct {
@@ -154,7 +154,8 @@ type TaskPullRequestResponse struct {
 	ExternalPrNumber int32              `json:"externalPrNumber"`
 	Name             string             `json:"name"`
 	State            string             `json:"state"`
-	Branch           string             `json:"branch"`
+	SourceBranch     string             `json:"sourceBranch"`
+	TargetBranch     string             `json:"targetBranch"`
 	CreatedAt        pgtype.Timestamptz `json:"createdAt"`
 	GithostUrl       string             `json:"githostUrl"`
 	RepositoryInternalID int32          `json:"repositoryInternalId"`
@@ -205,7 +206,8 @@ type TaskEventPRResponse struct {
 	ID               string                 `json:"id"`
 	Name             string                 `json:"name"`
 	State            string                 `json:"state"`
-	Branch           string                 `json:"branch"`
+	SourceBranch     string                 `json:"sourceBranch"`
+	TargetBranch     string                 `json:"targetBranch"`
 	ExternalPrNumber int32                  `json:"externalPrNumber"`
 	Author           *TaskEventUserResponse `json:"author"`
 }

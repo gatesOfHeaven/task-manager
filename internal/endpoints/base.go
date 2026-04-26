@@ -14,6 +14,7 @@ import (
 	projmembers "task-manager/internal/endpoints/projects/members"
 	projprs "task-manager/internal/endpoints/projects/pull_requests"
 	projrepos "task-manager/internal/endpoints/projects/repositories"
+	repomrs "task-manager/internal/endpoints/projects/repositories/merge_requests"
 	projroles "task-manager/internal/endpoints/projects/roles"
 	"task-manager/internal/endpoints/projects/sprints"
 	sprinttasks "task-manager/internal/endpoints/projects/sprints/tasks"
@@ -94,8 +95,10 @@ func Init(r *router.Router) {
 	set(r, projrepos.UpdateRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryUpdate))
 	set(r, projrepos.DeleteRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryDelete))
 	set(r, projrepos.SyncRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryUpdate), middlewares.RateLimiterMiddleware(1, time.Minute))
-	set(r, projrepos.ListMergeRequestsEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
-	set(r, projrepos.GetMergeRequestDiffEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
+	set(r, repomrs.ListMergeRequestsEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
+	set(r, repomrs.GetMergeRequestEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
+	set(r, repomrs.GetMergeRequestDiffEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
+	set(r, repomrs.GetMergeRequestCommitsEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
 
 	// ── Project Pull Requests ─────────────────────────────────────────────────
 	set(r, projprs.TriggerAIReviewEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead))

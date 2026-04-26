@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sync"
 	"task-manager/pkg/llmlib"
+	"task-manager/pkg/loglib"
 	"task-manager/pkg/redislib"
 )
 
@@ -34,13 +35,16 @@ func TriggerAIReview(ctx context.Context, prID string, userID string) error {
 		PRID:   prID,
 		UserID: userID,
 	}
+	loglib.Logger.Info().Str("pr_id", prID).Str("user_id", userID).Msg("triggering AI review")
 
 	payload, err := json.Marshal(job)
 	if err != nil {
+		loglib.Logger.Error().Err(err).Str("pr_id", prID).Str("user_id", userID).Msg("failed to marshal AI review job")
 		return fmt.Errorf("marshal ai review job: %w", err)
 	}
 
 	if err := redislib.Client.LPush(ctx, AIReviewQueueKey, string(payload)).Err(); err != nil {
+		loglib.Logger.Error().Err(err).Str("pr_id", prID).Str("user_id", userID).Msg("failed to enqueue AI review job")
 		return fmt.Errorf("enqueue ai review job: %w", err)
 	}
 

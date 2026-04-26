@@ -198,6 +198,11 @@ func runMigrations(t *testing.T, pgURL string) {
 		".sql/migrations/000016_task_attachments_size_indexes.up.sql",
 		".sql/migrations/000017_make-event-column-nullable.up.sql",
 		".sql/migrations/000018_add-pr-column-to-reviews.up.sql",
+		".sql/migrations/000019_repository_nullable_secret.up.sql",
+		".sql/migrations/000020_oauth_accounts_cleanup.up.sql",
+		".sql/migrations/000021_repositories_soft_delete_unique.up.sql",
+		".sql/migrations/000022_add_branch_columns.up.sql",
+		".sql/migrations/000023_add_repository_default_branch.up.sql",
 	}
 
 	for _, relPath := range sqlFiles {
@@ -430,7 +435,8 @@ func mustInsertPullRequest(t *testing.T, ctx context.Context, q *db.Queries, rep
 		Task:             mustParseUUID(taskID),
 		Name:             "Test PR",
 		State:            "opened",
-		Branch:           "feature/test-branch",
+		SourceBranch:     "feature/test-branch",
+		TargetBranch:     "main",
 	})
 	require.NoError(t, err)
 	pr, err := q.GetPullRequestByRepositoryAndNumber(ctx, db.GetPullRequestByRepositoryAndNumberParams{

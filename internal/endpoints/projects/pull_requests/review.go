@@ -5,17 +5,16 @@ import (
 	"task-manager/internal/db"
 	"task-manager/pkg"
 	"task-manager/pkg/httplib"
+	"task-manager/pkg/loglib"
 	"task-manager/pkg/workerlib/ai_review_worker"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type TriggerAIReviewEndpoint struct{}
 
 type TriggerAIReviewParams struct {
-	OrgID     string      `path:"orgId"`
-	ProjectID string      `path:"projectId"`
-	PRID      pgtype.UUID `path:"id"`
+	OrgID     string `path:"orgId"`
+	ProjectID string `path:"projectId"`
+	PRID      string `path:"id"`
 }
 
 func (TriggerAIReviewEndpoint) GetPath() string {
@@ -30,7 +29,8 @@ func (e TriggerAIReviewEndpoint) Handle(
 	req httplib.Request[TriggerAIReviewParams, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[pkg.None] {
 	me := httplib.Resolve[db.User](req.Ctx)
-	prID := req.PathParams.PRID.String()
+	prID := req.PathParams.PRID
+	loglib.Logger.Info().Str("pr_id", prID).Msg("Got request to trigger AI review for PR")
 	if err := ai_review_worker.TriggerAIReview(req.Ctx, prID, me.ID.String()); err != nil {
 		return httplib.ErrInternal[pkg.None](err)
 	}

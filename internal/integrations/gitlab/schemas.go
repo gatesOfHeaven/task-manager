@@ -62,6 +62,24 @@ type MergeRequestDiffFile struct {
 	Diff          string
 }
 
+type MergeRequestCommit struct {
+	ID             string
+	ShortID        string
+	CreatedAt      string
+	ParentIDs      []string
+	Title          string
+	Message        string
+	AuthorName     string
+	AuthorEmail    string
+	AuthoredDate   string
+	CommitterName  string
+	CommitterEmail string
+	CommittedDate  string
+	Trailers       map[string]string
+	ExtendedTrailers map[string][]string
+	WebURL         string
+}
+
 type MergeRequestMetadata struct {
 	ProjectID       int32
 	MergeRequestIID int32
@@ -360,6 +378,24 @@ type projectHookSchema struct {
 	ResourceAccessTokenEvents bool             `json:"resource_access_token_events"`
 	CustomWebhookTemplate     string           `json:"custom_webhook_template"`
 	CustomHeaders             []map[string]any `json:"custom_headers"`
+}
+
+type mergeRequestCommitSchema struct {
+	ID             string            `json:"id"`
+	ShortID        string            `json:"short_id"`
+	CreatedAt      string            `json:"created_at"`
+	ParentIDs      []string          `json:"parent_ids"`
+	Title          string            `json:"title"`
+	Message        string            `json:"message"`
+	AuthorName     string            `json:"author_name"`
+	AuthorEmail    string            `json:"author_email"`
+	AuthoredDate   string            `json:"authored_date"`
+	CommitterName  string            `json:"committer_name"`
+	CommitterEmail string            `json:"committer_email"`
+	CommittedDate  string            `json:"committed_date"`
+	Trailers       map[string]string `json:"trailers"`
+	ExtendedTrailers map[string][]string `json:"extended_trailers"`
+	WebURL         string            `json:"web_url"`
 }
 
 type createMergeRequestBody struct {

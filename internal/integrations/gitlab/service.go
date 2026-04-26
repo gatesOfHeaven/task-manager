@@ -210,6 +210,40 @@ func (s GitLabService) CreateMergeRequest(sourceBranch, targetBranch, title, des
 	}, nil
 }
 
+func (s GitLabService) FetchMergeRequestCommits(repoID int32, iid int32) ([]MergeRequestCommit, error) {
+	raw, err := gitLabClient[[]mergeRequestCommitSchema]{
+		URI:    fmt.Sprintf("projects/%d/merge_requests/%d/commits", repoID, iid),
+		Method: http.MethodGet,
+		s:      s,
+	}.DoWithoutMetadata()
+	if err != nil {
+		logger(s).error(err).Int32("repoId", repoID).Int32("iid", iid).Msg("Failed to fetch GitLab MR commits")
+		return nil, err
+	}
+
+	commits := make([]MergeRequestCommit, 0, len(raw))
+	for _, c := range raw {
+		commits = append(commits, MergeRequestCommit{
+			ID:               c.ID,
+			ShortID:          c.ShortID,
+			CreatedAt:        c.CreatedAt,
+			ParentIDs:        c.ParentIDs,
+			Title:            c.Title,
+			Message:          c.Message,
+			AuthorName:       c.AuthorName,
+			AuthorEmail:      c.AuthorEmail,
+			AuthoredDate:     c.AuthoredDate,
+			CommitterName:    c.CommitterName,
+			CommitterEmail:   c.CommitterEmail,
+			CommittedDate:    c.CommittedDate,
+			Trailers:         c.Trailers,
+			ExtendedTrailers: c.ExtendedTrailers,
+			WebURL:           c.WebURL,
+		})
+	}
+	return commits, nil
+}
+
 func (s GitLabService) fetchMergeRequestMetadata(repoID int32, iid int32) (mergeRequestMetadataSchema, error) {
 	return gitLabClient[mergeRequestMetadataSchema]{
 		URI:    fmt.Sprintf("projects/%d/merge_requests/%d", repoID, iid),

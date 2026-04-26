@@ -50,8 +50,8 @@ Both endpoints use `ProjectTaskPermissionMiddleware(task:read)`. The middleware 
 
 ```json
 {
-  "repositoryId": "uuid (required) — ID of a repository belonging to this project",
-  "branch":       "string (required) — target branch in GitLab (the branch to merge FROM)"
+  "repositoryId":  "uuid (required) — ID of a repository belonging to this project",
+  "sourceBranch":  "string (required) — source branch in GitLab (the branch to merge FROM)"
 }
 ```
 
@@ -59,44 +59,34 @@ Both endpoints use `ProjectTaskPermissionMiddleware(task:read)`. The middleware 
 
 The endpoint generates both values automatically — they are never supplied by the caller.
 
-**GitLab MR title** (sent to the API, stored in `pull_requests.name` in the webhooks path):
+**PR name** (stored in `pull_requests.name`, returned to the frontend):
 ```
-[{pr_uuid}] {project.code}-{task.task_number} implementation
+#{mr.IID} {sourceBranch} -> {defaultBranch}
 ```
-
-**Display name** (stored in `pull_requests.name` for PRs created through this endpoint, returned to the frontend):
-```
-{project.code}-{task.task_number} implementation
-```
-
-The `[{pr_uuid}]` prefix is used by the GitLab webhook handler (`handleMRClose`, `handleMRReview`) to correlate incoming webhook events back to the local PR record. It is stripped before returning data to the frontend in both endpoints.
 
 **MR description** (informational, sent to GitLab only):
 ```
-Source branch: `{branch}`
+Source branch: `{sourceBranch}`
 Target branch: `{default_branch}`
 Task: {project.code}-{task.task_number}
 ```
 
 #### Target branch
 
-The target branch is always `repositories.default_branch` — the repository's configured default branch
+The target branch is always `repositories.default_branch` — the repository's configured default branch.
 
 #### Algorithm
 
 1. Resolve `db.Task`, `db.User`, `db.Project` from middleware context
 2. Parse and validate `repositoryId`; fetch the repository scoped to the project via `GetRepositoryByID` — returns `404` if not found
 3. Reject non-GitLab repositories with `501 Not Implemented`
-4. Read `repositories.default_branch` as the MR target branch — returns `400` if not configured
-5. Determine auth mode: `secret_key IS NULL` → OAuth, otherwise PAT
+4. Determine auth mode: `secret_key IS NULL` → OAuth, otherwise PAT
    - OAuth: look up the caller's token from `oauth_accounts`; returns `401 "gitlab-not-connected"` if missing
    - PAT: use stored `secret_key`
-6. Open a DB transaction:
-   a. Call `CreatePullRequestReturning` — inserts a `task_events` row (`pr:opened`) and a `pull_requests` row (placeholder `external_pr_number = 0`, `state = "opened"`); returns the DB-generated `pr.id`
-   b. Build `gitlabTitle = "[{pr.id}] {project.code}-{task.task_number} implementation"` and a metadata description using the real UUID
-   c. Call `GitLabService.CreateMergeRequest(sourceBranch, targetBranch, gitlabTitle, description)` — if this fails the transaction rolls back and the PR row is never committed
-   d. Call `UpdatePullRequestMeta` — sets `external_pr_number`, `name` (display name without prefix), and `state` from the GitLab response
-7. Return `201 Created`
+5. Call `GitLabService.CreateMergeRequest(sourceBranch, targetBranch, taskCode, description)` — returns the created MR with its `IID` and `state`
+6. Build `name = "#{mr.IID} {sourceBranch} -> {defaultBranch}"`
+7. Call `CreatePullRequest` — inserts a `task_events` row (`pr:opened`) and a `pull_requests` row with the real `external_pr_number`, `name`, `state`, `source_branch`, and `target_branch`
+8. Return `201 Created`
 
 #### Success response
 
@@ -111,7 +101,7 @@ The target branch is always `repositories.default_branch` — the repository's c
 
 | Status | Code | Condition |
 |--------|------|-----------|
-| `400`  | — | `repositoryId` is not a valid UUID, or repository has no `default_branch` configured |
+| `400`  | — | `repositoryId` is not a valid UUID |
 | `401`  | `gitlab-not-connected` | OAuth repository and caller has not connected their GitLab account |
 | `403`  | — | Caller lacks `task:read` permission, or GitLab token is invalid/expired |
 | `404`  | — | `repositoryId` does not exist in this project, or GitLab project not found |
@@ -132,8 +122,7 @@ No request body or query parameters.
 
 1. Resolve `db.Task` from middleware context
 2. Call `ListTaskPullRequests(task.ID)` — joins `pull_requests` and `repositories`, ordered by `created_at DESC`
-3. Strip any `[uuid] ` prefix from `name` before mapping (handles PRs created via GitLab webhook that store the full title)
-4. Return `200 OK` with the slice (empty array when none exist)
+3. Return `200 OK` with the slice (empty array when none exist)
 
 #### Response shape
 
@@ -145,9 +134,10 @@ No request body or query parameters.
       "id":                   "uuid",
       "repository":           "uuid",
       "externalPrNumber":     42,
-      "name":                 "PROJECT-7 implementation",
+      "name":                 "#42 feature-branch -> main",
       "state":                "opened | merged | closed",
-      "branch":               "string — source branch",
+      "sourceBranch":         "string — source branch (branch to merge FROM)",
+      "targetBranch":         "string — target branch (branch to merge INTO)",
       "createdAt":            "timestamp",
       "githostUrl":           "https://gitlab.com",
       "repositoryInternalId": 123
@@ -155,8 +145,6 @@ No request body or query parameters.
   ]
 }
 ```
-
-`name` is always returned without the `[uuid]` prefix regardless of how the PR was created (API endpoint or GitLab webhook).
 
 The `githostUrl` and `repositoryInternalId` fields let the frontend construct the GitLab MR URL:
 
