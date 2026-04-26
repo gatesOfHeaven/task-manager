@@ -227,3 +227,60 @@ type TaskEventResponse struct {
 	PR        *TaskEventPRResponse       `json:"pr"`
 	PRReview  *TaskEventPRReviewResponse `json:"prReview"`
 }
+
+// ── PR Review schemas ─────────────────────────────────────────────────────────
+
+type PRReviewPathParams struct {
+	OrgID     string `path:"orgId"     validate:"required,uuid"`
+	ProjectID string `path:"projectId" validate:"required,uuid"`
+	SprintID  string `path:"sprintId"  validate:"required,uuid"`
+	TaskID    string `path:"taskId"    validate:"required,uuid"`
+	PrID      string `path:"prId"      validate:"required,uuid"`
+}
+
+type CreateDraftReviewCommentBody struct {
+	File    string `json:"file"    validate:"required"`
+	Line    int32  `json:"line"    validate:"required,min=1"`
+	Comment string `json:"comment" validate:"required,min=1,max=2500"`
+}
+
+type PublishDraftReviewBody struct {
+	State   string `json:"state"   validate:"required,oneof=approved changes_requested commented"`
+	Summary string `json:"summary" validate:"omitempty,max=500"`
+}
+
+type PRReviewCommentResponse struct {
+	ID        string    `json:"id"`
+	File      string    `json:"file"`
+	Line      int32     `json:"line"`
+	Content   string    `json:"content"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type PublishedPRReviewResponse struct {
+	ID        string                    `json:"id"`
+	Author    *TaskEventUserResponse    `json:"author"`
+	State     string                    `json:"state"`
+	CreatedAt time.Time                 `json:"createdAt"`
+	Comments  []PRReviewCommentResponse `json:"comments"`
+}
+
+type DraftPRReviewResponse struct {
+	ID        string                    `json:"id"`
+	State     string                    `json:"state"`
+	CreatedAt time.Time                 `json:"createdAt"`
+	Comments  []PRReviewCommentResponse `json:"comments"`
+}
+
+type CreateDraftReviewCommentResponse struct {
+	ID        string    `json:"id"`
+	File      string    `json:"file"`
+	Line      int32     `json:"line"`
+	Content   string    `json:"content"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
+type ListPRReviewsResponse struct {
+	Published []PublishedPRReviewResponse `json:"publisheds"`
+	Draft     *DraftPRReviewResponse      `json:"draft"`
+}
