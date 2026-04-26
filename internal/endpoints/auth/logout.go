@@ -18,10 +18,7 @@ func (LogoutEndpoint) GetSummary() string { return "Logout and invalidate refres
 func (LogoutEndpoint) Handle(
 	req httplib.Request[pkg.None, pkg.None, pkg.None, schemas.RefreshTokenReqHeaders],
 ) httplib.Response[pkg.None] {
-	if err := integrations.AuthService.TerminateSession(req.Headers.RefreshToken); err != nil {
-		return httplib.ErrUnauthorized[pkg.None]("Invalid or expired refresh token")
-	}
-
+	integrations.AuthService.TerminateSession(req.Headers.RefreshToken);
 	utils.ClearAccessTokenCookie(req.Ctx)
 	utils.ClearRefreshTokenCookie(req.Ctx)
 	return httplib.Response[pkg.None]{
