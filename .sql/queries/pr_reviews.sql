@@ -82,6 +82,20 @@ select * from existing
 union all
 select * from inserted;
 
+-- name: DeleteDraftReviewComment :exec
+update pr_comments
+set deleted_at = now()
+where id        = $1
+  and pr_review = $2
+  and deleted_at is null;
+
+-- name: GetDraftReviewComments :many
+select id, file_path, line, comment, created_at
+from pr_comments
+where pr_review  = $1
+  and deleted_at is null
+order by created_at;
+
 -- name: CreateDraftReviewComment :one
 insert into pr_comments (pr_review, file_path, line, comment)
 values ($1, $2, $3, $4)
