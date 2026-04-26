@@ -53,7 +53,7 @@ func (s authServiceType) GetIdentityProviderToken(provider string, keycloakToken
 		},
 	}.Do()
 	if err != nil {
-		if res.StatusCode >= 400 && res.StatusCode < 500 {
+		if res.StatusCode == 400 {
 			return "", nil
 		}
 		return "", err
