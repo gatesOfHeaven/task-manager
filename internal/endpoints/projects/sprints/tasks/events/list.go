@@ -110,9 +110,13 @@ func toTaskEventResponse(dto dtos.TaskEventDTO) schemas.TaskEventResponse {
 	}
 
 	if dto.PRReview != nil {
+		summary := ""
+		if dto.PRReview.Summary != nil {
+			summary = *dto.PRReview.Summary
+		}
 		review := &schemas.TaskEventPRReviewResponse{
 			State:   dto.PRReview.State,
-			Summary: *dto.PRReview.Summary,
+			Summary: summary,
 		}
 		if dto.ReviewAuthor != nil {
 			review.Author = &schemas.TaskEventUserResponse{
