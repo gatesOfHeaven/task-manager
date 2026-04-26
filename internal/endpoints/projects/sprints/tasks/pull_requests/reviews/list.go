@@ -72,13 +72,26 @@ func (ListPullRequestReviewsEndpoint) Handle(
 
 	var draft *schemas.DraftPRReviewResponse
 	if err == nil {
-		draftResp := schemas.DraftPRReviewResponse{
+		draftComments, err := dblib.Queries().GetDraftReviewComments(req.Ctx, draftRow.ID)
+		if err != nil {
+			return httplib.ErrInternal[schemas.ListPRReviewsResponse](err)
+		}
+		comments := make([]schemas.PRReviewCommentResponse, 0, len(draftComments))
+		for _, c := range draftComments {
+			comments = append(comments, schemas.PRReviewCommentResponse{
+				ID:        c.ID.String(),
+				File:      c.FilePath,
+				Line:      c.Line,
+				Content:   c.Comment,
+				CreatedAt: c.CreatedAt.Time,
+			})
+		}
+		draft = &schemas.DraftPRReviewResponse{
 			ID:        draftRow.ID.String(),
 			State:     string(draftRow.State),
 			CreatedAt: draftRow.CreatedAt.Time,
-			Comments:  []schemas.PRReviewCommentResponse{},
+			Comments:  comments,
 		}
-		draft = &draftResp
 	} else if !dblib.NoRowsErr(err) {
 		return httplib.ErrInternal[schemas.ListPRReviewsResponse](err)
 	}

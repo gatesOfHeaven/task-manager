@@ -69,13 +69,11 @@ type PullRequestInfoResponse struct {
 		ID   pgtype.UUID `json:"id"`
 		Name string      `json:"name"`
 	} `json:"repository"`
-	Task *struct {
-		ID    pgtype.UUID `json:"id"`
-		Title string      `json:"title"`
-	} `json:"task"`
-	Sprint *struct {
-		ID   pgtype.UUID `json:"id"`
-		Name string      `json:"name"`
+	Project *ProjectResponse `json:"project"`
+	Task    *TaskResponse    `json:"task"`
+	Sprint  *struct {
+		ID   pgtype.UUID     `json:"id"`
+		Name string          `json:"name"`
 	} `json:"sprint"`
 }
 

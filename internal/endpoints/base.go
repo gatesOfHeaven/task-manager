@@ -140,6 +140,7 @@ func Init(r *router.Router) {
 
 	// ── Sprint Task Pull Request Reviews ──────────────────────────────────────
 	set(r, sprinttaskprreviews.CreatePullRequestReviewCommentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+	set(r, sprinttaskprreviews.DeletePullRequestReviewCommentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttaskprreviews.PublishPullRequestReviewEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttaskprreviews.ListPullRequestReviewsEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 
