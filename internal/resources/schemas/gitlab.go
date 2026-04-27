@@ -59,6 +59,7 @@ type PullRequestInfoResponse struct {
 	ID               pgtype.UUID        `json:"id"`
 	ExternalPrNumber int32              `json:"externalPrNumber"`
 	Name             string             `json:"name"`
+	Description      string             `json:"description"`
 	State            string             `json:"state"`
 	SourceBranch     string             `json:"sourceBranch"`
 	TargetBranch     string             `json:"targetBranch"`
@@ -72,8 +73,8 @@ type PullRequestInfoResponse struct {
 	Project *ProjectResponse `json:"project"`
 	Task    *TaskResponse    `json:"task"`
 	Sprint  *struct {
-		ID   pgtype.UUID     `json:"id"`
-		Name string          `json:"name"`
+		ID   pgtype.UUID `json:"id"`
+		Name string      `json:"name"`
 	} `json:"sprint"`
 }
 
@@ -96,11 +97,27 @@ type MergeRequestCommitResponse struct {
 }
 
 type ListMergeRequestsQuery struct {
-	State          string `query:"state"           validate:"omitempty,oneof=opened closed merged locked all"`
-	IIDs           string `query:"iids"`
-	Milestone      string `query:"milestone"`
-	Labels         string `query:"labels"`
+	State           string `query:"state"           validate:"omitempty,oneof=opened closed merged locked all"`
+	IIDs            string `query:"iids"`
+	Milestone       string `query:"milestone"`
+	Labels          string `query:"labels"`
 	MyReactionEmoji string `query:"myReactionEmoji"`
+}
+
+type EditMergeRequestBody struct {
+	Title       string `json:"title"       validate:"omitempty"`
+	Description string `json:"description" validate:"omitempty"`
+}
+
+type GetMRPathParams struct {
+	OrgID     string `path:"orgId"     validate:"required,uuid"`
+	ProjectID string `path:"projectId" validate:"required,uuid"`
+	RepoID    string `path:"repoId"    validate:"required,uuid"`
+	MrID      string `path:"mrId"      validate:"required,uuid"`
+}
+
+type FinishMergeRequestBody struct {
+	Action string `json:"action" validate:"required,oneof=close merge"`
 }
 
 type GitlabEventReqHeaders struct {

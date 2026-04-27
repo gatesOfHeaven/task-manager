@@ -78,6 +78,11 @@ create type repository_permission as enum (
     'repository:rotate_secret'
 );
 
+create type pr_permission as enum (
+    'pr:edit',
+    'pr:finish'
+);
+
 create type plugin_event_type as enum (
     'task_created',
     'task_updated',
@@ -193,6 +198,7 @@ create table projects (
     name         text        not null,
     description  text,
     code         varchar(10) not null default '',
+    pr_permissions pr_permission[] not null default '{pr:edit,pr:finish}',
     task_counter int         not null default 0,
     created_at   timestamptz not null default now(),
     updated_at   timestamptz,
@@ -323,6 +329,7 @@ create table pull_requests (
     author              uuid        not null references users(id) on delete restrict,
     task                uuid        null references tasks(id) on delete cascade,
     name                text        not null,
+    description         text        not null default '',
     state               text        not null,
     source_branch       text        not null,
     target_branch       text        not null,

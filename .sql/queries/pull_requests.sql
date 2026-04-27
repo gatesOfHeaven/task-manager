@@ -15,6 +15,24 @@ left join tasks t
   on t.id = pr.task and t.sprint = s.id
 where pr.id = $1;
 
+-- name: PullRequestContext :one
+select
+    sqlc.embed(pr),
+    sqlc.embed(r),
+    sqlc.embed(p)
+from pull_requests pr
+join repositories r
+  on r.id = pr.repository
+join projects p
+  on p.id = r.project
+where p.organization = $1
+  and p.id = $2
+  and r.id = $3
+  and pr.id = $4
+  and p.deleted_at is null
+  and r.deleted_at is null
+  and pr.deleted_at is null;
+
 -- name: GetPullRequestInfoByID :one
 select
   sqlc.embed(pr),
@@ -50,7 +68,7 @@ left join users au on au.id = ta.user_id
 where pr.id = $1
   and pr.deleted_at is null
 group by pr.id, pr.repository, pr.external_pr_number, pr.author, pr.task,
-         pr.name, pr.state, pr.source_branch, pr.target_branch,
+         pr.name, pr.description, pr.state, pr.source_branch, pr.target_branch,
          pr.created_at, pr.updated_at, pr.deleted_at,
          u.id, u.name, u.email, u.hashed_password, u.email_verified, u.created_at,
          r.id, r.project, r.githost_type, r.githost_url, r.internal_id, r.name,
@@ -104,4 +122,13 @@ set external_pr_number = $2,
     state              = $4,
     updated_at         = now()
 where id         = $1
+  and deleted_at is null;
+
+-- name: UpdatePullRequestEditableFields :execrows
+update pull_requests
+set name        = coalesce(nullif(sqlc.arg(name), ''), name),
+    description = coalesce(nullif(sqlc.arg(description), ''), description),
+    updated_at  = now()
+where id         = $1
+  and repository = $2
   and deleted_at is null;
