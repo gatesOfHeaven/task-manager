@@ -25,6 +25,7 @@ var enumTypes = []string{
 	"pr_review_author_type",
 	"pr_review_state",
 	"plugin_event_type",
+	"pr_permission",
 }
 
 func Init() {
@@ -39,15 +40,7 @@ func Init() {
 		loglib.Logger.Fatal().Err(err).Msg("Failed to parse database config")
 	}
 
-	// Register custom enum types on every new connection so pgx can encode/decode them.
-	config.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
-		for _, name := range enumTypes {
-			if err := registerEnum(ctx, conn, name); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
+	RegisterEnums(config)
 
 	conn, err := pgxpool.NewWithConfig(ctx, config)
 	if err != nil {
@@ -60,6 +53,19 @@ func Init() {
 
 	loglib.Logger.Info().Msg("Database connected")
 	DbCtx = conn
+}
+
+// RegisterEnums sets up AfterConnect on the given pool config to register all
+// custom enum types so pgx can encode/decode them.
+func RegisterEnums(config *pgxpool.Config) {
+	config.AfterConnect = func(ctx context.Context, conn *pgx.Conn) error {
+		for _, name := range enumTypes {
+			if err := registerEnum(ctx, conn, name); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 }
 
 // registerEnum loads a named enum type (and its array type) from the DB and registers it

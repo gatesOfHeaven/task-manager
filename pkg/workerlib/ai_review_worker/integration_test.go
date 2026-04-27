@@ -153,7 +153,10 @@ func setupIntegrationClients(t *testing.T, pgURL, redisAddr string) *pgxpool.Poo
 	t.Helper()
 
 	t.Log("creating postgres pool")
-	pool, err := pgxpool.New(context.Background(), pgURL)
+	config, err := pgxpool.ParseConfig(pgURL)
+	require.NoError(t, err)
+	dblib.RegisterEnums(config)
+	pool, err := pgxpool.NewWithConfig(context.Background(), config)
 	require.NoError(t, err)
 
 	t.Log("configuring global db connection")
@@ -204,6 +207,8 @@ func runMigrations(t *testing.T, pgURL string) {
 		".sql/migrations/000022_add_branch_columns.up.sql",
 		".sql/migrations/000023_add_repository_default_branch.up.sql",
 		".sql/migrations/000024_rename_branch_add_target_branch.up.sql",
+		".sql/migrations/000025_add_pull_request_description.up.sql",
+		".sql/migrations/000026_add_project_pr_permissions.up.sql",
 	}
 
 	for _, relPath := range sqlFiles {
