@@ -35,7 +35,7 @@ type MergeRequestResponse struct {
 	CreatedAt    string     `json:"createdAt"`
 	UpdatedAt    string     `json:"updatedAt"`
 	MergedAt     string     `json:"mergedAt"`
-	PrID         *string    `json:"prId"`
+	PrID         string     `json:"prId"`
 }
 
 type MergeRequestDiffFileResponse struct {
