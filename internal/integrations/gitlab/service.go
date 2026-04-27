@@ -404,6 +404,7 @@ func (s GitLabService) FetchMergeRequestContext(repoID int32, iid int32) (MergeR
 		ProjectID:       meta.ProjectID,
 		MergeRequestIID: meta.MergeRequestIID,
 		Title:           meta.Title,
+		Description:     meta.Description,
 		SourceBranch:    meta.SourceBranch,
 		TargetBranch:    meta.TargetBranch,
 		Overflow:        false,

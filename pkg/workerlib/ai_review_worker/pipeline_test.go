@@ -112,6 +112,78 @@ func TestReviewPipeline_Run_GitLabError(t *testing.T) {
 	require.Contains(t, err.Error(), "fetch failed")
 }
 
+// TestReviewPipeline_Run_InputConstruction verifies that PRReviewInput is built
+// correctly from the MergeRequestContext: metadata fields mapped, per-file diffs
+// parsed into ValidLines, and TooLarge files left with nil ValidLines.
+func TestReviewPipeline_Run_InputConstruction(t *testing.T) {
+	t.Parallel()
+
+	mrCtx := gitlab.MergeRequestContext{
+		Title:        "feat: add search",
+		Description:  "Implements full-text search",
+		SourceBranch: "feature/search",
+		TargetBranch: "main",
+		RawDiff:      "raw unified diff",
+		Files: []gitlab.MergeRequestDiffFile{
+			{
+				NewPath: "pkg/search.go",
+				OldPath: "",
+				NewFile: true,
+				// three added lines starting at 1
+				Diff: "@@ -0,0 +1,3 @@\n+func Search() {}\n+\n+var idx = 1\n",
+			},
+			{
+				NewPath:  "vendor/large.go",
+				TooLarge: true,
+				Diff:     "",
+			},
+		},
+	}
+
+	var capturedInput llmlib.PRReviewInput
+
+	pipeline := ReviewPipeline{
+		Persister: fakePersister{},
+		Fetcher: mockGitLabFetcher{
+			fetchFunc: func(repoID int32, iid int32) (gitlab.MergeRequestContext, error) {
+				require.Equal(t, int32(42), repoID)
+				require.Equal(t, int32(7), iid)
+				return mrCtx, nil
+			},
+		},
+		Reviewer: mockReviewExecutor{
+			executeFunc: func(_ context.Context, input llmlib.PRReviewInput) (llmlib.AIReviewResponse, error) {
+				capturedInput = input
+				return llmlib.AIReviewResponse{Summary: "ok", State: "approved"}, nil
+			},
+		},
+	}
+
+	_, err := pipeline.Run(context.Background(), Input{
+		PRID:            "pr-1",
+		RepositoryID:    42,
+		MergeRequestIID: 7,
+	})
+	require.NoError(t, err)
+
+	require.Equal(t, "feat: add search", capturedInput.PRTitle)
+	require.Equal(t, "Implements full-text search", capturedInput.PRDescription)
+	require.Equal(t, "feature/search", capturedInput.SourceBranch)
+	require.Equal(t, "main", capturedInput.TargetBranch)
+	require.Equal(t, "raw unified diff", capturedInput.Diff)
+	require.Len(t, capturedInput.Files, 2)
+
+	searchFile := capturedInput.Files[0]
+	require.Equal(t, "pkg/search.go", searchFile.Path)
+	require.True(t, searchFile.IsNew)
+	require.Equal(t, []int{1, 2, 3}, searchFile.ValidLines)
+
+	largeFile := capturedInput.Files[1]
+	require.Equal(t, "vendor/large.go", largeFile.Path)
+	require.True(t, largeFile.IsTooLarge)
+	require.Nil(t, largeFile.ValidLines)
+}
+
 func TestReviewPipeline_Run_ReviewerError(t *testing.T) {
 	t.Parallel()
 

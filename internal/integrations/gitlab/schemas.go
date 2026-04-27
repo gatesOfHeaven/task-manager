@@ -43,6 +43,7 @@ type MergeRequestContext struct {
 	ProjectID       int32
 	MergeRequestIID int32
 	Title           string
+	Description     string
 	SourceBranch    string
 	TargetBranch    string
 	Overflow        bool

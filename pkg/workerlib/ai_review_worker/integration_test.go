@@ -203,6 +203,7 @@ func runMigrations(t *testing.T, pgURL string) {
 		".sql/migrations/000021_repositories_soft_delete_unique.up.sql",
 		".sql/migrations/000022_add_branch_columns.up.sql",
 		".sql/migrations/000023_add_repository_default_branch.up.sql",
+		".sql/migrations/000024_rename_branch_add_target_branch.up.sql",
 	}
 
 	for _, relPath := range sqlFiles {

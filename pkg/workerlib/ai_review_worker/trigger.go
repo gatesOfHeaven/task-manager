@@ -20,7 +20,7 @@ func getHandler() Handler {
 		persister := NewSQLCPersister()
 		pipeline := ReviewPipeline{
 			Persister: persister,
-			Reviewer:  llmlib.NewMockReviewExecutor(), // TODO: Replace with real executor when available
+			Reviewer:  llmlib.NewEinoReviewExecutor(),
 		}
 		handler = NewHandler(pipeline, persister)
 	})

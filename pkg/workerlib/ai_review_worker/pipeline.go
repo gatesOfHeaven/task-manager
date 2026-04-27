@@ -31,6 +31,9 @@ type ReviewExecutor interface {
 type ReviewPipeline struct {
 	Persister Persister
 	Reviewer  ReviewExecutor
+	// Fetcher overrides GitLab context fetching when set. Used in tests to avoid
+	// real HTTP calls; in production it is nil and credentials are resolved from DB.
+	Fetcher MRContextFetcher
 }
 
 func (p ReviewPipeline) Run(ctx context.Context, input Input) (Result, error) {
@@ -41,46 +44,78 @@ func (p ReviewPipeline) Run(ctx context.Context, input Input) (Result, error) {
 		return Result{}, fmt.Errorf("review executor is nil")
 	}
 
-	repoCtx, err := p.Persister.GetRepositoryContextByPRID(ctx, input.PRID)
-	if err != nil {
-		return Result{}, fmt.Errorf("get repository context: %w", err)
-	}
+	var mrCtx gitlab.MergeRequestContext
 
-	var glService gitlab.GitLabService
-	if repoCtx.Repository.SecretKey.Valid {
-		glService = gitlab.GitLabService{
-			BaseUrl:      repoCtx.Repository.GithostUrl,
-			PrivateToken: repoCtx.Repository.SecretKey.String,
-			RepoId:       repoCtx.Repository.InternalID,
+	if p.Fetcher != nil {
+		var err error
+		mrCtx, err = p.Fetcher.FetchMergeRequestContext(input.RepositoryID, input.MergeRequestIID)
+		if err != nil {
+			return Result{}, err
 		}
 	} else {
-		userID, err := parseUUID(input.UserID)
+		repoCtx, err := p.Persister.GetRepositoryContextByPRID(ctx, input.PRID)
 		if err != nil {
-			return Result{}, fmt.Errorf("parse user id: %w", err)
+			return Result{}, fmt.Errorf("get repository context: %w", err)
 		}
-		account, err := dblib.Queries().GetOAuthAccountByUserAndProvider(ctx, db.GetOAuthAccountByUserAndProviderParams{
-			UserID:   userID,
-			Provider: "gitlab",
-		})
+
+		var glService gitlab.GitLabService
+		if repoCtx.Repository.SecretKey.Valid {
+			glService = gitlab.GitLabService{
+				BaseUrl:      repoCtx.Repository.GithostUrl,
+				PrivateToken: repoCtx.Repository.SecretKey.String,
+				RepoId:       repoCtx.Repository.InternalID,
+			}
+		} else {
+			userID, err := parseUUID(input.UserID)
+			if err != nil {
+				return Result{}, fmt.Errorf("parse user id: %w", err)
+			}
+			account, err := dblib.Queries().GetOAuthAccountByUserAndProvider(ctx, db.GetOAuthAccountByUserAndProviderParams{
+				UserID:   userID,
+				Provider: "gitlab",
+			})
+			if err != nil {
+				return Result{}, fmt.Errorf("get oauth account for gitlab: %w", err)
+			}
+			glService = gitlab.GitLabService{
+				BaseUrl:    repoCtx.Repository.GithostUrl,
+				OAuthToken: account.AccessToken,
+				RepoId:     repoCtx.Repository.InternalID,
+			}
+		}
+
+		mrCtx, err = glService.FetchMergeRequestContext(input.RepositoryID, input.MergeRequestIID)
 		if err != nil {
-			return Result{}, fmt.Errorf("get oauth account for gitlab: %w", err)
-		}
-		glService = gitlab.GitLabService{
-			BaseUrl:    repoCtx.Repository.GithostUrl,
-			OAuthToken: account.AccessToken,
-			RepoId:     repoCtx.Repository.InternalID,
+			return Result{}, err
 		}
 	}
 
-	mrCtx, err := glService.FetchMergeRequestContext(input.RepositoryID, input.MergeRequestIID)
-	if err != nil {
-		return Result{}, err
+	diffFiles := make([]llmlib.DiffFile, 0, len(mrCtx.Files))
+	for _, f := range mrCtx.Files {
+		df := llmlib.DiffFile{
+			Path:        f.NewPath,
+			OldPath:     f.OldPath,
+			IsNew:       f.NewFile,
+			IsDeleted:   f.DeletedFile,
+			IsRenamed:   f.RenamedFile,
+			IsGenerated: f.GeneratedFile,
+			IsCollapsed: f.Collapsed,
+			IsTooLarge:  f.TooLarge,
+			Diff:        f.Diff,
+		}
+		if !f.TooLarge && !f.Collapsed {
+			df.ValidLines = llmlib.ParseDiffFileLines(f.Diff)
+		}
+		diffFiles = append(diffFiles, df)
 	}
 
 	reviewInput := llmlib.PRReviewInput{
 		PRTitle:         mrCtx.Title,
-		PRDescription:   "",
+		PRDescription:   mrCtx.Description,
+		SourceBranch:    mrCtx.SourceBranch,
+		TargetBranch:    mrCtx.TargetBranch,
 		Diff:            mrCtx.RawDiff,
+		Files:           diffFiles,
 		TaskDescription: "",
 	}
 
