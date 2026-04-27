@@ -13,13 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type GetMRPathParams struct {
-	OrgID     string `path:"orgId"     validate:"required,uuid"`
-	ProjectID string `path:"projectId" validate:"required,uuid"`
-	RepoID    string `path:"repoId"    validate:"required,uuid"`
-	MrID      string `path:"mrId"      validate:"required,uuid"`
-}
-
 type GetMergeRequestEndpoint struct{}
 
 func (GetMergeRequestEndpoint) GetPath() string {
@@ -32,7 +25,7 @@ func (GetMergeRequestEndpoint) GetSummary() string {
 }
 
 func (GetMergeRequestEndpoint) Handle(
-	req httplib.Request[GetMRPathParams, pkg.None, pkg.None, pkg.None],
+	req httplib.Request[schemas.GetMRPathParams, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[schemas.PullRequestInfoResponse] {
 	mrID, err := dblib.ParseUUID(req.PathParams.MrID)
 	if err != nil {
@@ -55,6 +48,7 @@ func (GetMergeRequestEndpoint) Handle(
 		ID:               row.PullRequest.ID,
 		ExternalPrNumber: row.PullRequest.ExternalPrNumber,
 		Name:             row.PullRequest.Name,
+		Description:      row.PullRequest.Description,
 		State:            row.PullRequest.State,
 		SourceBranch:     row.PullRequest.SourceBranch,
 		TargetBranch:     row.PullRequest.TargetBranch,

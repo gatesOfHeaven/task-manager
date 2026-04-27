@@ -16,9 +16,9 @@ type gitLabClient[T any] struct {
 
 func (c gitLabClient[T]) Do() (httplib.Response[T], error) {
 	res, err := httplib.Client[T]{
-		URI:    fmt.Sprintf("%s/api/v4/%s", c.s.BaseUrl, strings.TrimPrefix(c.URI, "/")),
-		Method: c.Method,
-		Body:   c.Body,
+		URI:     fmt.Sprintf("%s/api/v4/%s", c.s.BaseUrl, strings.TrimPrefix(c.URI, "/")),
+		Method:  c.Method,
+		Body:    c.Body,
 		Headers: c.s.authHeaders(),
 	}.Do()
 	if res.StatusCode == http.StatusUnauthorized {
@@ -39,19 +39,4 @@ func (c gitLabClient[T]) Do() (httplib.Response[T], error) {
 func (c gitLabClient[T]) DoWithoutMetadata() (T, error) {
 	res, err := c.Do()
 	return res.Data, err
-}
-
-type InvalidPrivateTokenError struct{}
-func (e InvalidPrivateTokenError) Error() string {
-	return "Invalid GitLab private token"
-}
-
-type ProjectNotFoundError struct{}
-func (e ProjectNotFoundError) Error() string {
-	return "GitLab project not found"
-}
-
-type AccessDeniedError struct{}
-func (e AccessDeniedError) Error() string {
-	return "Provide maintainer-level access for the Access Token"
 }

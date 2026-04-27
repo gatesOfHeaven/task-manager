@@ -1,10 +1,10 @@
 package gitlab
 
 type MRListParams struct {
-	State          string
-	IIDs           string
-	Milestone      string
-	Labels         string
+	State           string
+	IIDs            string
+	Milestone       string
+	Labels          string
 	MyReactionEmoji string
 }
 
@@ -63,21 +63,21 @@ type MergeRequestDiffFile struct {
 }
 
 type MergeRequestCommit struct {
-	ID             string
-	ShortID        string
-	CreatedAt      string
-	ParentIDs      []string
-	Title          string
-	Message        string
-	AuthorName     string
-	AuthorEmail    string
-	AuthoredDate   string
-	CommitterName  string
-	CommitterEmail string
-	CommittedDate  string
-	Trailers       map[string]string
+	ID               string
+	ShortID          string
+	CreatedAt        string
+	ParentIDs        []string
+	Title            string
+	Message          string
+	AuthorName       string
+	AuthorEmail      string
+	AuthoredDate     string
+	CommitterName    string
+	CommitterEmail   string
+	CommittedDate    string
+	Trailers         map[string]string
 	ExtendedTrailers map[string][]string
-	WebURL         string
+	WebURL           string
 }
 
 type MergeRequestMetadata struct {
@@ -381,21 +381,27 @@ type projectHookSchema struct {
 }
 
 type mergeRequestCommitSchema struct {
-	ID             string            `json:"id"`
-	ShortID        string            `json:"short_id"`
-	CreatedAt      string            `json:"created_at"`
-	ParentIDs      []string          `json:"parent_ids"`
-	Title          string            `json:"title"`
-	Message        string            `json:"message"`
-	AuthorName     string            `json:"author_name"`
-	AuthorEmail    string            `json:"author_email"`
-	AuthoredDate   string            `json:"authored_date"`
-	CommitterName  string            `json:"committer_name"`
-	CommitterEmail string            `json:"committer_email"`
-	CommittedDate  string            `json:"committed_date"`
-	Trailers       map[string]string `json:"trailers"`
+	ID               string              `json:"id"`
+	ShortID          string              `json:"short_id"`
+	CreatedAt        string              `json:"created_at"`
+	ParentIDs        []string            `json:"parent_ids"`
+	Title            string              `json:"title"`
+	Message          string              `json:"message"`
+	AuthorName       string              `json:"author_name"`
+	AuthorEmail      string              `json:"author_email"`
+	AuthoredDate     string              `json:"authored_date"`
+	CommitterName    string              `json:"committer_name"`
+	CommitterEmail   string              `json:"committer_email"`
+	CommittedDate    string              `json:"committed_date"`
+	Trailers         map[string]string   `json:"trailers"`
 	ExtendedTrailers map[string][]string `json:"extended_trailers"`
-	WebURL         string            `json:"web_url"`
+	WebURL           string              `json:"web_url"`
+}
+
+type CreatedMergeRequest struct {
+	IID    int32
+	State  string
+	WebURL string
 }
 
 type createMergeRequestBody struct {
@@ -405,9 +411,59 @@ type createMergeRequestBody struct {
 	Description  string `json:"description,omitempty"`
 }
 
+type UpdateMergeRequestBody struct {
+	AddLabels             *string  `json:"add_labels,omitempty"`
+	AllowCollaboration    *bool    `json:"allow_collaboration,omitempty"`
+	AllowMaintainerToPush *bool    `json:"allow_maintainer_to_push,omitempty"`
+	AssigneeID            *int32   `json:"assignee_id,omitempty"`
+	AssigneeIDs           *[]int32 `json:"assignee_ids,omitempty"`
+	Description           *string  `json:"description,omitempty"`
+	DiscussionLocked      *bool    `json:"discussion_locked,omitempty"`
+	Labels                *string  `json:"labels,omitempty"`
+	MergeAfter            *string  `json:"merge_after,omitempty"`
+	MilestoneID           *int32   `json:"milestone_id,omitempty"`
+	RemoveLabels          *string  `json:"remove_labels,omitempty"`
+	RemoveSourceBranch    *bool    `json:"remove_source_branch,omitempty"`
+	ReviewerIDs           *[]int32 `json:"reviewer_ids,omitempty"`
+	Squash                *bool    `json:"squash,omitempty"`
+	StateEvent            *string  `json:"state_event,omitempty"`
+	TargetBranch          *string  `json:"target_branch,omitempty"`
+	Title                 *string  `json:"title,omitempty"`
+}
+
+type MergeMergeRequestBody struct {
+	AutoMerge                 *bool   `json:"auto_merge,omitempty"`
+	MergeCommitMessage        *string `json:"merge_commit_message,omitempty"`
+	MergeWhenPipelineSucceeds *bool   `json:"merge_when_pipeline_succeeds,omitempty"`
+	SHA                       *string `json:"sha,omitempty"`
+	ShouldRemoveSourceBranch  *bool   `json:"should_remove_source_branch,omitempty"`
+	SquashCommitMessage       *string `json:"squash_commit_message,omitempty"`
+	Squash                    *bool   `json:"squash,omitempty"`
+}
+
+func (b UpdateMergeRequestBody) HasChanges() bool {
+	return b.AddLabels != nil ||
+		b.AllowCollaboration != nil ||
+		b.AllowMaintainerToPush != nil ||
+		b.AssigneeID != nil ||
+		b.AssigneeIDs != nil ||
+		b.Description != nil ||
+		b.DiscussionLocked != nil ||
+		b.Labels != nil ||
+		b.MergeAfter != nil ||
+		b.MilestoneID != nil ||
+		b.RemoveLabels != nil ||
+		b.RemoveSourceBranch != nil ||
+		b.ReviewerIDs != nil ||
+		b.Squash != nil ||
+		b.StateEvent != nil ||
+		b.TargetBranch != nil ||
+		b.Title != nil
+}
+
 type createdMergeRequestSchema struct {
-	IID   int32  `json:"iid"`
-	State string `json:"state"`
+	IID    int32  `json:"iid"`
+	State  string `json:"state"`
 	WebURL string `json:"web_url"`
 }
 
