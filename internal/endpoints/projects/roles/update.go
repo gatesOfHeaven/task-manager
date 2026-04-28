@@ -29,15 +29,17 @@ func (UpdateProjectRoleEndpoint) Handle(
 	for _, p := range req.Body.Permissions {
 		perms = append(perms, db.ProjectPermission(p))
 	}
-
 	taskPerms := make([]db.TaskPermission, 0, len(req.Body.TaskPermissions))
 	for _, p := range req.Body.TaskPermissions {
 		taskPerms = append(taskPerms, db.TaskPermission(p))
 	}
-
-	repositoryPerms := make([]db.RepositoryPermission, 0, len(req.Body.RepositoryPermissions))
+	repoPerms := make([]db.RepositoryPermission, 0, len(req.Body.RepositoryPermissions))
 	for _, p := range req.Body.RepositoryPermissions {
-		repositoryPerms = append(repositoryPerms, db.RepositoryPermission(p))
+		repoPerms = append(repoPerms, db.RepositoryPermission(p))
+	}
+	prPerms := make([]db.PrPermission, 0, len(req.Body.PrPermissions))
+	for _, p := range req.Body.PrPermissions {
+		prPerms = append(prPerms, db.PrPermission(p))
 	}
 
 	role, err := dblib.Queries().UpdateProjectRole(req.Ctx, db.UpdateProjectRoleParams{
@@ -45,7 +47,8 @@ func (UpdateProjectRoleEndpoint) Handle(
 		Name:                  req.Body.Name,
 		Permissions:           perms,
 		TaskPermissions:       taskPerms,
-		RepositoryPermissions: repositoryPerms,
+		RepositoryPermissions: repoPerms,
+		PrPermissions:         prPerms,
 	})
 	if err != nil {
 		if dblib.NoRowsErr(err) {
@@ -64,6 +67,7 @@ func (UpdateProjectRoleEndpoint) Handle(
 			Permissions:           role.Permissions,
 			TaskPermissions:       role.TaskPermissions,
 			RepositoryPermissions: role.RepositoryPermissions,
+			PrPermissions:         role.PrPermissions,
 			CreatedAt:             role.CreatedAt,
 		},
 	}

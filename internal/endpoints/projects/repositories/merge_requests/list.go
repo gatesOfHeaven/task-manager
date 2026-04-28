@@ -1,7 +1,10 @@
 package merge_requests
 
 import (
+	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/integrations/gitlab"
@@ -9,9 +12,41 @@ import (
 	"task-manager/pkg"
 	"task-manager/pkg/dblib"
 	"task-manager/pkg/httplib"
-
-	"github.com/jackc/pgx/v5/pgtype"
+	"task-manager/pkg/redislib"
+	"time"
 )
+
+const mrListCacheTTL = 5 * time.Minute
+
+func mrListCacheKey(repoInternalID int32, params schemas.ListMergeRequestsQuery) string {
+	return fmt.Sprintf("mr_list:%d:%s:%s:%s:%s:%s",
+		repoInternalID,
+		params.State,
+		params.IIDs,
+		params.Milestone,
+		params.Labels,
+		params.MyReactionEmoji,
+	)
+}
+
+func InvalidateMRListCache(repoInternalID int32) {
+	ctx := context.Background()
+	pattern := fmt.Sprintf("mr_list:%d:*", repoInternalID)
+	var cursor uint64
+	for {
+		keys, nextCursor, err := redislib.Client.Scan(ctx, cursor, pattern, 100).Result()
+		if err != nil {
+			break
+		}
+		if len(keys) > 0 {
+			redislib.Client.Del(ctx, keys...)
+		}
+		cursor = nextCursor
+		if cursor == 0 {
+			break
+		}
+	}
+}
 
 type ListMergeRequestsEndpoint struct{}
 
@@ -25,12 +60,24 @@ func (ListMergeRequestsEndpoint) Handle(
 	req httplib.Request[pkg.None, schemas.ListMergeRequestsQuery, pkg.None, pkg.None],
 ) httplib.Response[[]schemas.MergeRequestResponse] {
 	existing := httplib.Resolve[db.Repository](req.Ctx)
+	me := httplib.Resolve[db.User](req.Ctx)
 
 	if existing.GithostType != db.GithostTypeGitlab {
 		return httplib.Response[[]schemas.MergeRequestResponse]{
 			StatusCode: http.StatusNotImplemented,
 			Message:    httplib.ResponseMessage{Code: "not-implemented", Text: "Merge requests are only supported for GitLab repositories"},
-			Data:       pkg.Zero[[]schemas.MergeRequestResponse](),
+		}
+	}
+
+	cacheKey := mrListCacheKey(existing.InternalID, req.QueryParams)
+	if cached, err := redislib.Client.Get(req.Ctx, cacheKey).Bytes(); err == nil {
+		var resp []schemas.MergeRequestResponse
+		if json.Unmarshal(cached, &resp) == nil {
+			return httplib.Response[[]schemas.MergeRequestResponse]{
+				StatusCode: http.StatusOK,
+				Message:    httplib.ResponseMessage{Code: "success", Text: "Merge requests fetched"},
+				Data:       resp,
+			}
 		}
 	}
 
@@ -38,7 +85,6 @@ func (ListMergeRequestsEndpoint) Handle(
 	isOAuth := !existing.SecretKey.Valid
 
 	if isOAuth {
-		me := httplib.Resolve[db.User](req.Ctx)
 		account, err := dblib.Queries().GetOAuthAccountByUserAndProvider(req.Ctx, db.GetOAuthAccountByUserAndProviderParams{
 			UserID:   me.ID,
 			Provider: "gitlab",
@@ -79,12 +125,26 @@ func (ListMergeRequestsEndpoint) Handle(
 		return httplib.ErrInternal[[]schemas.MergeRequestResponse](err)
 	}
 
-	// batch-look up which MRs have a pull_request record in our DB
+	// Ensure every MR has a pull_request record in our DB so prId is always populated.
+	// ON CONFLICT DO NOTHING means existing records are left untouched.
+	for _, mr := range mrs {
+		name := fmt.Sprintf("#%d %s -> %s", mr.IID, mr.SourceBranch, mr.TargetBranch)
+		_ = dblib.Queries().CreatePullRequestWithoutTask(req.Ctx, db.CreatePullRequestWithoutTaskParams{
+			Repository:       existing.ID,
+			ExternalPrNumber: mr.IID,
+			Author:           me.ID,
+			Name:             name,
+			State:            mr.State,
+			SourceBranch:     mr.SourceBranch,
+			TargetBranch:     mr.TargetBranch,
+		})
+	}
+
 	iids := make([]int32, 0, len(mrs))
 	for _, mr := range mrs {
 		iids = append(iids, mr.IID)
 	}
-	prByIID := map[int32]pgtype.UUID{}
+	prByIID := make(map[int32]string)
 	if len(iids) > 0 {
 		prs, err := dblib.Queries().GetPullRequestsByRepositoryAndNumbers(req.Ctx, db.GetPullRequestsByRepositoryAndNumbersParams{
 			Repository: existing.ID,
@@ -92,7 +152,7 @@ func (ListMergeRequestsEndpoint) Handle(
 		})
 		if err == nil {
 			for _, pr := range prs {
-				prByIID[pr.ExternalPrNumber] = pr.ID
+				prByIID[pr.ExternalPrNumber] = pr.ID.String()
 			}
 		}
 	}
@@ -106,11 +166,6 @@ func (ListMergeRequestsEndpoint) Handle(
 		milestone := ""
 		if mr.Milestone != nil {
 			milestone = mr.Milestone.Title
-		}
-		var prID *string
-		if id, ok := prByIID[mr.IID]; ok {
-			s := id.String()
-			prID = &s
 		}
 		result = append(result, schemas.MergeRequestResponse{
 			IID:          mr.IID,
@@ -128,8 +183,12 @@ func (ListMergeRequestsEndpoint) Handle(
 			CreatedAt:    mr.CreatedAt,
 			UpdatedAt:    mr.UpdatedAt,
 			MergedAt:     mr.MergedAt,
-			PrID:         prID,
+			PrID:         prByIID[mr.IID],
 		})
+	}
+
+	if b, err := json.Marshal(result); err == nil {
+		redislib.Client.Set(context.Background(), cacheKey, b, mrListCacheTTL)
 	}
 
 	return httplib.Response[[]schemas.MergeRequestResponse]{

@@ -17,3 +17,12 @@ db.stackview.me {
 s3.stackview.me {
     reverse_proxy minio:9001
 }
+
+# Minio Api Dashboard
+s3-api.stackview.me {
+    reverse_proxy minio:9000
+}
+
+stackview.me {
+    reverse_proxy devstack-front:3000
+}

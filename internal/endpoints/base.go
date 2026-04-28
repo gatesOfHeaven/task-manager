@@ -98,6 +98,8 @@ func Init(r *router.Router) {
 	set(r, projrepos.SyncRepositoryEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryUpdate), middlewares.RateLimiterMiddleware(1, time.Minute))
 	set(r, repomrs.ListMergeRequestsEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
 	set(r, repomrs.GetMergeRequestEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
+	set(r, repomrs.EditMergeRequestEndpoint{}, middlewares.PullRequestPermissionMiddleware(db.PrPermissionPrEdit))
+	set(r, repomrs.FinishMergeRequestEndpoint{}, middlewares.PullRequestPermissionMiddleware(db.PrPermissionPrFinish))
 	set(r, repomrs.GetMergeRequestDiffEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
 	set(r, repomrs.GetMergeRequestCommitsEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
 
@@ -140,6 +142,7 @@ func Init(r *router.Router) {
 
 	// ── Sprint Task Pull Request Reviews ──────────────────────────────────────
 	set(r, sprinttaskprreviews.CreatePullRequestReviewCommentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
+	set(r, sprinttaskprreviews.DeletePullRequestReviewCommentEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttaskprreviews.PublishPullRequestReviewEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 	set(r, sprinttaskprreviews.ListPullRequestReviewsEndpoint{}, middlewares.ProjectTaskPermissionMiddleware(db.TaskPermissionTaskRead))
 

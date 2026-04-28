@@ -78,6 +78,11 @@ create type repository_permission as enum (
     'repository:rotate_secret'
 );
 
+create type pr_permission as enum (
+    'pr:edit',
+    'pr:finish'
+);
+
 create type plugin_event_type as enum (
     'task_created',
     'task_updated',
@@ -206,15 +211,16 @@ create table projects (
 -- ============================================================
 
 create table project_roles (
-    id                  uuid                 primary key default gen_random_uuid(),
-    project             uuid                 not null references projects(id) on delete cascade,
-    name                text                 not null,
-    permissions         project_permission[] not null default '{}',
-    task_permissions    task_permission[]    not null default '{}',
-    repository_permissions repository_permission[] not null default '{}',
-    created_at  timestamptz          not null default now(),
-    updated_at  timestamptz,
-    deleted_at  timestamptz
+    id                     uuid                    primary key default gen_random_uuid(),
+    project                uuid                    not null references projects(id) on delete cascade,
+    name                   text                    not null,
+    permissions            project_permission[]    not null default '{project:read}'::project_permission[],
+    task_permissions       task_permission[]       not null default '{task:read}'::task_permission[],
+    repository_permissions repository_permission[] not null default '{repository:read}'::repository_permission[],
+    pr_permissions         pr_permission[]         not null default '{}'::pr_permission[],
+    created_at             timestamptz             not null default now(),
+    updated_at             timestamptz,
+    deleted_at             timestamptz
 );
 
 -- ============================================================
@@ -323,6 +329,7 @@ create table pull_requests (
     author              uuid        not null references users(id) on delete restrict,
     task                uuid        null references tasks(id) on delete cascade,
     name                text        not null,
+    description         text        not null default '',
     state               text        not null,
     source_branch       text        not null,
     target_branch       text        not null,

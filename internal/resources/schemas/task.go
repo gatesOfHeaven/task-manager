@@ -238,6 +238,15 @@ type PRReviewPathParams struct {
 	PrID      string `path:"prId"      validate:"required,uuid"`
 }
 
+type PRReviewCommentPathParams struct {
+	OrgID     string `path:"orgId"     validate:"required,uuid"`
+	ProjectID string `path:"projectId" validate:"required,uuid"`
+	SprintID  string `path:"sprintId"  validate:"required,uuid"`
+	TaskID    string `path:"taskId"    validate:"required,uuid"`
+	PrID      string `path:"prId"      validate:"required,uuid"`
+	CommentID string `path:"commentId" validate:"required,uuid"`
+}
+
 type CreateDraftReviewCommentBody struct {
 	File    string `json:"file"    validate:"required"`
 	Line    int32  `json:"line"    validate:"required,min=1"`

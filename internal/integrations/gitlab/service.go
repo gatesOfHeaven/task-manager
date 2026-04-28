@@ -181,12 +181,6 @@ func (s GitLabService) deleteWebhook(hookId int) (bool, error) {
 	return res.StatusCode == http.StatusNoContent || res.StatusCode == http.StatusNotFound, err
 }
 
-type CreatedMergeRequest struct {
-	IID    int32
-	State  string
-	WebURL string
-}
-
 func (s GitLabService) CreateMergeRequest(sourceBranch, targetBranch, title, description string) (CreatedMergeRequest, error) {
 	mr, err := gitLabClient[createdMergeRequestSchema]{
 		URI:    fmt.Sprintf("projects/%d/merge_requests", s.RepoId),
@@ -207,6 +201,78 @@ func (s GitLabService) CreateMergeRequest(sourceBranch, targetBranch, title, des
 		IID:    mr.IID,
 		State:  mr.State,
 		WebURL: mr.WebURL,
+	}, nil
+}
+
+func (s GitLabService) UpdateMergeRequest(repoID int32, mergeRequestIID int32, body UpdateMergeRequestBody) (MergeRequestMetadata, error) {
+	if !body.HasChanges() {
+		return MergeRequestMetadata{}, fmt.Errorf("at least one merge request field must be provided")
+	}
+
+	mr, err := gitLabClient[mergeRequestMetadataSchema]{
+		URI:    fmt.Sprintf("projects/%d/merge_requests/%d", repoID, mergeRequestIID),
+		Method: http.MethodPut,
+		Body:   body,
+		s:      s,
+	}.DoWithoutMetadata()
+	if err != nil {
+		logger(s).error(err).Int32("repoId", repoID).Int32("iid", mergeRequestIID).Msg("Failed to update GitLab merge request")
+		return MergeRequestMetadata{}, err
+	}
+
+	return MergeRequestMetadata{
+		ProjectID:       mr.ProjectID,
+		MergeRequestIID: mr.IID,
+		Title:           mr.Title,
+		Description:     mr.Description,
+		SourceBranch:    mr.SourceBranch,
+		TargetBranch:    mr.TargetBranch,
+		State:           mr.State,
+		Draft:           mr.Draft,
+		WebURL:          mr.WebURL,
+		AuthorName:      mr.Author.Name,
+		AuthorUsername:  mr.Author.Username,
+		UpdatedAt:       mr.UpdatedAt,
+		CreatedAt:       mr.CreatedAt,
+	}, nil
+}
+
+func (s GitLabService) MergeMergeRequest(repoID int32, mergeRequestIID int32, body MergeMergeRequestBody) (MergeRequestMetadata, error) {
+	res, err := gitLabClient[mergeRequestMetadataSchema]{
+		URI:    fmt.Sprintf("projects/%d/merge_requests/%d/merge", repoID, mergeRequestIID),
+		Method: http.MethodPut,
+		Body:   body,
+		s:      s,
+	}.Do()
+	if err != nil {
+		logger(s).error(err).Int32("repoId", repoID).Int32("iid", mergeRequestIID).Msg("Failed to merge GitLab merge request")
+		switch res.StatusCode {
+		case http.StatusMethodNotAllowed:
+			return MergeRequestMetadata{}, MergeRequestMethodNotAllowedError{}
+		case http.StatusConflict:
+			return MergeRequestMetadata{}, MergeRequestShaMismatchError{}
+		case http.StatusUnprocessableEntity:
+			return MergeRequestMetadata{}, MergeRequestFailedError{}
+		default:
+			return MergeRequestMetadata{}, err
+		}
+	}
+
+	mr := res.Data
+	return MergeRequestMetadata{
+		ProjectID:       mr.ProjectID,
+		MergeRequestIID: mr.IID,
+		Title:           mr.Title,
+		Description:     mr.Description,
+		SourceBranch:    mr.SourceBranch,
+		TargetBranch:    mr.TargetBranch,
+		State:           mr.State,
+		Draft:           mr.Draft,
+		WebURL:          mr.WebURL,
+		AuthorName:      mr.Author.Name,
+		AuthorUsername:  mr.Author.Username,
+		UpdatedAt:       mr.UpdatedAt,
+		CreatedAt:       mr.CreatedAt,
 	}, nil
 }
 
@@ -338,6 +404,7 @@ func (s GitLabService) FetchMergeRequestContext(repoID int32, iid int32) (MergeR
 		ProjectID:       meta.ProjectID,
 		MergeRequestIID: meta.MergeRequestIID,
 		Title:           meta.Title,
+		Description:     meta.Description,
 		SourceBranch:    meta.SourceBranch,
 		TargetBranch:    meta.TargetBranch,
 		Overflow:        false,

@@ -1,6 +1,8 @@
 package merge_requests
 
 import (
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"task-manager/internal/db"
 	"task-manager/internal/resources/schemas"
@@ -10,13 +12,6 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-type GetMRPathParams struct {
-	OrgID     string `path:"orgId"     validate:"required,uuid"`
-	ProjectID string `path:"projectId" validate:"required,uuid"`
-	RepoID    string `path:"repoId"    validate:"required,uuid"`
-	MrID      string `path:"mrId"      validate:"required,uuid"`
-}
 
 type GetMergeRequestEndpoint struct{}
 
@@ -30,7 +25,7 @@ func (GetMergeRequestEndpoint) GetSummary() string {
 }
 
 func (GetMergeRequestEndpoint) Handle(
-	req httplib.Request[GetMRPathParams, pkg.None, pkg.None, pkg.None],
+	req httplib.Request[schemas.GetMRPathParams, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[schemas.PullRequestInfoResponse] {
 	mrID, err := dblib.ParseUUID(req.PathParams.MrID)
 	if err != nil {
@@ -53,6 +48,7 @@ func (GetMergeRequestEndpoint) Handle(
 		ID:               row.PullRequest.ID,
 		ExternalPrNumber: row.PullRequest.ExternalPrNumber,
 		Name:             row.PullRequest.Name,
+		Description:      row.PullRequest.Description,
 		State:            row.PullRequest.State,
 		SourceBranch:     row.PullRequest.SourceBranch,
 		TargetBranch:     row.PullRequest.TargetBranch,
@@ -66,15 +62,28 @@ func (GetMergeRequestEndpoint) Handle(
 			ID:   row.Repository.ID,
 			Name: row.Repository.Name,
 		},
+		Project: &schemas.ProjectResponse{
+			ID:           row.Project.ID,
+			Name:         row.Project.Name,
+			Description:  row.Project.Description,
+			Organization: row.Project.Organization,
+			Owner:        row.Project.Owner,
+			Code:         row.Project.Code,
+			CreatedAt:    row.Project.CreatedAt,
+		},
 	}
 
 	if row.TaskID.Valid {
-		resp.Task = &struct {
-			ID    pgtype.UUID `json:"id"`
-			Title string      `json:"title"`
-		}{
-			ID:    row.TaskID,
-			Title: row.TaskTitle.String,
+		resp.Task = &schemas.TaskResponse{
+			ID:          row.TaskID,
+			Sprint:      row.TaskSprint,
+			ShortId:     buildMRShortId(row.Project.Code, row.TaskNumber),
+			Title:       row.TaskTitle.String,
+			Status:      row.TaskStatus,
+			Description: row.TaskDescription.String,
+			CreatedBy:   row.TaskCreatedBy,
+			TagID:       row.TaskTagID,
+			Assignees:   unmarshalMRAssignees(row.TaskAssignees),
 		}
 	}
 
@@ -93,4 +102,33 @@ func (GetMergeRequestEndpoint) Handle(
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Merge request retrieved"},
 		Data:       resp,
 	}
+}
+
+func unmarshalMRAssignees(raw interface{}) []schemas.TaskUserResponse {
+	if raw == nil {
+		return []schemas.TaskUserResponse{}
+	}
+	var b []byte
+	switch v := raw.(type) {
+	case []byte:
+		b = v
+	default:
+		var err error
+		b, err = json.Marshal(v)
+		if err != nil {
+			return []schemas.TaskUserResponse{}
+		}
+	}
+	var out []schemas.TaskUserResponse
+	if err := json.Unmarshal(b, &out); err != nil {
+		return []schemas.TaskUserResponse{}
+	}
+	return out
+}
+
+func buildMRShortId(code string, taskNumber pgtype.Int4) string {
+	if !taskNumber.Valid {
+		return ""
+	}
+	return fmt.Sprintf("%s-%d", code, taskNumber.Int32)
 }

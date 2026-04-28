@@ -34,6 +34,7 @@ type CreateProjectRoleBody struct {
 	Permissions           []string `json:"permissions"            validate:"required,min=1"`
 	TaskPermissions       []string `json:"taskPermissions"`
 	RepositoryPermissions []string `json:"repositoryPermissions"`
+	PrPermissions         []string `json:"prPermissions"`
 }
 
 type UpdateProjectRoleBody struct {
@@ -41,6 +42,7 @@ type UpdateProjectRoleBody struct {
 	Permissions           []string `json:"permissions"`
 	TaskPermissions       []string `json:"taskPermissions"`
 	RepositoryPermissions []string `json:"repositoryPermissions"`
+	PrPermissions         []string `json:"prPermissions"`
 }
 
 // ── Path params ───────────────────────────────────────────────────────────────
@@ -117,6 +119,7 @@ type ProjectRoleResponse struct {
 	Permissions           []db.ProjectPermission    `json:"permissions"`
 	TaskPermissions       []db.TaskPermission       `json:"taskPermissions"`
 	RepositoryPermissions []db.RepositoryPermission `json:"repositoryPermissions"`
+	PrPermissions         []db.PrPermission         `json:"prPermissions"`
 	CreatedAt             pgtype.Timestamptz        `json:"createdAt"`
 }
 
@@ -127,10 +130,12 @@ type ProjectMemberUserInfo struct {
 }
 
 type ProjectMemberRoleInfo struct {
-	ID              pgtype.UUID            `json:"id"`
-	Name            string                 `json:"name"`
-	Permissions     []db.ProjectPermission `json:"permissions"`
-	TaskPermissions []db.TaskPermission    `json:"taskPermissions"`
+	ID                    pgtype.UUID               `json:"id"`
+	Name                  string                    `json:"name"`
+	Permissions           []db.ProjectPermission    `json:"permissions"`
+	TaskPermissions       []db.TaskPermission       `json:"taskPermissions"`
+	RepositoryPermissions []db.RepositoryPermission `json:"repositoryPermissions"`
+	PrPermissions         []db.PrPermission         `json:"prPermissions"`
 }
 
 type ProjectMemberDetailResponse struct {
@@ -147,6 +152,7 @@ type ProjectMemberMeResponse struct {
 	Permissions           []db.ProjectPermission    `json:"permissions"`
 	TaskPermissions       []db.TaskPermission       `json:"taskPermissions"`
 	RepositoryPermissions []db.RepositoryPermission `json:"repositoryPermissions"`
+	PrPermissions         []db.PrPermission         `json:"prPermissions"`
 }
 
 type RepositoryResponse struct {

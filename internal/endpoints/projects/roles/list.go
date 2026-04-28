@@ -34,6 +34,7 @@ func (ListProjectRolesEndpoint) Handle(
 			Permissions:           r.Permissions,
 			TaskPermissions:       r.TaskPermissions,
 			RepositoryPermissions: r.RepositoryPermissions,
+			PrPermissions:         r.PrPermissions,
 			CreatedAt:             r.CreatedAt,
 		}
 	}

@@ -25,5 +25,5 @@ type AuthResponse struct {
 }
 
 type RefreshTokenReqHeaders struct {
-	RefreshToken string `cookie:"refresh_token" validate:"required"`
+	RefreshToken string `cookie:"refresh_token"`
 }
