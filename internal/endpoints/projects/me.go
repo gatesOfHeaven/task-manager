@@ -31,6 +31,7 @@ func (GetProjectMeEndpoint) Handle(
 			Permissions:           role.Permissions,
 			TaskPermissions:       role.TaskPermissions,
 			RepositoryPermissions: role.RepositoryPermissions,
+			PrPermissions:         role.PrPermissions,
 		},
 	}
 }

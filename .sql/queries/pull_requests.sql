@@ -19,12 +19,17 @@ where pr.id = $1;
 select
     sqlc.embed(pr),
     sqlc.embed(r),
-    sqlc.embed(p)
+    sqlc.embed(p),
+    sqlc.embed(role)
 from pull_requests pr
 join repositories r
   on r.id = pr.repository
 join projects p
   on p.id = r.project
+join project_members m
+  on m.project = p.id and m.user = $5 and m.deleted_at is null
+join project_roles role
+  on role.id = m.role and role.deleted_at is null
 where p.organization = $1
   and p.id = $2
   and r.id = $3
@@ -74,8 +79,8 @@ group by pr.id, pr.repository, pr.external_pr_number, pr.author, pr.task,
          r.id, r.project, r.githost_type, r.githost_url, r.internal_id, r.name,
          r.secret_key, r.secret_expires_at, r.default_branch,
          r.created_at, r.updated_at, r.deleted_at,
-         p.id, p.organization, p.owner, p.name, p.description, p.code,
-         p.task_counter, p.created_at, p.updated_at, p.deleted_at,
+         p.id, p.organization, p.owner, p.name, p.description, p.code, p.task_counter,
+         p.created_at, p.updated_at, p.deleted_at,
          t.id, t.sprint, t.task_number, t.title, t.status, t.description,
          t.created_by, t.tag_id,
          s.id, s.name;

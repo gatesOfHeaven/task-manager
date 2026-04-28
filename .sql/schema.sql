@@ -198,7 +198,6 @@ create table projects (
     name         text        not null,
     description  text,
     code         varchar(10) not null default '',
-    pr_permissions pr_permission[] not null default '{pr:edit,pr:finish}',
     task_counter int         not null default 0,
     created_at   timestamptz not null default now(),
     updated_at   timestamptz,
@@ -212,15 +211,16 @@ create table projects (
 -- ============================================================
 
 create table project_roles (
-    id                  uuid                 primary key default gen_random_uuid(),
-    project             uuid                 not null references projects(id) on delete cascade,
-    name                text                 not null,
-    permissions         project_permission[] not null default '{}',
-    task_permissions    task_permission[]    not null default '{}',
-    repository_permissions repository_permission[] not null default '{}',
-    created_at  timestamptz          not null default now(),
-    updated_at  timestamptz,
-    deleted_at  timestamptz
+    id                     uuid                    primary key default gen_random_uuid(),
+    project                uuid                    not null references projects(id) on delete cascade,
+    name                   text                    not null,
+    permissions            project_permission[]    not null default '{project:read}'::project_permission[],
+    task_permissions       task_permission[]       not null default '{task:read}'::task_permission[],
+    repository_permissions repository_permission[] not null default '{repository:read}'::repository_permission[],
+    pr_permissions         pr_permission[]         not null default '{}'::pr_permission[],
+    created_at             timestamptz             not null default now(),
+    updated_at             timestamptz,
+    deleted_at             timestamptz
 );
 
 -- ============================================================
