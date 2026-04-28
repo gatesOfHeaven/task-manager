@@ -80,6 +80,22 @@ func (FinishMergeRequestEndpoint) Handle(
 		return httplib.ErrInternal[pkg.None](err)
 	}
 
+	if pullRequest.Task.Valid {
+		me := httplib.Resolve[db.User](req.Ctx)
+		finishState := db.PrFinishStateClosed
+		if req.Body.Action == "merge" {
+			finishState = db.PrFinishStateMerged
+		}
+		if err := dblib.Queries().CreatePRFinishEvent(req.Ctx, db.CreatePRFinishEventParams{
+			Task:      pullRequest.Task,
+			Pr:        pullRequest.ID,
+			Initiator: me.ID,
+			State:     finishState,
+		}); err != nil {
+			return httplib.ErrInternal[pkg.None](err)
+		}
+	}
+
 	InvalidateMRDiffCache(repository.InternalID, pullRequest.ExternalPrNumber)
 	InvalidateMRCommitsCache(repository.InternalID, pullRequest.ExternalPrNumber)
 	InvalidateMRListCache(repository.InternalID)

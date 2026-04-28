@@ -127,5 +127,18 @@ func toTaskEventResponse(dto dtos.TaskEventDTO) schemas.TaskEventResponse {
 		r.PRReview = review
 	}
 
+	if dto.PRFinish != nil {
+		finish := &schemas.TaskEventPRFinishResponse{
+			State: dto.PRFinish.State,
+		}
+		if dto.FinishInitiator != nil {
+			finish.Initiator = &schemas.TaskEventUserResponse{
+				ID:   dto.FinishInitiator.ID,
+				Name: dto.FinishInitiator.Name,
+			}
+		}
+		r.PRFinish = finish
+	}
+
 	return r
 }
