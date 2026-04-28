@@ -15,7 +15,7 @@ import (
 func PullRequestPermissionMiddleware(permission db.PrPermission) httplib.Middleware {
 	return httplib.Middleware{
 		ID:            fmt.Sprintf("pull-request-%s", permission),
-		PreRequisites: []httplib.Middleware{authMiddleware},
+		PreRequisites: []httplib.Middleware{AuthInDBMiddleware},
 		Handle: func(ctx *fasthttp.RequestCtx, next fasthttp.RequestHandler) {
 			req, valid := httplib.NewRequest[PullRequestPathParams, pkg.None, pkg.None, pkg.None](ctx)
 			if !valid {
@@ -49,13 +49,14 @@ func PullRequestPermissionMiddleware(permission db.PrPermission) httplib.Middlew
 				ID:           projectID,
 				ID_2:         repoID,
 				ID_3:         prID,
+				User:         httplib.Resolve[db.User](ctx).ID,
 			})
 			if err != nil {
 				httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
 				return
 			}
 
-			if !slices.Contains(prCtx.Project.PrPermissions, permission) {
+			if !slices.Contains(prCtx.ProjectRole.PrPermissions, permission) {
 				httplib.ErrForbidden[pkg.None]("Insufficient permissions").Send(ctx)
 				return
 			}
@@ -63,6 +64,7 @@ func PullRequestPermissionMiddleware(permission db.PrPermission) httplib.Middlew
 			httplib.Provide(ctx, prCtx.PullRequest)
 			httplib.Provide(ctx, prCtx.Repository)
 			httplib.Provide(ctx, prCtx.Project)
+			httplib.Provide(ctx, prCtx.ProjectRole)
 			next(ctx)
 		},
 		OpenApi: func(op *openapi3.Operation) {

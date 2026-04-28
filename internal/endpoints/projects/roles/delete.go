@@ -36,11 +36,14 @@ func (DeleteProjectRoleEndpoint) Handle(
 		StatusCode: http.StatusOK,
 		Message:    httplib.ResponseMessage{Code: "success", Text: "Role deleted"},
 		Data: schemas.ProjectRoleResponse{
-			ID:          role.ID,
-			Project:     role.Project,
-			Name:        role.Name,
-			Permissions: role.Permissions,
-			CreatedAt:   role.CreatedAt,
+			ID:                    role.ID,
+			Project:               role.Project,
+			Name:                  role.Name,
+			Permissions:           role.Permissions,
+			TaskPermissions:       role.TaskPermissions,
+			RepositoryPermissions: role.RepositoryPermissions,
+			PrPermissions:         role.PrPermissions,
+			CreatedAt:             role.CreatedAt,
 		},
 	}
 }
