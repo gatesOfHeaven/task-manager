@@ -44,6 +44,11 @@ create type pr_review_state as enum (
     'commented'
 );
 
+create type pr_finish_state as enum (
+    'merged',
+    'closed'
+);
+
 create type project_permission as enum (
     'project:create',
     'project:read',
@@ -437,6 +442,19 @@ create table pr_reviews (
         (author_type = 'ai' and author is null) or
         (author_type = 'human' and author is not null)
     )
+);
+
+-- ============================================================
+-- PR_FINISHES
+-- ============================================================
+
+create table pr_finishes (
+    id        uuid             primary key default gen_random_uuid(),
+    event     uuid             not null references task_events(id) on delete cascade,
+    pr        uuid             not null references pull_requests(id) on delete cascade,
+    initiator uuid             not null references users(id) on delete restrict,
+    state     pr_finish_state  not null,
+    created_at timestamptz     not null default now()
 );
 
 -- ============================================================

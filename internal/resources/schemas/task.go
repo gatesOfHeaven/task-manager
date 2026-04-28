@@ -218,14 +218,20 @@ type TaskEventPRReviewResponse struct {
 	Author  *TaskEventUserResponse `json:"author"`
 }
 
+type TaskEventPRFinishResponse struct {
+	State     string                 `json:"state"`
+	Initiator *TaskEventUserResponse `json:"initiator"`
+}
+
 type TaskEventResponse struct {
-	ID        string                     `json:"id"`
-	Type      string                     `json:"type"`
-	CreatedAt time.Time                  `json:"createdAt"`
-	Comment   *TaskEventCommentResponse  `json:"comment"`
-	GitPush   *TaskEventGitPushResponse  `json:"gitPush"`
-	PR        *TaskEventPRResponse       `json:"pr"`
-	PRReview  *TaskEventPRReviewResponse `json:"prReview"`
+	ID        string                      `json:"id"`
+	Type      string                      `json:"type"`
+	CreatedAt time.Time                   `json:"createdAt"`
+	Comment   *TaskEventCommentResponse   `json:"comment"`
+	GitPush   *TaskEventGitPushResponse   `json:"gitPush"`
+	PR        *TaskEventPRResponse        `json:"pr"`
+	PRReview  *TaskEventPRReviewResponse  `json:"prReview"`
+	PRFinish  *TaskEventPRFinishResponse  `json:"prFinish"`
 }
 
 // ── PR Review schemas ─────────────────────────────────────────────────────────

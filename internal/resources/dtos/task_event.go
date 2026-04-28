@@ -15,10 +15,12 @@ type TaskEventDTO struct {
 	PullRequest *TaskEventDTOPullRequest
 	Repository  *TaskEventDTORepository
 	PRReview    *TaskEventDTOPRReview
+	PRFinish    *TaskEventDTOPRFinish
 
-	CommentUser  *TaskEventDTOUser
-	PRAuthor     *TaskEventDTOUser
-	ReviewAuthor *TaskEventDTOUser
+	CommentUser      *TaskEventDTOUser
+	PRAuthor         *TaskEventDTOUser
+	ReviewAuthor     *TaskEventDTOUser
+	FinishInitiator  *TaskEventDTOUser
 }
 
 func (t *TaskEventDTO) Scan(b []byte) error {
@@ -32,10 +34,12 @@ func (t *TaskEventDTO) Scan(b []byte) error {
 		PullRequest json.RawMessage `json:"pull_request"`
 		Repository  json.RawMessage `json:"repository"`
 		PRReview    json.RawMessage `json:"pr_review"`
+		PRFinish    json.RawMessage `json:"pr_finish"`
 
-		CommentUser  json.RawMessage `json:"comment_user"`
-		PRAuthor     json.RawMessage `json:"pr_author"`
-		ReviewAuthor json.RawMessage `json:"review_author"`
+		CommentUser     json.RawMessage `json:"comment_user"`
+		PRAuthor        json.RawMessage `json:"pr_author"`
+		ReviewAuthor    json.RawMessage `json:"review_author"`
+		FinishInitiator json.RawMessage `json:"finish_initiator"`
 	}
 
 	if err := json.Unmarshal(b, &raw); err != nil {
@@ -65,6 +69,9 @@ func (t *TaskEventDTO) Scan(b []byte) error {
 	if err := unmarshalPtr(raw.PRReview, &t.PRReview); err != nil {
 		return err
 	}
+	if err := unmarshalPtr(raw.PRFinish, &t.PRFinish); err != nil {
+		return err
+	}
 
 	if err := unmarshalPtr(raw.CommentUser, &t.CommentUser); err != nil {
 		return err
@@ -73,6 +80,9 @@ func (t *TaskEventDTO) Scan(b []byte) error {
 		return err
 	}
 	if err := unmarshalPtr(raw.ReviewAuthor, &t.ReviewAuthor); err != nil {
+		return err
+	}
+	if err := unmarshalPtr(raw.FinishInitiator, &t.FinishInitiator); err != nil {
 		return err
 	}
 
@@ -180,6 +190,15 @@ type TaskEventDTOPRReview struct {
 	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
 	DeletedAt  *time.Time `json:"deleted_at"`
+}
+
+type TaskEventDTOPRFinish struct {
+	ID        string    `json:"id"`
+	Event     string    `json:"event"`
+	Pr        string    `json:"pr"`
+	Initiator string    `json:"initiator"`
+	State     string    `json:"state"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 type TaskEventDTOUser struct {

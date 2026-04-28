@@ -97,6 +97,16 @@ from inserted_event
 join inserted_pull_request on true
 returning (select id from inserted_pull_request);
 
+-- name: CreatePRFinishEvent :exec
+with inserted_event as (
+    insert into task_events (task, type)
+    values ($1, 'pr:finish')
+    returning *
+)
+insert into pr_finishes (event, pr, initiator, state)
+select inserted_event.id, $2, $3, $4
+from inserted_event;
+
 -- name: ReviewPullRequest :exec
 with inserted_event as (
     insert into task_events (task, type)
@@ -177,9 +187,11 @@ select
         'pull_request', to_jsonb(pr_table),
         'repository', to_jsonb(r),
         'pr_review', to_jsonb(prr),
+        'pr_finish', to_jsonb(prf),
         'comment_user', to_jsonb(u_comment),
         'pr_author', to_jsonb(u_pr_author),
-        'review_author', to_jsonb(u_review_author)
+        'review_author', to_jsonb(u_review_author),
+        'finish_initiator', to_jsonb(u_finish_initiator)
     ) as event_payload
 from task_events te
 
@@ -219,6 +231,13 @@ left join pr_reviews prr
 
 left join users u_review_author
     on u_review_author.id = prr.author
+
+-- PR finish
+left join pr_finishes prf
+    on prf.event = te.id
+
+left join users u_finish_initiator
+    on u_finish_initiator.id = prf.initiator
 
 -- comment changes (1-to-many, safely aggregated)
 left join lateral (
