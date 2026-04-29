@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"task-manager/internal/db"
+	"task-manager/pkg/envlib"
 	"task-manager/pkg/loglib"
 	"task-manager/pkg/redislib"
+	"time"
 )
 
 type Handler struct {
@@ -74,7 +76,7 @@ func (h Handler) handleReviewJob(ctx context.Context, job Job) error {
 	}
 	loglib.Logger.Info().Str("reviewId", reviewID).Str("prId", job.PRID).Str("MR_number", fmt.Sprint(result.Summary)).Msg("pipeline run complete, persisting result")
 
-	if err := h.persistResult(ctx, reviewID, result); err != nil {
+	if err := h.persistResult(ctx, reviewID, result, job.OrgID); err != nil {
 		loglib.Logger.Error().Err(err).Str("reviewId", reviewID).Str("prId", job.PRID).Msg("failed to persist pipeline result")
 		return err
 	}
@@ -125,13 +127,17 @@ func (h Handler) runPipeline(ctx context.Context, input Input) (Result, error) {
 	return h.Pipeline.Run(ctx, input)
 }
 
-func (h Handler) persistResult(ctx context.Context, reviewID string, result Result) error {
+func (h Handler) persistResult(ctx context.Context, reviewID string, result Result, orgID string) error {
 	if h.Persister == nil {
 		return ErrPipelineUnavailable
 	}
 
+	tokensUsed := result.TokensUsed
+	tokensLeft := h.incrementOrgTokenUsage(ctx, orgID, tokensUsed)
+	summary := fmt.Sprintf("%s\n\nAI review completed with %d token usage. %d tokens left", result.Summary, tokensUsed, tokensLeft)
+
 	return h.Persister.WithTx(ctx, func(tx db.DBTX) error {
-		if err := h.Persister.SaveSummary(ctx, tx, reviewID, result.Summary); err != nil {
+		if err := h.Persister.SaveSummary(ctx, tx, reviewID, summary); err != nil {
 			return err
 		}
 		if err := h.Persister.SaveComments(ctx, tx, reviewID, result.Comments); err != nil {
@@ -139,6 +145,38 @@ func (h Handler) persistResult(ctx context.Context, reviewID string, result Resu
 		}
 		return h.Persister.MarkCommented(ctx, tx, reviewID)
 	})
+}
+
+// incrementOrgTokenUsage increments the daily token usage counter for the given org in Redis.
+// It returns the number of tokens remaining for the day.
+func (h Handler) incrementOrgTokenUsage(ctx context.Context, orgID string, tokensUsed int) int {
+	if orgID == "" || tokensUsed <= 0 {
+		return envlib.LLMConfig.DailyTokenLimit
+	}
+
+	key := fmt.Sprintf("org_token_usage:%s", orgID)
+	newCount, err := redislib.Client.IncrBy(ctx, key, int64(tokensUsed)).Result()
+	if err != nil {
+		loglib.Logger.Error().Err(err).Str("orgId", orgID).Msg("failed to increment org token usage in Redis")
+		return envlib.LLMConfig.DailyTokenLimit
+	}
+
+	if newCount == int64(tokensUsed) {
+		// Key was just created; set TTL to expire at midnight of the next day
+		now := time.Now()
+		nextDay := now.AddDate(0, 0, 1)
+		midnight := time.Date(nextDay.Year(), nextDay.Month(), nextDay.Day(), 0, 0, 0, 0, now.Location())
+		ttl := time.Until(midnight)
+		if err := redislib.Client.Expire(ctx, key, ttl).Err(); err != nil {
+			loglib.Logger.Error().Err(err).Str("orgId", orgID).Msg("failed to set TTL on org token usage key")
+		}
+	}
+
+	remaining := envlib.LLMConfig.DailyTokenLimit - int(newCount)
+	if remaining < 0 {
+		remaining = 0
+	}
+	return remaining
 }
 
 func (h Handler) enqueueEventBackfill(ctx context.Context, reviewID string, prID string) error {

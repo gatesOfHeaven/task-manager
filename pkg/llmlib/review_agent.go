@@ -37,6 +37,10 @@ func InvokeReview(ctx context.Context, cm model.ToolCallingChatModel, input PRRe
 		return nil, fmt.Errorf("parse review response (raw: %q): %w", truncate(raw, 300), err)
 	}
 
+	if result.ResponseMeta != nil && result.ResponseMeta.Usage != nil {
+		resp.TokensUsed = result.ResponseMeta.Usage.TotalTokens
+	}
+
 	resp.Comments = validateComments(resp.Comments, input.Files)
 	return &resp, nil
 }

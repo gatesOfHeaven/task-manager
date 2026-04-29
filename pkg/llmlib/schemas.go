@@ -36,7 +36,8 @@ type AIComment struct {
 
 // AIReviewResponse matches the pr_reviews table summary and state logic.
 type AIReviewResponse struct {
-	Summary  string      `json:"summary"`
-	State    string      `json:"state"` // approved | changes_requested | commented
-	Comments []AIComment `json:"comments"`
+	Summary    string      `json:"summary"`
+	State      string      `json:"state"` // approved | changes_requested | commented
+	Comments   []AIComment `json:"comments"`
+	TokensUsed int         `json:"tokens_used"`
 }
