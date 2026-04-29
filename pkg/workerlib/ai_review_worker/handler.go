@@ -134,7 +134,7 @@ func (h Handler) persistResult(ctx context.Context, reviewID string, result Resu
 
 	tokensUsed := result.TokensUsed
 	tokensLeft := h.incrementOrgTokenUsage(ctx, orgID, tokensUsed)
-	summary := fmt.Sprintf("AI review completed with %d token usage. %d tokens left", tokensUsed, tokensLeft)
+	summary := fmt.Sprintf("%s\n\nAI review completed with %d token usage. %d tokens left", result.Summary, tokensUsed, tokensLeft)
 
 	return h.Persister.WithTx(ctx, func(tx db.DBTX) error {
 		if err := h.Persister.SaveSummary(ctx, tx, reviewID, summary); err != nil {
