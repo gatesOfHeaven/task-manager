@@ -76,10 +76,11 @@ func Init() {
 	}
 
 	LLMConfig = llmConfigType{
-		OpenAIKey:    getEnvWithDefault("OPENAI_API_KEY", ""),
-		OpenAIModel:  getEnvWithDefault("OPENAI_MODEL", "gpt-5.4-mini"), // e.g. gpt-4o
-		AnthropicKey: getEnvWithDefault("ANTHROPIC_API_KEY", ""),
-		DefaultModel: getEnvWithDefault("DEFAULT_LLM_MODEL", ""),
+		OpenAIKey:       getEnvWithDefault("OPENAI_API_KEY", ""),
+		OpenAIModel:     getEnvWithDefault("OPENAI_MODEL", "gpt-5.4-mini"), // e.g. gpt-4o
+		AnthropicKey:    getEnvWithDefault("ANTHROPIC_API_KEY", ""),
+		DefaultModel:    getEnvWithDefault("DEFAULT_LLM_MODEL", ""),
+		DailyTokenLimit: toInt(getEnvWithDefault("LLM_DAILY_TOKEN_LIMIT", "50000")),
 	}
 }
 

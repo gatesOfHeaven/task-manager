@@ -19,12 +19,14 @@ type Job struct {
 	PRID     string `json:"pr_id"`
 	ReviewID string `json:"review_id"`
 	UserID   string `json:"user_id"`
+	OrgID    string `json:"org_id"`
 	Attempt  int    `json:"attempt"`
 }
 
 type Result struct {
-	Summary  string    `json:"summary"`
-	Comments []Comment `json:"comments"`
+	Summary    string    `json:"summary"`
+	Comments   []Comment `json:"comments"`
+	TokensUsed int       `json:"tokens_used"`
 }
 
 type Comment struct {

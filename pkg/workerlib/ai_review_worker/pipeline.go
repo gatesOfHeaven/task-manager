@@ -125,8 +125,9 @@ func (p ReviewPipeline) Run(ctx context.Context, input Input) (Result, error) {
 	}
 
 	result := Result{
-		Summary:  reviewResp.Summary,
-		Comments: make([]Comment, 0, len(reviewResp.Comments)),
+		Summary:    reviewResp.Summary,
+		Comments:   make([]Comment, 0, len(reviewResp.Comments)),
+		TokensUsed: reviewResp.TokensUsed,
 	}
 
 	for _, c := range reviewResp.Comments {

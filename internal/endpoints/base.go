@@ -104,7 +104,7 @@ func Init(r *router.Router) {
 	set(r, repomrs.GetMergeRequestCommitsEndpoint{}, middlewares.RepositoryPermissionMiddleware(db.RepositoryPermissionRepositoryRead))
 
 	// ── Project Pull Requests ─────────────────────────────────────────────────
-	set(r, projprs.TriggerAIReviewEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead), middlewares.RateLimiterMiddleware(1, time.Hour))
+	set(r, projprs.TriggerAIReviewEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectRead), middlewares.RateLimiterMiddleware(1, time.Hour), middlewares.OrgTokenLimitMiddleware())
 
 	// ── Project Members ───────────────────────────────────────────────────────
 	set(r, projmembers.CreateProjectMemberEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionProjectManageMembers))

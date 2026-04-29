@@ -29,9 +29,10 @@ func (e TriggerAIReviewEndpoint) Handle(
 	req httplib.Request[TriggerAIReviewParams, pkg.None, pkg.None, pkg.None],
 ) httplib.Response[pkg.None] {
 	me := httplib.Resolve[db.User](req.Ctx)
+	org := httplib.Resolve[db.Organization](req.Ctx)
 	prID := req.PathParams.PRID
 	loglib.Logger.Info().Str("pr_id", prID).Msg("Got request to trigger AI review for PR")
-	if err := ai_review_worker.TriggerAIReview(req.Ctx, prID, me.ID.String()); err != nil {
+	if err := ai_review_worker.TriggerAIReview(req.Ctx, prID, me.ID.String(), org.ID.String()); err != nil {
 		return httplib.ErrInternal[pkg.None](err)
 	}
 
