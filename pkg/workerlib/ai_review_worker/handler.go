@@ -134,7 +134,7 @@ func (h Handler) persistResult(ctx context.Context, reviewID string, result Resu
 
 	tokensUsed := result.TokensUsed
 	tokensLeft := h.incrementOrgTokenUsage(ctx, orgID, tokensUsed)
-	summary := fmt.Sprintf("AI review completed with %d tokens usage. %d tokens left", tokensUsed, tokensLeft)
+	summary := fmt.Sprintf("AI review completed with %d token usage. %d tokens left", tokensUsed, tokensLeft)
 
 	return h.Persister.WithTx(ctx, func(tx db.DBTX) error {
 		if err := h.Persister.SaveSummary(ctx, tx, reviewID, summary); err != nil {
@@ -164,7 +164,8 @@ func (h Handler) incrementOrgTokenUsage(ctx context.Context, orgID string, token
 	if newCount == int64(tokensUsed) {
 		// Key was just created; set TTL to expire at midnight of the next day
 		now := time.Now()
-		midnight := time.Date(now.Year(), now.Month(), now.Day()+1, 0, 0, 0, 0, now.Location())
+		nextDay := now.AddDate(0, 0, 1)
+		midnight := time.Date(nextDay.Year(), nextDay.Month(), nextDay.Day(), 0, 0, 0, 0, now.Location())
 		ttl := time.Until(midnight)
 		if err := redislib.Client.Expire(ctx, key, ttl).Err(); err != nil {
 			loglib.Logger.Error().Err(err).Str("orgId", orgID).Msg("failed to set TTL on org token usage key")
