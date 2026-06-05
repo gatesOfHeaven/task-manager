@@ -59,7 +59,14 @@ create type project_permission as enum (
     'project:manage_roles',
     'project:manage_sprints',
     'project:manage_repositories',
-    'project:manage_plugins'
+    'project:manage_plugins',
+    'doc:read',
+    'doc:write'
+);
+
+create type doc_editor_type as enum (
+    'user',
+    'ai'
 );
 
 create type task_permission as enum (
@@ -597,4 +604,51 @@ CREATE TABLE task_attachments (
     file_size    bigint      NOT NULL,
     status       text        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'confirmed')),
     created_at   timestamptz NOT NULL DEFAULT now()
+);
+
+-- ============================================================
+-- DOC_DIRECTORIES
+-- ============================================================
+
+create table doc_directories (
+    id         uuid        primary key default gen_random_uuid(),
+    project    uuid        not null references projects(id) on delete cascade,
+    parent     uuid        references doc_directories(id) on delete cascade,
+    name       text        not null,
+    created_by uuid        not null references users(id) on delete restrict,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    deleted_at timestamptz
+);
+
+create unique index doc_directories_root_per_project
+    on doc_directories (project)
+    where parent is null and deleted_at is null;
+
+-- ============================================================
+-- DOC_FILES
+-- ============================================================
+
+create table doc_files (
+    id         uuid        primary key default gen_random_uuid(),
+    directory  uuid        not null references doc_directories(id) on delete cascade,
+    name       text        not null,
+    content    text        not null default '',
+    created_by uuid        not null references users(id) on delete restrict,
+    created_at timestamptz not null default now(),
+    updated_at timestamptz not null default now(),
+    deleted_at timestamptz
+);
+
+-- ============================================================
+-- DOC_FILE_SNAPSHOTS
+-- ============================================================
+
+create table doc_file_snapshots (
+    id          uuid            primary key default gen_random_uuid(),
+    file        uuid            not null references doc_files(id) on delete cascade,
+    content     text            not null,
+    editor_id   uuid            not null,
+    editor_type doc_editor_type not null,
+    created_at  timestamptz     not null default now()
 );

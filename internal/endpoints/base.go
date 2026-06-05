@@ -11,6 +11,9 @@ import (
 	"task-manager/internal/endpoints/permissions"
 	"task-manager/internal/endpoints/projects"
 	projanalytics "task-manager/internal/endpoints/projects/analytics"
+	projdocdirs "task-manager/internal/endpoints/projects/docs/directories"
+	projdocfiles "task-manager/internal/endpoints/projects/docs/files"
+	projdocsnapshots "task-manager/internal/endpoints/projects/docs/files/snapshots"
 	projmembers "task-manager/internal/endpoints/projects/members"
 	projprs "task-manager/internal/endpoints/projects/pull_requests"
 	projrepos "task-manager/internal/endpoints/projects/repositories"
@@ -191,6 +194,22 @@ func Init(r *router.Router) {
 	set(r, usertaskattachments.PresignPersonalTaskAttachmentEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, usertaskattachments.ConfirmPersonalTaskAttachmentEndpoint{}, middlewares.AuthInDBMiddleware)
 	set(r, usertaskattachments.ListPersonalTaskAttachmentsEndpoint{}, middlewares.AuthInDBMiddleware)
+
+	// ── Project Documentation ─────────────────────────────────────────────────────
+	set(r, projdocdirs.CreateDirectoryEndpoint{}, middlewares.ProjectPermissionMiddleware(db.ProjectPermissionDocWrite))
+	set(r, projdocdirs.GetRootDirectoryEndpoint{}, middlewares.ProjectMembershipMiddleware())
+	set(r, projdocdirs.GetDirectoryEndpoint{}, middlewares.DocDirectoryMiddleware())
+	set(r, projdocdirs.GetDirectoryTreeEndpoint{}, middlewares.DocDirectoryMiddleware())
+	set(r, projdocdirs.UpdateDirectoryEndpoint{}, middlewares.DocDirectoryPermissionMiddleware(db.ProjectPermissionDocWrite))
+	set(r, projdocdirs.DeleteDirectoryEndpoint{}, middlewares.DocDirectoryPermissionMiddleware(db.ProjectPermissionDocWrite))
+	set(r, projdocfiles.CreateFileEndpoint{}, middlewares.DocDirectoryPermissionMiddleware(db.ProjectPermissionDocWrite))
+	set(r, projdocfiles.ListFilesEndpoint{}, middlewares.DocDirectoryMiddleware())
+	set(r, projdocfiles.GetFileEndpoint{}, middlewares.DocFileMiddleware())
+	set(r, projdocfiles.UpdateFileEndpoint{}, middlewares.DocFilePermissionMiddleware(db.ProjectPermissionDocWrite))
+	set(r, projdocfiles.DeleteFileEndpoint{}, middlewares.DocFilePermissionMiddleware(db.ProjectPermissionDocWrite))
+	set(r, projdocsnapshots.ListSnapshotsEndpoint{}, middlewares.DocFileMiddleware())
+	set(r, projdocsnapshots.GetSnapshotEndpoint{}, middlewares.DocFileMiddleware())
+	set(r, projdocsnapshots.RestoreSnapshotEndpoint{}, middlewares.DocFilePermissionMiddleware(db.ProjectPermissionDocWrite))
 
 	// ── Org Analytics ─────────────────────────────────────────────────────────────
 	set(r, organalytics.OrgOverviewEndpoint{}, middlewares.OrganizationPermissionMiddleware(db.OrgPermissionOrgStatistics))
